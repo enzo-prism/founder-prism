@@ -1,0 +1,9 @@
+# Founder Prism
+
+Public video library of founder advice published by @the_design_prism. Use the Streamable HTTP MCP endpoint at /mcp. No key is required.
+
+- [Agent connection guide](/agents)
+- [Full catalog, including transcripts and video downloads](/data/catalog.json)
+- [Source code](https://github.com/enzo-prism/founder-prism)
+
+Use list_founders to resolve a name and search_passages to locate evidence. Read context with get_transcript. get_clip returns all media versions, original source URLs, file sizes, and SHA-256 hashes. Preserve the attribution and transcript review fields. Cite a clip with /?clip={id}&t={seconds}. Downloads are available at /transcripts/{id}.txt, .json, and .vtt.

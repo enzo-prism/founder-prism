@@ -1,0 +1,146 @@
+import { readFileSync } from "node:fs";
+
+export const clips = JSON.parse(
+  readFileSync(new URL("../public/data/catalog.json", import.meta.url), "utf8"),
+).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+export const byId = new Map(clips.map((c) => [c.id, c]));
+export const fold = (text) =>
+  text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+const indexed = clips.map((c) => ({
+  c,
+  head: fold([c.title, ...c.people].join(" ")),
+  cues: c.segments.map((s) => fold(s.text)),
+}));
+const directory = new Map();
+for (const c of clips)
+  for (const person of c.people)
+    directory.set(person, (directory.get(person) ?? 0) + 1);
+export const people = [...directory]
+  .sort((a, b) => a[0].localeCompare(b[0]))
+  .map(([name, clips]) => ({ name, clips }));
+export function overview(base) {
+  return {
+    name: "Founder Prism",
+    snapshot: "2026-11-27",
+    clips: clips.length,
+    sourceVideos: clips.reduce((n, c) => n + c.sources.length, 0),
+    namedPeople: people.length,
+    unattributedClips: clips.filter((c) => !c.people.length).length,
+    timedTranscripts: clips.filter((c) => c.segments.length).length,
+    catalog: base + "/data/catalog.json",
+    agentGuide: base + "/agents",
+    mcp: base + "/mcp",
+    attribution:
+      "Named credits can include guests. An unresolved voice mapping does not identify which participant said a particular line. Check each clip’s credit and review fields.",
+  };
+}
+export function summary(c, base) {
+  return {
+    id: c.id,
+    title: c.title,
+    people: c.people,
+    date: c.date,
+    seconds: c.seconds,
+    credit: c.credit,
+    review: c.review,
+    platforms: [...new Set(c.sources.map((s) => s.platform))],
+    url: base + "/?clip=" + c.id,
+  };
+}
+export function detail(c, base) {
+  return {
+    ...summary(c, base),
+    sources: c.sources,
+    transcript: {
+      text: base + "/transcripts/" + c.id + ".txt",
+      json: base + "/transcripts/" + c.id + ".json",
+      webvtt: base + "/transcripts/" + c.id + ".vtt",
+      cueCount: c.segments.length,
+    },
+    poster: c.poster ? base + "/stills/" + c.id + ".webp" : null,
+  };
+}
+export function paginate(arr, offset, limit) {
+  return {
+    total: arr.length,
+    offset,
+    nextOffset: offset + limit < arr.length ? offset + limit : null,
+    items: arr.slice(offset, offset + limit),
+  };
+}
+function matchesFilters(c, founder, platform) {
+  return (
+    (!founder ||
+      (fold(founder) === "unattributed"
+        ? c.people.length === 0
+        : c.people.some((p) => fold(p) === fold(founder)))) &&
+    (!platform || c.sources.some((s) => s.platform === platform))
+  );
+}
+function keywords(q) {
+  return [
+    ...new Set(
+      fold(q.trim())
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(Boolean),
+    ),
+  ];
+}
+export function searchClips(
+  { query = "", founder, platform, offset, limit },
+  base,
+) {
+  const words = keywords(query),
+    phrase = fold(query.trim()),
+    hits = [];
+  for (const { c, head, cues } of indexed) {
+    if (!matchesFilters(c, founder, platform)) continue;
+    if (!words.length) {
+      hits.push({ c, score: 0 });
+      continue;
+    }
+    const text = head + " " + cues.join(" ");
+    if (!words.every((w) => text.includes(w))) continue;
+    const score =
+      words.filter((w) => head.includes(w)).length * 2 +
+      Number(head.includes(phrase)) * 4 +
+      Number(cues.some((s) => s.includes(phrase)));
+    hits.push({ c, score });
+  }
+  hits.sort((a, b) => b.score - a.score);
+  const page = paginate(hits, offset, limit);
+  return { ...page, items: page.items.map(({ c }) => summary(c, base)) };
+}
+export function searchPassages(
+  { query, founder, platform, offset, limit },
+  base,
+) {
+  const words = keywords(query),
+    phrase = fold(query.trim()),
+    hits = [];
+  if (words.length)
+    for (const { c, cues } of indexed) {
+      if (!matchesFilters(c, founder, platform)) continue;
+      cues.forEach((text, i) => {
+        if (words.every((w) => text.includes(w)))
+          hits.push({
+            c,
+            cue: c.segments[i],
+            index: i,
+            exact: text.includes(phrase),
+          });
+      });
+    }
+  hits.sort((a, b) => Number(b.exact) - Number(a.exact));
+  const page = paginate(hits, offset, limit);
+  return {
+    ...page,
+    items: page.items.map(({ c, cue, index }) => ({
+      ...summary(c, base),
+      cueIndex: index,
+      secondsIntoClip: cue.t,
+      passage: cue.text,
+      watchAt: base + "/?clip=" + c.id + "&t=" + cue.t,
+    })),
+  };
+}

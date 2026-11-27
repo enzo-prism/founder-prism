@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { mkdir, readFile, writeFile, access } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const root = fileURLToPath(new URL("../public/", import.meta.url));
+const catalog = JSON.parse(
+  await readFile(path.join(root, "data/catalog.json"), "utf8"),
+);
+const ids = new Set(),
+  sources = new Set();
+const out = path.join(root, "transcripts");
+await mkdir(out, { recursive: true });
+const timestamp = (seconds) =>
+  new Date(Math.max(0, Math.round(seconds * 1000))).toISOString().slice(11, 23);
+const safe = (text) =>
+  text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replace(/\s+/g, " ")
+    .trim();
+for (const clip of catalog) {
+  assert.match(clip.id, /^(tt|ig)-[a-zA-Z0-9_-]+$/);
+  assert(!ids.has(clip.id) && clip.sources.length > 0, clip.id);
+  ids.add(clip.id);
+  assert(
+    Array.isArray(clip.people) && clip.review && clip.title && clip.seconds > 0,
+    clip.id,
+  );
+  for (const source of clip.sources) {
+    const key = source.platform + ":" + source.id;
+    assert(!sources.has(key), key);
+    sources.add(key);
+    assert.equal(
+      new URL(source.downloadUrl).hostname,
+      "drive.usercontent.google.com",
+    );
+    assert.equal(new URL(source.archiveUrl).hostname, "drive.google.com");
+    assert(source.bytes > 0 && /^[0-9a-f]{64}$/.test(source.sha256), key);
+    if (source.url)
+      assert(
+        ["www.tiktok.com", "www.instagram.com"].includes(
+          new URL(source.url).hostname,
+        ),
+        key,
+      );
+  }
+  if (clip.poster) await access(path.join(root, "stills", clip.id + ".webp"));
+  const cues = clip.segments;
+  const header = [
+    clip.title,
+    clip.people.join(", ") || "Unattributed",
+    clip.credit,
+    clip.review,
+    clip.date,
+    ...clip.sources.map((s) => s.url || s.archiveUrl),
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const body =
+    cues.map((s) => "[" + timestamp(s.t) + "] " + s.text).join("\n\n") ||
+    clip.review;
+  const subtitles = [];
+  for (let i = 0; i < cues.length; i++) {
+    const cue = cues[i];
+    assert(
+      Number.isFinite(cue.t) && cue.t >= 0 && typeof cue.text === "string",
+      clip.id,
+    );
+    const end = Math.max(cue.t + 0.15, cues[i + 1]?.t ?? clip.seconds);
+    subtitles.push(
+      timestamp(cue.t) + " --> " + timestamp(end) + "\n" + safe(cue.text),
+    );
+  }
+  await Promise.all([
+    writeFile(path.join(out, clip.id + ".txt"), header + "\n\n" + body + "\n"),
+    writeFile(
+      path.join(out, clip.id + ".vtt"),
+      "WEBVTT\n\n" + subtitles.join("\n\n") + "\n",
+    ),
+    writeFile(
+      path.join(out, clip.id + ".json"),
+      JSON.stringify({
+        id: clip.id,
+        title: clip.title,
+        people: clip.people,
+        credit: clip.credit,
+        review: clip.review,
+        segments: cues,
+      }) + "\n",
+    ),
+  ]);
+}
+console.log(
+  "Validated " +
+    ids.size +
+    " clips and " +
+    sources.size +
+    " video files. Wrote text, WebVTT, and JSON transcripts.",
+);
