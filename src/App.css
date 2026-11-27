@@ -35,7 +35,7 @@ select {
 button:focus-visible,
 a:focus-visible,
 select:focus-visible {
-  outline: 2px solid #5e5e5e;
+  outline: 2px solid #aaa;
   outline-offset: 4px;
 }
 .skip {
@@ -461,6 +461,10 @@ nav button span {
   line-height: 1.4;
   margin-top: 5px;
 }
+.card-byline {
+  display: block;
+  overflow-wrap: anywhere;
+}
 .clip-card h3 {
   margin-top: 10px;
   font-size: 17px;
@@ -668,14 +672,6 @@ footer a svg {
   font-size: 18px;
   padding-top: 18px;
   margin-top: 20px;
-}
-.cues p {
-  display: grid;
-  grid-template-columns: 35px 1fr;
-  gap: 8px;
-  margin-top: 13px;
-  font-size: 14px;
-  line-height: 1.55;
 }
 .cues time {
   color: var(--muted);
@@ -935,11 +931,6 @@ footer a svg {
   min-height: 0;
   flex: 1;
 }
-.cues time button {
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .clip-dialog {
   background: #111;
 }
@@ -1048,14 +1039,6 @@ body {
   .agent-link svg {
     display: none;
   }
-}
-.cues time button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.cues p {
-  grid-template-columns: 44px 1fr;
 }
 .player-pane iframe {
   height: 100%;
@@ -1284,9 +1267,6 @@ nav > a {
   .guide-links a {
     min-height: 44px;
   }
-  .cues time button {
-    min-height: 36px;
-  }
   .search,
   .filter-row .popular-filter,
   .filter-row .filter-button {
@@ -1357,5 +1337,86 @@ nav > a {
   .quote-next,
   .code-box button {
     min-width: 44px;
+  }
+}
+
+.directory-empty {
+  grid-column: 1 / -1;
+  padding: 18px 7px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.cues {
+  margin-top: 8px;
+}
+.cue-row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 8px;
+  border-radius: 6px;
+  text-align: left;
+  color: #bbb;
+  font-size: 14px;
+  line-height: 1.55;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+.cue-row time {
+  display: inline-flex;
+  gap: 4px;
+  align-items: baseline;
+  padding-top: 1px;
+}
+.cue-row[aria-current="time"] {
+  background: #202020;
+  color: #fafafa;
+  box-shadow: inset 2px 0 #aaa;
+}
+@media (hover: hover) {
+  .cue-row:hover {
+    background: #1b1b1b;
+    color: white;
+  }
+  .chips button:hover {
+    border-color: #777;
+  }
+}
+.chips button,
+.save-mini,
+.quote-next {
+  transition:
+    color 150ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease,
+    scale 150ms ease;
+}
+.chips button:active,
+.save-mini:active,
+.quote-next:active {
+  scale: 0.97;
+}
+@media (max-width: 670px) {
+  .chips button {
+    min-height: 36px;
+  }
+  .chips {
+    padding-block: 4px;
+  }
+  .people-panel input {
+    min-height: 44px;
+    max-width: none;
+  }
+  .people-head button {
+    min-width: 44px;
+    min-height: 44px;
+    display: grid;
+    place-items: center;
+  }
+  .clip-dialog .player-pane {
+    height: clamp(155px, 34dvh, 345px);
   }
 }

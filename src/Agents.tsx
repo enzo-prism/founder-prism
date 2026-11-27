@@ -19,7 +19,7 @@ export default function Agents({ client }: { client?: AgentId }) {
             <Mark />
             Founder Prism.
           </a>
-          <a href={client ? "/agents" : "/"} className="agent-link">
+          <a href={client ? "/agents" : "/#library"} className="agent-link">
             <ArrowLeft size={15} /> {client ? "All agent guides" : "Library"}
           </a>
         </div>

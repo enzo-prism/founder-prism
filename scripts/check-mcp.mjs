@@ -34,7 +34,9 @@ for (const platform of ["Instagram", "TikTok"]) {
   }
 }
 const people = await call("list_founders", { query: "chesky" });
-assert(people.items.some((p) => p.name === "Brian Chesky"));
+const chesky = people.items.find((p) => p.name === "Brian Chesky");
+assert.equal(chesky?.company, "Airbnb");
+assert.match(chesky.source, /^https:/);
 const clips = await call("search_clips", { founder: "Brian Chesky", limit: 1 });
 assert(clips.total > 1 && clips.nextOffset === 1);
 const next = await call("search_clips", {

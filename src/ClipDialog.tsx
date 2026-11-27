@@ -22,9 +22,15 @@ export function ClipDialog({
   const video = useRef<HTMLVideoElement>(null);
   const initial = Number(new URLSearchParams(location.search).get("t"));
   const position = useRef(Number.isFinite(initial) ? Math.max(0, initial) : 0);
+  const [activeCue, setActiveCue] = useState(-1);
+  function highlightCue(time: number) {
+    const index = clip.segments.findLastIndex((cue) => cue.t <= time);
+    setActiveCue(index);
+  }
   const transcript = "/transcripts/" + clip.id;
   function seek(t: number) {
     position.current = t;
+    highlightCue(t);
     setFallback(false);
     if (video.current) {
       video.current.currentTime = t;
@@ -38,7 +44,7 @@ export function ClipDialog({
         if (!open) close();
       }}
     >
-      <DialogContent className="clip-dialog">
+      <DialogContent className="clip-dialog" finalFocus={false}>
         <div className="player-pane">
           {fallback ? (
             <iframe
@@ -63,7 +69,13 @@ export function ClipDialog({
               playsInline
               preload="metadata"
               aria-label={clip.title}
-              onError={() => setFallback(true)}
+              onError={() => {
+                setActiveCue(-1);
+                setFallback(true);
+              }}
+              onTimeUpdate={(event) =>
+                highlightCue(event.currentTarget.currentTime)
+              }
               onLoadedMetadata={(e) => {
                 if (position.current > 0)
                   e.currentTarget.currentTime = Math.min(
@@ -111,9 +123,10 @@ export function ClipDialog({
                 aria-label="Video version"
                 value={source.id}
                 onChange={(e) => {
+                  position.current =
+                    video.current?.currentTime ?? position.current;
                   setSource(clip.sources.find((s) => s.id === e.target.value)!);
                   setFallback(false);
-                  position.current = 0;
                 }}
               >
                 {clip.sources.map((s) => (
@@ -136,18 +149,19 @@ export function ClipDialog({
           ) : (
             <div className="cues">
               {clip.segments.map((s, i) => (
-                <p key={i}>
+                <button
+                  className="cue-row"
+                  key={i}
+                  aria-current={activeCue === i ? "time" : undefined}
+                  aria-label={`Play from ${clock(s.t)}: ${s.text}`}
+                  onClick={() => seek(s.t)}
+                >
                   <time>
-                    <button
-                      onClick={() => seek(s.t)}
-                      aria-label={"Play from " + clock(s.t)}
-                    >
-                      <Play size={9} />
-                      {clock(s.t)}
-                    </button>
+                    <Play size={9} />
+                    {clock(s.t)}
                   </time>
                   <span>{s.text}</span>
-                </p>
+                </button>
               ))}
             </div>
           )}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { companies } from "./companyCredits";
 import quotes from "../public/data/quotes.json";
 import "./QuoteReel.css";
 
@@ -79,10 +80,20 @@ export default function QuoteReel({
   modalOpen: boolean;
   openClip: (id: string, at: number) => void;
 }) {
+  const region = useRef<HTMLElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) =>
+      setVisible(entry.isIntersecting),
+    );
+    if (region.current) observer.observe(region.current);
+    return () => observer.disconnect();
+  }, []);
   const [deck, setDeck] = useState(() => shuffle());
   const [holding, setHolding] = useState(false);
   const [focused, setFocused] = useState(false);
   const quote = deck[0];
+  const company = companies.get(quote.founder)?.company;
   const seed = quotes.indexOf(quote) + 1;
   function next() {
     setDeck((current) =>
@@ -90,12 +101,13 @@ export default function QuoteReel({
     );
   }
   useEffect(() => {
-    if (modalOpen || holding || focused) return;
+    if (!visible || modalOpen || holding || focused) return;
     const timer = window.setTimeout(next, 10000);
     return () => clearTimeout(timer);
-  }, [quote, modalOpen, holding, focused]);
+  }, [quote, modalOpen, holding, focused, visible]);
   return (
     <section
+      ref={region}
       className="quote-reel"
       aria-label="Founder quotes"
       onMouseEnter={() => setHolding(true)}
@@ -147,11 +159,11 @@ export default function QuoteReel({
               openClip(quote.clipId, quote.at);
             }}
             href={quote.url}
-            aria-label={
-              "Watch " + quote.founder + " say this in the original clip"
-            }
+            aria-label={`Watch ${quote.founder}${company ? ` of ${company}` : ""} say this in the original clip`}
           >
-            {quote.founder} <ArrowUpRight size={14} />
+            <span>{quote.founder}</span>
+            {company && <span className="quote-company">{company}</span>}
+            <ArrowUpRight size={14} aria-hidden="true" />
           </a>
         </figcaption>
       </figure>

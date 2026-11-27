@@ -10,7 +10,7 @@ export default function About() {
             <PrismMark />
             Founder Prism.
           </a>
-          <a className="agent-link" href="/">
+          <a className="agent-link" href="/#library">
             <ArrowLeft size={15} /> Library
           </a>
         </div>

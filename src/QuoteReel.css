@@ -81,6 +81,22 @@
   color: #aaa;
   font-size: 13px;
 }
+.quote-copy figcaption a {
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+.quote-company {
+  color: #aaa;
+}
+.quote-company::before {
+  content: "·";
+  color: #777;
+  margin-right: 6px;
+}
+.quote-copy figcaption a > span:first-child {
+  color: #ddd;
+}
 .quote-copy figcaption a:hover {
   color: #fff;
   text-decoration: underline;

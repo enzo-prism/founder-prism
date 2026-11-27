@@ -41,10 +41,30 @@ try {
   const quotes = await (
     await page.request.get(origin + "/data/quotes.json")
   ).json();
+  const startingBylines = await page
+    .locator(".clip-card")
+    .evaluateAll((cards) =>
+      cards.flatMap((card) =>
+        [...card.querySelectorAll(".card-byline")].map(
+          (line) => line.firstChild.textContent,
+        ),
+      ),
+    );
+  assert.equal(new Set(startingBylines).size, startingBylines.length);
+  const companies = await (
+    await page.request.get(origin + "/data/founder-companies.json")
+  ).json();
   const reel = page.getByRole("region", { name: "Founder quotes" });
   const shown = [];
   for (let index = 0; index <= quotes.length; index++) {
-    shown.push(await reel.locator("figcaption a").getAttribute("href"));
+    const byline = reel.locator("figcaption a");
+    const url = await byline.getAttribute("href");
+    const quote = quotes.find((entry) => entry.url === url);
+    assert(quote);
+    assert(
+      (await byline.innerText()).includes(companies[quote.founder].company),
+    );
+    shown.push(url);
     await reel.getByRole("button", { name: "Next quote" }).click();
   }
   assert.equal(new Set(shown.slice(0, quotes.length)).size, quotes.length);

@@ -90,7 +90,7 @@ export function makeServer(base) {
   );
   tool(
     "list_founders",
-    "Browse named people, including co-founders and interview guests, with clip counts.",
+    "Browse named people, including co-founders and interview guests, with clip counts and sourced founding-company credits where available.",
     { query: z.string().max(140).default(""), ...paging },
     ({ query, offset, limit }) =>
       result(

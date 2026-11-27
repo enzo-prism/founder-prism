@@ -9,6 +9,12 @@ import {
 export const clips = JSON.parse(
   readFileSync(new URL("../public/data/catalog.json", import.meta.url), "utf8"),
 ).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+const companies = JSON.parse(
+  readFileSync(
+    new URL("../public/data/founder-companies.json", import.meta.url),
+    "utf8",
+  ),
+);
 export const byId = new Map(clips.map((c) => [c.id, c]));
 export const fold = (text) =>
   text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
@@ -23,7 +29,7 @@ for (const c of clips)
     directory.set(person, (directory.get(person) ?? 0) + 1);
 export const people = [...directory]
   .sort((a, b) => a[0].localeCompare(b[0]))
-  .map(([name, clips]) => ({ name, clips }));
+  .map(([name, clips]) => ({ name, clips, ...companies[name] }));
 export function overview(base) {
   return {
     name: "Founder Prism",
@@ -38,6 +44,7 @@ export function overview(base) {
     unattributedClips: clips.filter((c) => !c.people.length).length,
     timedTranscripts: clips.filter((c) => c.segments.length).length,
     catalog: base + "/data/catalog.json",
+    founderCompanies: base + "/data/founder-companies.json",
     featuredQuotes: base + "/data/quotes.json",
     agentGuide: base + "/agents",
     mcp: base + "/mcp",

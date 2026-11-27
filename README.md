@@ -22,6 +22,10 @@ The homepage opens with an automatically looping, muted ASCII brain. Below it, 2
 
 The excerpts live in [public/data/quotes.json](public/data/quotes.json). Each record carries the founder, clip ID, verbatim text, and a direct playback link in `url`. The `at` and `end` values are word-aligned playback times in seconds for the default video version. `cueAt` identifies the original transcript cue, which can begin earlier or have a slightly different boundary. The selections were screened across all 1,364 clips, matched against words transcribed from the archived audio, and timed with a second acoustic alignment. The build validates clip bounds, links, founder credits, and contiguous transcript wording, including excerpts that span cues. Agents can discover this collection through the `featuredQuotes` field of `get_library`.
 
+Everyone introduces different people in successive rounds, taking the newest eligible clip first and counting all participants on shared clips. Founder filters retain chronological order, and Popular retains its view-based ranking. Search and the founder directory also accept a company name. The rotating quotes link the founder and company directly to the cited moment.
+
+Video previews pair each credited person with one company they founded or co-founded when a source confirms it. Guests and people without a confirmed company appear by name. The [company credits](https://founderprism.app/data/founder-companies.json) include the supporting source for each pairing, also returned by the MCP tool `list_founders`.
+
 On phones, the player stays visible above the scrolling transcript. Cue buttons seek the video, and clip actions provide saving, downloads, and version selection where applicable. Publication dates, platforms, attribution evidence, and transcript review notes remain available in the public catalog and MCP.
 
 ## Popular clips

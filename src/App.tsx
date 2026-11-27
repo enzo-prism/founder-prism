@@ -23,6 +23,8 @@ import Mark from "./PrismMark";
 import { ClipDialog } from "./ClipDialog";
 import { clock, still, type Clip } from "./types";
 import { matchesSource, mostViewedSource } from "../shared/popularity.mjs";
+import { mixFounders } from "./discovery";
+import { companies } from "./companyCredits";
 import "./App.css";
 
 const number = (n: number) => n.toLocaleString("en-US");
@@ -54,12 +56,17 @@ const highlights = [
   },
 ];
 const readParams = () => new URLSearchParams(window.location.search);
-function navigate(params: URLSearchParams, replace = false) {
+function navigate(
+  params: URLSearchParams,
+  replace = false,
+  hash = "",
+  fromCard = false,
+) {
   const s = params.toString();
   window.history[replace ? "replaceState" : "pushState"](
-    null,
+    fromCard ? { fromCard: true } : null,
     "",
-    window.location.pathname + (s ? "?" + s : ""),
+    window.location.pathname + (s ? "?" + s : "") + hash,
   );
   window.dispatchEvent(new Event("popstate"));
 }
@@ -97,7 +104,23 @@ function Card({
         </div>
         <h3>{c.title}</h3>
         {c.people.length > 0 && (
-          <p className="card-person">{c.people.join(" · ")}</p>
+          <p className="card-person">
+            {c.people.map((name) => {
+              const credit = companies.get(name);
+              return (
+                <span className="card-byline" key={name}>
+                  {name}
+                  {credit && (
+                    <>
+                      <span aria-hidden="true"> · </span>
+                      <span className="sr-only">, founder of </span>
+                      {credit.company}
+                    </>
+                  )}
+                </span>
+              );
+            })}
+          </p>
         )}
       </button>
       <button
@@ -121,7 +144,25 @@ export default function App() {
   const [page, setPage] = useState(1);
   const [slide, setSlide] = useState(0);
   const initialFocus = useRef<HTMLElement | null>(null);
+  const openerScroll = useRef(0);
   const section = useRef<HTMLElement>(null);
+  const directoryToggle = useRef<HTMLButtonElement>(null);
+  const directoryInput = useRef<HTMLInputElement>(null);
+  const startInLibrary = useRef(
+    location.hash === "#library" ||
+      ["founder", "q", "category", "platform"].some((key) =>
+        readParams().has(key),
+      ),
+  );
+  useEffect(() => {
+    if (data.length && startInLibrary.current) {
+      startInLibrary.current = false;
+      section.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }, [data]);
+  useEffect(() => {
+    if (showPeople) directoryInput.current?.focus({ preventScroll: true });
+  }, [showPeople]);
   const [bookmarks, setBookmarks] = useState<string[]>(() => {
     try {
       const v: unknown = JSON.parse(
@@ -170,17 +211,30 @@ export default function App() {
   const topPeople = people
     .filter(([name]) => name !== "Unattributed" && name !== "Enzo Sison")
     .slice(0, 6);
+  const directoryQuery = fold(nameFilter.trim());
+  const directoryPeople = people
+    .filter(([name]) =>
+      fold([name, companies.get(name)?.company].join(" ")).includes(
+        directoryQuery,
+      ),
+    )
+    .sort(([a], [b]) => a.localeCompare(b));
   const indexed = useMemo(
     () =>
       data.map((c) => ({
         c,
         text: fold(
-          [c.title, ...c.people, ...c.segments.map((s) => s.text)].join(" "),
+          [
+            c.title,
+            ...c.people,
+            ...c.people.map((n) => companies.get(n)?.company),
+            ...c.segments.map((s) => s.text),
+          ].join(" "),
         ),
       })),
     [data],
   );
-  const results = useMemo(
+  const filtered = useMemo(
     () =>
       indexed
         .filter(
@@ -205,19 +259,40 @@ export default function App() {
         ),
     [indexed, savedView, bookmarks, selected, platform, popular, query],
   );
+  const results = useMemo(
+    () =>
+      selected || query || popular || platform || savedView
+        ? filtered
+        : mixFounders(filtered),
+    [filtered, selected, query, popular, platform, savedView],
+  );
   const active = data.find((c) => c.id === params.get("clip"));
+  useEffect(() => {
+    if (!active && initialFocus.current) {
+      const opener = initialFocus.current;
+      initialFocus.current = null;
+      requestAnimationFrame(() => {
+        if (opener.isConnected) {
+          opener.focus({ preventScroll: true });
+          window.scrollTo({ top: openerScroll.current, behavior: "instant" });
+        }
+      });
+    }
+  }, [active]);
   const featured = highlights[slide],
     featureClip = data.find((c) => c.id === featured.id);
   const filters = !!(selected || platform || popular || search);
-  const isHome = !savedView && !filters;
+  const isHome = !savedView;
   function scrollToLibrary() {
     requestAnimationFrame(() =>
       section.current?.scrollIntoView({ block: "start", behavior: "instant" }),
     );
   }
   function selectPerson(name: string) {
+    initialFocus.current = null;
     const p = readParams();
     p.delete("clip");
+    p.delete("t");
     p.delete("view");
     if (name) p.set("founder", name);
     else p.delete("founder");
@@ -227,28 +302,36 @@ export default function App() {
     setNameFilter("");
     scrollToLibrary();
   }
-  function view(v: string) {
-    navigate(new URLSearchParams(v === "saved" ? "view=saved" : ""));
+  function view(v: "home" | "saved" | "library") {
+    navigate(
+      new URLSearchParams(v === "saved" ? "view=saved" : ""),
+      false,
+      v === "library" ? "#library" : "",
+    );
     setShowPeople(false);
     setPage(1);
-    window.scrollTo(0, 0);
+    if (v === "library") scrollToLibrary();
+    else window.scrollTo(0, 0);
   }
   function open(id: string, at?: number) {
     initialFocus.current = document.activeElement as HTMLElement;
+    openerScroll.current = window.scrollY;
     const p = readParams();
     p.set("clip", id);
     if (at === undefined) p.delete("t");
     else p.set("t", String(at));
-    navigate(p);
+    navigate(p, false, "", true);
   }
   function close() {
     const p = readParams();
     p.delete("clip");
     p.delete("t");
-    navigate(p, true);
-    requestAnimationFrame(() =>
-      initialFocus.current?.focus({ preventScroll: true }),
-    );
+    if (window.history.state?.fromCard && initialFocus.current) {
+      window.history.back();
+    } else {
+      navigate(p, true, "#library");
+      scrollToLibrary();
+    }
   }
   function save(id: string) {
     setBookmarks((previous) => {
@@ -262,6 +345,10 @@ export default function App() {
       }
       return next;
     });
+  }
+  function closeDirectory() {
+    setShowPeople(false);
+    directoryToggle.current?.focus({ preventScroll: true });
   }
   function directory() {
     setShowPeople(true);
@@ -280,7 +367,7 @@ export default function App() {
             className="brand"
             onClick={(e) => {
               e.preventDefault();
-              view("");
+              view("home");
             }}
           >
             <Mark /> Founder Prism<span className="brand-dot">.</span>
@@ -288,7 +375,7 @@ export default function App() {
           <nav aria-label="Main navigation">
             <button
               className={!savedView && !showPeople ? "current" : ""}
-              onClick={() => view("")}
+              onClick={() => view("library")}
             >
               Library
             </button>
@@ -360,7 +447,7 @@ export default function App() {
                 <div className="search">
                   <Search size={18} />
                   <Input
-                    aria-label="Search titles, people and transcripts"
+                    aria-label="Search clips by founder, company or transcript"
                     placeholder="Search clips"
                     value={search}
                     onChange={(e) => {
@@ -380,6 +467,8 @@ export default function App() {
                 <Button
                   variant="outline"
                   className="filter-button"
+                  ref={directoryToggle}
+                  aria-controls="founder-directory"
                   aria-expanded={showPeople}
                   onClick={() => {
                     setShowPeople(!showPeople);
@@ -403,40 +492,55 @@ export default function App() {
                 </Button>
               </div>
               {showPeople && (
-                <div className="people-panel">
+                <div
+                  className="people-panel"
+                  id="founder-directory"
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") closeDirectory();
+                  }}
+                >
                   <div className="people-head">
                     <h3>Founder directory</h3>
                     <button
                       aria-label="Close directory"
-                      onClick={() => setShowPeople(false)}
+                      onClick={closeDirectory}
                     >
                       <X size={18} />
                     </button>
                   </div>
                   <Input
+                    ref={directoryInput}
                     aria-label="Find a person"
-                    placeholder="Find a person…"
+                    placeholder="Find a founder or company"
                     value={nameFilter}
                     onChange={(e) => setNameFilter(e.target.value)}
                   />
                   <div className="people-list">
-                    <button onClick={() => selectPerson("")}>
-                      All founders <ArrowRight size={14} />
-                    </button>
-                    {people
-                      .filter(([n]) => fold(n).includes(fold(nameFilter)))
-                      .sort((a, b) => a[0].localeCompare(b[0]))
-                      .map(([n, count]) => (
-                        <button key={n} onClick={() => selectPerson(n)}>
-                          {n}
-                          <span>{number(count)}</span>
-                        </button>
-                      ))}
+                    {!directoryQuery && (
+                      <button onClick={() => selectPerson("")}>
+                        All founders <ArrowRight size={14} />
+                      </button>
+                    )}
+                    {directoryPeople.map(([n, count]) => (
+                      <button key={n} onClick={() => selectPerson(n)}>
+                        {n}
+                        <span>{number(count)}</span>
+                      </button>
+                    ))}
+                    {!directoryPeople.length && (
+                      <p className="directory-empty" role="status">
+                        No matching founders.
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
               {!savedView && (
-                <div className="chips" role="group" aria-label="Browse by founder">
+                <div
+                  className="chips"
+                  role="group"
+                  aria-label="Browse by founder"
+                >
                   <button
                     className={!selected ? "chosen" : ""}
                     aria-pressed={!selected}
@@ -465,7 +569,7 @@ export default function App() {
                     variant="ghost"
                     size="xs"
                     onClick={() => {
-                      view(savedView ? "saved" : "");
+                      view(savedView ? "saved" : "library");
                       scrollToLibrary();
                     }}
                   >
@@ -507,7 +611,7 @@ export default function App() {
                       <p>
                         Use the bookmark on any clip to keep it on this device.
                       </p>
-                      <Button variant="outline" onClick={() => view("")}>
+                      <Button variant="outline" onClick={() => view("library")}>
                         Browse library <ArrowRight />
                       </Button>
                     </>
@@ -521,7 +625,7 @@ export default function App() {
                 </div>
               )}
             </section>
-            {isHome && featureClip && (
+            {isHome && !filters && featureClip && (
               <section className="spotlight" aria-label="Featured clips">
                 <button
                   className="feature-image"
