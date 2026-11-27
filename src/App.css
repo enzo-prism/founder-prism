@@ -281,7 +281,6 @@ nav button span {
   gap: 10px;
 }
 .search,
-.platform,
 .filter-button {
   border-radius: 5px;
   border: 1px solid var(--line);
@@ -322,13 +321,6 @@ nav button span {
   justify-content: space-between;
   font-size: 12px;
 }
-.platform {
-  display: flex;
-  align-items: center;
-  min-width: 133px;
-  position: relative;
-}
-.platform select,
 .clip-actions select {
   appearance: none;
   background: transparent;
@@ -336,11 +328,6 @@ nav button span {
   padding: 0 34px 0 14px;
   height: 100%;
   width: 100%;
-}
-.platform svg {
-  position: absolute;
-  right: 11px;
-  pointer-events: none;
 }
 .chips {
   display: flex;
@@ -775,8 +762,7 @@ footer a svg {
   .search {
     flex-basis: 100%;
   }
-  .filter-button,
-  .platform {
+  .filter-button {
     min-width: 0;
     flex: 1;
   }
@@ -1303,11 +1289,9 @@ nav > a {
   }
   .search,
   .filter-row .popular-filter,
-  .filter-row .filter-button,
-  .filter-row .platform {
+  .filter-row .filter-button {
     min-height: 44px;
   }
-  .filter-row .platform select,
   .search input,
   .people-panel input {
     font-size: 16px;
@@ -1345,35 +1329,6 @@ nav > a {
     min-height: 40px;
   }
 }
-@media (max-width: 465px) {
-  .filter-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(128px, 1fr);
-    gap: 7px;
-  }
-  .filter-row .search {
-    grid-column: 1;
-    grid-row: 1;
-    min-width: 0;
-  }
-  .filter-row .popular-filter {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .filter-row .filter-button {
-    grid-column: 1;
-    grid-row: 2;
-    min-width: 0;
-  }
-  .filter-row .platform {
-    grid-column: 2;
-    grid-row: 2;
-    min-width: 0;
-  }
-  .platform select {
-    padding-inline: 9px 22px;
-  }
-}
 @media (max-height: 540px) and (min-width: 671px) {
   .clip-dialog .player-pane {
     min-height: 0;
@@ -1396,7 +1351,6 @@ nav > a {
   .code-box button,
   .filter-row .popular-filter,
   .filter-row .filter-button,
-  .filter-row .platform,
   nav a {
     min-height: 44px;
   }

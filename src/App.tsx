@@ -401,18 +401,6 @@ export default function App() {
                 >
                   <TrendingUp size={15} /> Popular
                 </Button>
-                <label className="platform">
-                  <select
-                    aria-label="Filter by platform"
-                    value={platform}
-                    onChange={(e) => set("platform", e.target.value)}
-                  >
-                    <option value="">All platforms</option>
-                    <option>TikTok</option>
-                    <option>Instagram</option>
-                  </select>
-                  <ChevronDown size={14} />
-                </label>
               </div>
               {showPeople && (
                 <div className="people-panel">

@@ -110,8 +110,7 @@ try {
     await page.locator(".popular-tag").count(),
     await page.locator(".clip-card").count(),
   );
-  await page.getByLabel("Filter by platform").selectOption("Instagram");
-  assert.equal(new URL(page.url()).searchParams.get("platform"), "Instagram");
+  assert.equal(await page.locator(".filter-row select").count(), 0);
   await page.locator(".card-open").first().click();
   assert.equal(
     await dialog.locator(".detail-popular").textContent(),
