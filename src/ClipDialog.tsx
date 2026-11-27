@@ -1,20 +1,8 @@
 import { useRef, useState } from "react";
-import {
-  ArrowUpRight,
-  Bookmark,
-  Download,
-  FileText,
-  Play,
-  MonitorPlay,
-} from "lucide-react";
+import { Bookmark, Download, FileText, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { clock, dateLabel, still, type Clip } from "./types";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { clock, still, type Clip } from "./types";
 
 export function ClipDialog({
   clip,
@@ -94,46 +82,20 @@ export function ClipDialog({
               )}
             </video>
           )}
-          <div className="source-bar">
-            <button onClick={() => setFallback(!fallback)}>
-              <MonitorPlay size={14} />{" "}
-              {fallback ? "Standard player" : "Alternate player"}
-            </button>
-            <a href={source.archiveUrl} target="_blank" rel="noreferrer">
-              Open video <ArrowUpRight size={12} />
-            </a>
-          </div>
         </div>
         <div className="clip-copy">
-          <div className="eyebrow">
-            From the archive{clip.tags?.includes("Popular") && " · Popular"}
-          </div>
           <DialogTitle className="detail-heading">{clip.title}</DialogTitle>
-          <DialogDescription>
-            {dateLabel(clip.date)} · {clock(clip.seconds)}
-          </DialogDescription>
-          <div className="credits">
-            {clip.people.map((p) => (
-              <button key={p} onClick={() => founder(p)}>
-                {p}
-              </button>
-            ))}
-          </div>
-          {clip.credit && <p className="detail-note">{clip.credit}</p>}
-          {clip.creditSources && (
-            <details className="credit-sources">
-              <summary>Attribution sources</summary>
-              <ul>
-                {clip.creditSources.map((url) => (
-                  <li key={url}>
-                    <a href={url} target="_blank" rel="noreferrer">
-                      {new URL(url).hostname.replace(/^www\./, "")}{" "}
-                      <ArrowUpRight size={12} />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </details>
+          {(clip.people.length > 0 || clip.tags?.includes("Popular")) && (
+            <div className="credits">
+              {clip.people.map((name) => (
+                <button key={name} onClick={() => founder(name)}>
+                  {name}
+                </button>
+              ))}
+              {clip.tags?.includes("Popular") && (
+                <span className="detail-popular">Popular</span>
+              )}
+            </div>
           )}
           <div className="clip-actions">
             <a href={source.downloadUrl} download>
@@ -162,17 +124,6 @@ export function ClipDialog({
               </select>
             )}
           </div>
-          <div className="originals">
-            {clip.sources
-              .filter((s) => s.url)
-              .map((s) => (
-                <a key={s.id} href={s.url} target="_blank" rel="noreferrer">
-                  {s.platform}
-                  {s.slide ? " · slide " + s.slide : ""}
-                  <ArrowUpRight size={12} />
-                </a>
-              ))}
-          </div>
           <div className="transcript-head">
             <h3>Transcript</h3>
             <a className="transcript-link" href={transcript + ".txt"} download>
@@ -180,8 +131,9 @@ export function ClipDialog({
               Download TXT
             </a>
           </div>
-          <p className="detail-note">{clip.review}</p>
-          {clip.segments.length > 0 && (
+          {clip.segments.length === 0 ? (
+            <p className="transcript-empty">No spoken transcript available.</p>
+          ) : (
             <div className="cues">
               {clip.segments.map((s, i) => (
                 <p key={i}>

@@ -1,0 +1,155 @@
+.quote-reel {
+  display: grid;
+  grid-template-columns: minmax(100px, 19%) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: clamp(20px, 4vw, 68px);
+  min-height: 196px;
+  padding: 28px 0;
+  border-bottom: 1px solid #272727;
+}
+.quote-signal {
+  color: #aaa;
+  font:
+    500 clamp(5px, 0.7vw, 11px)/0.95 ui-monospace,
+    monospace;
+  letter-spacing: -0.05em;
+  overflow: hidden;
+  user-select: none;
+  margin: 0;
+}
+.quote-copy {
+  margin: 0;
+}
+.quote-copy blockquote {
+  font: 500 clamp(21px, 2.1vw, 33px)/1.18 var(--font-sans);
+  letter-spacing: -0.045em;
+  color: #e8e8e8;
+  margin: 0;
+  max-width: 41ch;
+  text-wrap: pretty;
+}
+.quote-word {
+  display: inline-block;
+  position: relative;
+}
+.quote-clear {
+  display: inline-block;
+  animation: quote-resolve 430ms var(--delay) both;
+}
+.quote-cipher {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-family: ui-monospace, monospace;
+  font-size: 0.72em;
+  color: #939393;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  animation: quote-erase 410ms var(--delay) both;
+}
+@keyframes quote-resolve {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  35% {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes quote-erase {
+  from {
+    opacity: 0.65;
+    clip-path: inset(0);
+  }
+  to {
+    opacity: 0;
+    clip-path: inset(0 0 0 100%);
+  }
+}
+.quote-copy figcaption {
+  margin-top: 12px;
+}
+.quote-copy figcaption a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #aaa;
+  font-size: 13px;
+}
+.quote-copy figcaption a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+.quote-next {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #383838;
+  border-radius: 50%;
+  color: #bbb;
+}
+.quote-next:hover {
+  color: white;
+  border-color: #888;
+}
+@media (max-width: 670px) {
+  .quote-reel {
+    grid-template-columns: 1fr auto;
+    column-gap: 12px;
+    row-gap: 5px;
+    min-height: 184px;
+    padding: 16px 0 20px;
+  }
+  .quote-signal {
+    grid-column: 1;
+    height: 22px;
+    font-size: 5px;
+    line-height: 1.45px;
+    align-self: end;
+  }
+  .quote-copy {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+  }
+  .quote-next {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    width: 35px;
+    height: 35px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quote-clear {
+    animation: none;
+  }
+  .quote-cipher {
+    display: none;
+  }
+}
+@media (max-width: 670px) {
+  .quote-reel {
+    min-height: 202px;
+  }
+  .quote-next {
+    width: 44px;
+    height: 44px;
+  }
+  .quote-copy figcaption {
+    margin-top: 3px;
+  }
+  .quote-copy figcaption a {
+    min-height: 42px;
+  }
+}
+@media (max-width: 365px) {
+  .quote-reel {
+    min-height: 230px;
+  }
+}

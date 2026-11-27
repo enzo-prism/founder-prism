@@ -22,6 +22,22 @@ const safe = (text) =>
     .replaceAll(">", "&gt;")
     .replace(/\s+/g, " ")
     .trim();
+const quotes = JSON.parse(
+  await readFile(path.join(root, "data/quotes.json"), "utf8"),
+);
+assert(
+  quotes.length > 1 &&
+    new Set(quotes.map((q) => q.founder)).size === quotes.length,
+);
+for (const quote of quotes) {
+  const clip = catalog.find((c) => c.id === quote.clipId);
+  const cue = clip?.segments.find((c) => c.t === quote.at);
+  assert(
+    clip?.people.includes(quote.founder) && cue?.text.includes(quote.text),
+    "Featured quote must match its credited founder and transcript cue: " +
+      quote.clipId,
+  );
+}
 for (const clip of catalog) {
   assert.match(clip.id, /^(tt|ig)-[a-zA-Z0-9_-]+$/);
   assert(!ids.has(clip.id) && clip.sources.length > 0, clip.id);

@@ -19,8 +19,53 @@ try {
   await page
     .getByRole("heading", { level: 1, name: "Founder Prism", exact: true })
     .waitFor();
-  assert.equal(await page.locator(".agent-marks li").count(), 4);
-  assert.equal(await page.locator(".memory-loop").getAttribute("src"), null);
+  for (const [slug, name] of Object.entries({
+    grok: "Grok Bot",
+    muse: "Muse",
+    claude: "Claude",
+    codex: "Codex",
+  })) {
+    await page.getByRole("link", { name: name + " setup guide" }).click();
+    assert.equal(new URL(page.url()).pathname, "/agents/" + slug);
+    await page
+      .getByRole("heading", { name: "Connect " + name, level: 1 })
+      .waitFor();
+    assert.equal(
+      await page
+        .getByRole("link", { name: "Download catalog" })
+        .getAttribute("href"),
+      origin + "/data/catalog.json",
+    );
+    await page.goBack();
+  }
+  const quotes = await (
+    await page.request.get(origin + "/data/quotes.json")
+  ).json();
+  const reel = page.getByRole("region", { name: "Founder quotes" });
+  const shown = [];
+  for (let index = 0; index <= quotes.length; index++) {
+    shown.push(await reel.locator("figcaption a").getAttribute("href"));
+    await reel.getByRole("button", { name: "Next quote" }).click();
+  }
+  assert.equal(new Set(shown.slice(0, quotes.length)).size, quotes.length);
+  assert.notEqual(shown.at(-1), shown.at(-2));
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "About" })
+    .click();
+  await page
+    .getByRole("heading", { level: 1, name: "About Founder Prism" })
+    .waitFor();
+  await page.goBack();
+  assert.equal(await page.locator(".card-meta").count(), 0);
+  const art = page.locator(".memory-loop");
+  assert(
+    await art.evaluate((v) => v.autoplay && v.muted && v.loop && !v.controls),
+  );
+  await page.waitForFunction(
+    () => document.querySelector(".memory-loop")?.currentTime > 0.1,
+  );
+  assert.equal(await page.locator(".memory-art button").count(), 0);
   await page.getByRole("button", { name: "Copy AI agent link" }).click();
   await page.getByRole("button", { name: "Agent link copied" }).waitFor();
   assert.equal(
@@ -66,20 +111,15 @@ try {
     await page.locator(".clip-card").count(),
   );
   await page.getByLabel("Filter by platform").selectOption("Instagram");
-  assert(
-    (await page.locator(".card-meta").first().innerText()).includes(
-      "Instagram",
-    ),
-  );
-  const viewCountLabel = /[\d,.]+\s+(?:post )?views/i;
-  for (const label of await page.locator(".card-meta").allTextContents()) {
-    assert.doesNotMatch(label, viewCountLabel);
-  }
+  assert.equal(new URL(page.url()).searchParams.get("platform"), "Instagram");
   await page.locator(".card-open").first().click();
-  assert.match(await dialog.locator(".eyebrow").first().textContent(), /\bPopular\b/i);
+  assert.equal(
+    await dialog.locator(".detail-popular").textContent(),
+    "Popular",
+  );
   assert.doesNotMatch(
-    await dialog.locator(".originals").innerText(),
-    viewCountLabel,
+    await dialog.innerText(),
+    /From the archive|Alternate player|Open video|On-screen credits|Machine transcript|[\d,.]+\s+(?:post )?views/i,
   );
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Agents", exact: true }).click();

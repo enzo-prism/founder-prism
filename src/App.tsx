@@ -18,6 +18,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Hero from "./Hero";
+import QuoteReel from "./QuoteReel";
+import Mark from "./PrismMark";
 import { ClipDialog } from "./ClipDialog";
 import { clock, still, type Clip } from "./types";
 import { matchesSource, mostViewedSource } from "../shared/popularity.mjs";
@@ -61,15 +63,6 @@ function navigate(params: URLSearchParams, replace = false) {
   );
   window.dispatchEvent(new Event("popstate"));
 }
-function Mark() {
-  return (
-    <span aria-hidden="true" className="mark">
-      <i />
-      <i />
-      <i />
-    </span>
-  );
-}
 function Card({
   c,
   saved,
@@ -95,21 +88,17 @@ function Card({
               <TrendingUp size={12} /> Popular
             </span>
           )}
-          <span className="card-play">
-            <Play size={12} fill="currentColor" />
-          </span>
           {c.seconds > 0 && (
             <span className="duration">{clock(c.seconds)}</span>
           )}
-        </div>
-        <div className="card-person">
-          {c.people.join(" · ") || "Unattributed"}
+          <span className="card-play">
+            <Play size={12} fill="currentColor" />
+          </span>
         </div>
         <h3>{c.title}</h3>
-        <div className="card-meta">
-          {Array.from(new Set(c.sources.map((s) => s.platform))).join(" + ")}{" "}
-          <b>·</b> {c.date.slice(0, 4)}
-        </div>
+        {c.people.length > 0 && (
+          <p className="card-person">{c.people.join(" · ")}</p>
+        )}
       </button>
       <button
         className={"save-mini" + (saved ? " active" : "")}
@@ -131,7 +120,7 @@ export default function App() {
   const [nameFilter, setNameFilter] = useState("");
   const [page, setPage] = useState(1);
   const [slide, setSlide] = useState(0);
-  const initialFocus = useRef<HTMLButtonElement | null>(null);
+  const initialFocus = useRef<HTMLElement | null>(null);
   const section = useRef<HTMLElement>(null);
   const [bookmarks, setBookmarks] = useState<string[]>(() => {
     try {
@@ -244,11 +233,12 @@ export default function App() {
     setPage(1);
     window.scrollTo(0, 0);
   }
-  function open(c: Clip) {
-    initialFocus.current = document.activeElement as HTMLButtonElement;
+  function open(id: string, at?: number) {
+    initialFocus.current = document.activeElement as HTMLElement;
     const p = readParams();
-    p.set("clip", c.id);
-    p.delete("t");
+    p.set("clip", id);
+    if (at === undefined) p.delete("t");
+    else p.set("t", String(at));
     navigate(p);
   }
   function close() {
@@ -312,6 +302,9 @@ export default function App() {
               <Bookmark size={15} />
               Saved{bookmarks.length > 0 && <span>{bookmarks.length}</span>}
             </button>
+            <a className="nav-about" href="/about">
+              About
+            </a>
             <a className="agent-link" href="/agents">
               <Terminal size={15} />
               Agents
@@ -320,7 +313,12 @@ export default function App() {
         </div>
       </header>
       <main>
-        {isHome && !failed && <Hero modalOpen={params.has("clip")} />}
+        {isHome && !failed && (
+          <>
+            <Hero />
+            <QuoteReel modalOpen={params.has("clip")} openClip={open} />
+          </>
+        )}
         {failed ? (
           <div className="empty">
             <h1>Library unavailable</h1>
@@ -340,10 +338,6 @@ export default function App() {
             >
               <div className="archive-top">
                 <div>
-                  <div className="eyebrow">
-                    <span className="green-line" />
-                    {savedView ? "Your collection" : "The collection"}
-                  </div>
                   <h2>
                     {savedView
                       ? "Saved clips"
@@ -367,7 +361,7 @@ export default function App() {
                   <Search size={18} />
                   <Input
                     aria-label="Search titles, people and transcripts"
-                    placeholder="Search titles, people, transcripts…"
+                    placeholder="Search clips"
                     value={search}
                     onChange={(e) => {
                       setSearch(e.target.value);
@@ -393,7 +387,9 @@ export default function App() {
                   }}
                 >
                   <Library size={15} />
-                  {selected || "All founders"}
+                  <span className="filter-name">
+                    {selected || "All founders"}
+                  </span>
                   <ChevronDown size={14} />
                 </Button>
                 <Button
@@ -499,7 +495,7 @@ export default function App() {
                         key={c.id}
                         c={c}
                         saved={bookmarks.includes(c.id)}
-                        open={() => open(c)}
+                        open={() => open(c.id)}
                         save={() => save(c.id)}
                       />
                     ))}
@@ -542,28 +538,15 @@ export default function App() {
               <section className="spotlight" aria-label="Featured clips">
                 <button
                   className="feature-image"
-                  onClick={() => open(featureClip)}
+                  onClick={() => open(featureClip.id)}
                   aria-label={"Play " + featured.title}
                 >
                   <img
                     src={still(featureClip)}
                     alt={"An interview with " + featured.person}
                   />
-                  <span className="image-label">
-                    <span /> In focus
-                  </span>
-                  <span className="film-time">
-                    <Play size={11} fill="currentColor" />
-                    {clock(featureClip.seconds)}
-                  </span>
                 </button>
                 <div className="feature-body">
-                  <div className="feature-bar">
-                    <span className="eyebrow">Featured clip</span>
-                    <span className="slide-count">
-                      0{slide + 1} / 0{highlights.length}
-                    </span>
-                  </div>
                   <h2>{featured.title}</h2>
                   <p className="feature-credit">
                     {featured.person}
@@ -573,7 +556,7 @@ export default function App() {
                   <div className="feature-bottom">
                     <Button
                       className="watch-button"
-                      onClick={() => open(featureClip)}
+                      onClick={() => open(featureClip.id)}
                     >
                       <Play size={12} fill="currentColor" /> Watch clip
                     </Button>
@@ -610,6 +593,7 @@ export default function App() {
           Founder Prism
         </span>
         <div>
+          <a href="/about">About</a>
           <a href="https://www.instagram.com/the_design_prism/">
             Instagram <ArrowUpRight />
           </a>

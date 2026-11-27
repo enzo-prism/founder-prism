@@ -2,10 +2,13 @@
 
 Public video library of founder advice published by @the_design_prism. Use the Streamable HTTP MCP endpoint at /mcp. No key is required.
 
-- [Agent connection guide](/agents)
+- [About Prism and the original accounts](/about)
+- [Agent connection guide](/agents) with instructions for [Grok Bot](/agents/grok), [Muse](/agents/muse), [Claude](/agents/claude), and [Codex](/agents/codex).
 - [Full catalog, including transcripts and video downloads](/data/catalog.json)
 - [Source code](https://github.com/enzo-prism/founder-prism)
 
 Use list_founders to resolve a name and search_passages to locate evidence. Read context with get_transcript. get_clip returns all media versions, original source URLs, file sizes, and SHA-256 hashes. Preserve the attribution and transcript review fields. Cite a clip with /?clip={id}&t={seconds}. Downloads are available at /transcripts/{id}.txt, .json, and .vtt.
 
 Pass category="popular" to search_clips or search_passages for clips with at least 50,000 views on one Instagram or TikTok post. Add platform to require that platform to meet the threshold. Each measured source includes views and viewsAsOf.
+
+[Featured founder quotes](/data/quotes.json) contains verbatim excerpts. Each clipId and at value links the quote to its source clip and transcript cue.

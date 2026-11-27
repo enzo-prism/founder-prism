@@ -14,6 +14,7 @@ const call = async (name, args = {}) => {
   return r.structuredContent ?? JSON.parse(r.content[0].text);
 };
 const scope = await call("get_library");
+assert.equal(new URL(scope.featuredQuotes).pathname, "/data/quotes.json");
 assert.equal(scope.popularThreshold, 50_000);
 const popular = await call("search_clips", { category: "popular", limit: 1 });
 assert.equal(popular.total, scope.popularClips);

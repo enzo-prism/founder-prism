@@ -36,14 +36,6 @@ export function clock(seconds: number) {
     String(Math.floor(seconds % 60)).padStart(2, "0")
   );
 }
-export function dateLabel(iso: string) {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(iso));
-}
 export function still(clip: Clip) {
   return "/stills/" + clip.id + ".webp";
 }

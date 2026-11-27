@@ -2,7 +2,9 @@
 
 [Open the library](https://founderprism.app) · [Agent setup](https://founderprism.app/agents) · [Public MCP endpoint](https://founderprism.app/mcp)
 
-A searchable video library from [@the_design_prism on Instagram](https://www.instagram.com/the_design_prism/) and [TikTok](https://www.tiktok.com/@the_design_prism). Browse by person, search spoken words, watch and download every source version, jump to a timestamp, or download a transcript.
+A product by [Prism](https://design-prism.com) for founders who want to change the world and their AI agents. The [About page](https://founderprism.app/about) tells the story of the archive.
+
+Founder Prism is a searchable video library from [@the_design_prism on Instagram](https://www.instagram.com/the_design_prism/) and [TikTok](https://www.tiktok.com/@the_design_prism). Browse by person, search spoken words, watch and download every source version, jump to a timestamp, or download a transcript.
 
 ## The archive
 
@@ -10,9 +12,17 @@ The November 27, 2026 snapshot contains 1,364 clip entries and 1,835 source vide
 
 1,359 entries have timed speech transcripts. Two recordings have no intelligible words in the source assessment. Three carousel videos have no audio track. Each entry has a downloadable text record, including these five. The app preserves existing archive review labels, distinguishes automated transcripts from previously reviewed records, and flags uncertain voice mapping. An on-screen credit may identify a participant without establishing who spoke a particular sentence.
 
-The attribution review examined all 126 previously unnamed entries. Reviewed entries include an evidence note and source links in the clip details, transcript exports and MCP results.
+The attribution review examined all 126 previously unnamed entries. Reviewed entries include an evidence note and source links in the public catalog, transcript exports and MCP results.
 
 Each public catalog record includes its sources, credits, dates, transcript cues, file sizes, SHA-256 checksums, and download links. The snapshot is versioned. Updating it is a deliberate publication step.
+
+## Homepage and mobile playback
+
+The homepage opens with an automatically looping, muted ASCII brain. Below it, seven founders’ quotes rotate every ten seconds in shuffled order. Every founder appears once per cycle. The cycle boundary avoids consecutive repeats. Tap a founder’s name to watch the source clip at its transcript cue. Focus or hover holds the quote for reading. The next-arrow control advances immediately.
+
+The excerpts live in [public/data/quotes.json](public/data/quotes.json). Each record carries a founder, clip ID, cue start in seconds, and verbatim text. The build checks the credited founder and exact passage against the catalog. Agents can discover this collection through the `featuredQuotes` field of `get_library`.
+
+On phones, the player stays visible above the scrolling transcript. Cue buttons seek the video, and clip actions provide saving, downloads, and version selection where applicable. Publication dates, platforms, attribution evidence, and transcript review notes remain available in the public catalog and MCP.
 
 ## Popular clips
 
@@ -39,7 +49,7 @@ Open the Vite URL. The development server proxies the media route and MCP endpoi
 
 ## Agent access
 
-Open **Agents** in the site navigation for the exact public endpoint and copyable client configuration. Use a Streamable HTTP MCP client and the site's `/mcp` path. Access is public and read-only. The official MCP SDK negotiates current and legacy stateless HTTP clients.
+Choose [Grok Bot](https://founderprism.app/agents/grok), [Muse](https://founderprism.app/agents/muse), [Claude](https://founderprism.app/agents/claude), or [Codex](https://founderprism.app/agents/codex) on the homepage for client-specific setup and a full-access check. The Agents page also provides generic client configuration. Use a Streamable HTTP MCP client and the site's `/mcp` path. Access is public and read-only. The official MCP SDK negotiates current and legacy stateless HTTP clients.
 
 | Tool              | What the agent can retrieve                                                         |
 | ----------------- | ----------------------------------------------------------------------------------- |
@@ -58,13 +68,13 @@ To test a deployment, pass its full MCP URL to `node scripts/check-mcp.mjs`.
 
 React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Lucide, and the Model Context Protocol SDK. The interface uses the local system font. Bookmarks stay in the visitor's browser.
 
-The UI and MCP server read the same committed `public/data/catalog.json`. Source recordings live in Google Drive. The same-origin video route streams byte ranges from a catalog allowlist so browsers can play and seek. The alternate player uses Drive's preview for devices with different codec support. Video downloads go directly to the original archived bytes. The runtime needs no private account tokens.
+The UI and MCP server read the same committed `public/data/catalog.json`. Source recordings live in Google Drive. The same-origin video route streams byte ranges from a catalog allowlist so browsers can play and seek. The player automatically falls back to Drive's preview if native playback fails. Video downloads go directly to the original archived bytes. The runtime needs no private account tokens.
 
 To update a clip, preserve its ID, add or correct its source records and timestamped cues in the catalog, and add its poster under `public/stills`. Only publish media already available to the intended audience. The export script validates source identity, share URLs, file sizes, checksums, poster references, and cue structure before building. The default deployment configuration targets Vercel.
 
 ## Hero artwork
 
-The animated ASCII cortex uses the [fsaverage5 pial surfaces and sulcal depth distributed by Nilearn](https://github.com/nilearn/nilearn/tree/0fcc4c152445bbc8ad2d69da882766cff8fc4ad4/nilearn/datasets/data/fsaverage5), derived from the FreeSurfer average brain. The hero serves a static frame for reduced-motion visitors and pauses video playback offscreen. Grok Bot, Muse, Claude, and Codex are shown with their respective app marks.
+The animated ASCII cortex uses the [fsaverage5 pial surfaces and sulcal depth distributed by Nilearn](https://github.com/nilearn/nilearn/tree/0fcc4c152445bbc8ad2d69da882766cff8fc4ad4/nilearn/datasets/data/fsaverage5), derived from the FreeSurfer average brain. The muted hero animation starts automatically and loops inline. Grok Bot, Muse, Claude, and Codex are shown with their respective app marks.
 
 To rebuild the art, install NumPy, Pillow, and FFmpeg, then run `python scripts/render-memory.py --mesh-dir /path/to/fsaverage5 --font /path/to/monospace.ttf`. Supply the two pial and two sulc GIFTI files from the linked dataset. The published loop uses Menlo at 9 px.
 

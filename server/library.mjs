@@ -38,6 +38,7 @@ export function overview(base) {
     unattributedClips: clips.filter((c) => !c.people.length).length,
     timedTranscripts: clips.filter((c) => c.segments.length).length,
     catalog: base + "/data/catalog.json",
+    featuredQuotes: base + "/data/quotes.json",
     agentGuide: base + "/agents",
     mcp: base + "/mcp",
     attribution:
