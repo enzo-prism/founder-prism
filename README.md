@@ -72,6 +72,10 @@ The UI and MCP server read the same committed `public/data/catalog.json`. Source
 
 To update a clip, preserve its ID, add or correct its source records and timestamped cues in the catalog, and add its poster under `public/stills`. Only publish media already available to the intended audience. The export script validates source identity, share URLs, file sizes, checksums, poster references, and cue structure before building. The default deployment configuration targets Vercel.
 
+## Brand assets
+
+The navigation, favicon, and social preview use the official Design Prism artwork. The site serves local copies of the [original favicon](https://www.design-prism.com/favicon-rounded.png) and [1200 × 630 sharing image](https://www.design-prism.com/prism-opengraph.png). Open Graph and X cards read the image from the static HTML head, including on clip deep links.
+
 ## Hero artwork
 
 The animated ASCII cortex uses the [fsaverage5 pial surfaces and sulcal depth distributed by Nilearn](https://github.com/nilearn/nilearn/tree/0fcc4c152445bbc8ad2d69da882766cff8fc4ad4/nilearn/datasets/data/fsaverage5), derived from the FreeSurfer average brain. The muted hero animation starts automatically and loops inline. Grok Bot, Muse, Claude, and Codex are shown with their respective app marks.

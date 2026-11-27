@@ -8,6 +8,13 @@
       "includeFiles": "public/data/catalog.json"
     }
   },
+  "redirects": [
+    {
+      "source": "/favicon.svg",
+      "destination": "/prism-favicon.png",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/mcp",
