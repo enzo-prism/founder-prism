@@ -135,7 +135,7 @@
 }
 @media (max-width: 670px) {
   .quote-reel {
-    min-height: 202px;
+    min-height: 212px;
   }
   .quote-next {
     width: 44px;
@@ -150,6 +150,6 @@
 }
 @media (max-width: 365px) {
   .quote-reel {
-    min-height: 230px;
+    min-height: 236px;
   }
 }

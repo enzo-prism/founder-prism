@@ -31,10 +31,30 @@ assert(
 );
 for (const quote of quotes) {
   const clip = catalog.find((c) => c.id === quote.clipId);
-  const cue = clip?.segments.find((c) => c.t === quote.at);
+  assert(clip?.people.includes(quote.founder), quote.clipId);
   assert(
-    clip?.people.includes(quote.founder) && cue?.text.includes(quote.text),
-    "Featured quote must match its credited founder and transcript cue: " +
+    Number.isFinite(quote.at) &&
+      Number.isFinite(quote.end) &&
+      quote.at >= 0 &&
+      quote.at < quote.end &&
+      quote.end <= clip.seconds,
+    quote.clipId,
+  );
+  assert.equal(quote.url, "/?clip=" + quote.clipId + "&t=" + quote.at);
+  const first = clip.segments.findIndex((cue) => cue.t === quote.cueAt);
+  assert(first >= 0, "Missing transcript cue: " + quote.clipId);
+  const prefix = quote.founder + ": ";
+  const spoken = (cue) =>
+    cue.text.startsWith(prefix) ? cue.text.slice(prefix.length) : cue.text;
+  const passage = clip.segments
+    .slice(first)
+    .filter((cue) => cue.t < quote.end)
+    .map(spoken)
+    .join(" ");
+  const offset = passage.indexOf(quote.text);
+  assert(
+    offset >= 0 && offset < spoken(clip.segments[first]).length,
+    "Featured quote must be verbatim and begin in its cited cue: " +
       quote.clipId,
   );
 }

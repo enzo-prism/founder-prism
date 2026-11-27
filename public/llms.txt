@@ -11,4 +11,4 @@ Use list_founders to resolve a name and search_passages to locate evidence. Read
 
 Pass category="popular" to search_clips or search_passages for clips with at least 50,000 views on one Instagram or TikTok post. Add platform to require that platform to meet the threshold. Each measured source includes views and viewsAsOf.
 
-[Featured founder quotes](/data/quotes.json) contains verbatim excerpts. Each clipId and at value links the quote to its source clip and transcript cue.
+[Featured founder quotes](/data/quotes.json) contains verbatim excerpts. Resolve each url against the site origin to watch the exact excerpt. at and end are word-aligned playback times in seconds for the default video. cueAt identifies the original transcript cue.

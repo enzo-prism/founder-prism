@@ -18,9 +18,9 @@ Each public catalog record includes its sources, credits, dates, transcript cues
 
 ## Homepage and mobile playback
 
-The homepage opens with an automatically looping, muted ASCII brain. Below it, seven founders’ quotes rotate every ten seconds in shuffled order. Every founder appears once per cycle. The cycle boundary avoids consecutive repeats. Tap a founder’s name to watch the source clip at its transcript cue. Focus or hover holds the quote for reading. The next-arrow control advances immediately.
+The homepage opens with an automatically looping, muted ASCII brain. Below it, 26 founders’ quotes rotate every ten seconds in shuffled order. Every founder appears once per cycle. The cycle boundary avoids consecutive repeats. Tap a founder’s name to watch the source clip at the first spoken word of the excerpt. Focus or hover holds the quote for reading. The next-arrow control advances immediately.
 
-The excerpts live in [public/data/quotes.json](public/data/quotes.json). Each record carries a founder, clip ID, cue start in seconds, and verbatim text. The build checks the credited founder and exact passage against the catalog. Agents can discover this collection through the `featuredQuotes` field of `get_library`.
+The excerpts live in [public/data/quotes.json](public/data/quotes.json). Each record carries the founder, clip ID, verbatim text, and a direct playback link in `url`. The `at` and `end` values are word-aligned playback times in seconds for the default video version. `cueAt` identifies the original transcript cue, which can begin earlier or have a slightly different boundary. The selections were screened across all 1,364 clips, matched against words transcribed from the archived audio, and timed with a second acoustic alignment. The build validates clip bounds, links, founder credits, and contiguous transcript wording, including excerpts that span cues. Agents can discover this collection through the `featuredQuotes` field of `get_library`.
 
 On phones, the player stays visible above the scrolling transcript. Cue buttons seek the video, and clip actions provide saving, downloads, and version selection where applicable. Publication dates, platforms, attribution evidence, and transcript review notes remain available in the public catalog and MCP.
 

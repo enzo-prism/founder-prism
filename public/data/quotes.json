@@ -2,43 +2,235 @@
   {
     "founder": "Steve Jobs",
     "clipId": "ig-18009394337455192",
-    "at": 0,
-    "text": "Everything around you that you call life was made up by people that were no smarter than you."
+    "cueAt": 0,
+    "at": 0.02,
+    "end": 5.62,
+    "text": "Everything around you that you call life was made up by people that were no smarter than you.",
+    "url": "/?clip=ig-18009394337455192&t=0.02"
   },
   {
     "founder": "Melanie Perkins",
     "clipId": "ig-18125603554376853",
-    "at": 82.22,
-    "text": "If you don't dream about the future, you can't make it happen."
+    "cueAt": 82.22,
+    "at": 82.84,
+    "end": 84.88,
+    "text": "If you don't dream about the future, you can't make it happen.",
+    "url": "/?clip=ig-18125603554376853&t=82.84"
   },
   {
     "founder": "Brian Chesky",
     "clipId": "ig-18032781932877829",
-    "at": 4.3,
-    "text": "The third option is one you haven't come up with yet."
+    "cueAt": 4.3,
+    "at": 4.14,
+    "end": 6.44,
+    "text": "The third option is one you haven't come up with yet.",
+    "url": "/?clip=ig-18032781932877829&t=4.14"
   },
   {
     "founder": "Jeff Bezos",
     "clipId": "tt-7544556181159759135",
+    "cueAt": 22.26,
     "at": 22.26,
-    "text": "How did you decide to use your gifts?"
+    "end": 24.1,
+    "text": "How did you decide to use your gifts?",
+    "url": "/?clip=tt-7544556181159759135&t=22.26"
   },
   {
     "founder": "Jensen Huang",
     "clipId": "tt-7576013522312776990",
-    "at": 8.46,
-    "text": "You're creating conditions for other people to do their life's work."
+    "cueAt": 8.46,
+    "at": 10.78,
+    "end": 14.0,
+    "text": "You're creating conditions for other people to do their life's work.",
+    "url": "/?clip=tt-7576013522312776990&t=10.78"
   },
   {
     "founder": "Rick Rubin",
     "clipId": "ig-18045531311518873",
-    "at": 101.32,
-    "text": "So everything we make as artists are essentially diary entries."
+    "cueAt": 101.32,
+    "at": 103.12,
+    "end": 108.46,
+    "text": "So everything we make as artists are essentially diary entries.",
+    "url": "/?clip=ig-18045531311518873&t=103.12"
   },
   {
     "founder": "Alex Hormozi",
     "clipId": "ig-18044307257454368",
-    "at": 29.24,
-    "text": "If we want progress, we must accept the price of pain that's attached to it."
+    "cueAt": 29.24,
+    "at": 29.68,
+    "end": 35.08,
+    "text": "If we want progress, we must accept the price of pain that's attached to it.",
+    "url": "/?clip=ig-18044307257454368&t=29.68"
+  },
+  {
+    "founder": "Naval Ravikant",
+    "clipId": "tt-7531587031311469854",
+    "cueAt": 40.65,
+    "at": 41.55,
+    "end": 44.27,
+    "text": "If you're doing something that's truly yours, you care very deeply.",
+    "url": "/?clip=tt-7531587031311469854&t=41.55"
+  },
+  {
+    "founder": "Guy Kawasaki",
+    "clipId": "tt-7701379019945626893",
+    "cueAt": 27.16,
+    "at": 27.18,
+    "end": 30.36,
+    "text": "You need people to believe it before they can see it.",
+    "url": "/?clip=tt-7701379019945626893&t=27.18"
+  },
+  {
+    "founder": "Vinod Khosla",
+    "clipId": "ig-18462105397017268",
+    "cueAt": 48.02,
+    "at": 48.12,
+    "end": 54.28,
+    "text": "If you believe a company becomes the people it hires, then your key task becomes attracting the people.",
+    "url": "/?clip=ig-18462105397017268&t=48.12"
+  },
+  {
+    "founder": "Tony Xu",
+    "clipId": "tt-7607151257421090079",
+    "cueAt": 0,
+    "at": 0.06,
+    "end": 2.54,
+    "text": "You can't compete against an incumbent on their territory.",
+    "url": "/?clip=tt-7607151257421090079&t=0.06"
+  },
+  {
+    "founder": "Seth Godin",
+    "clipId": "tt-7699523151025163534",
+    "cueAt": 10.9,
+    "at": 10.84,
+    "end": 16.5,
+    "text": "So when I meet small business people, all I ask them is not what's their balance sheet, but what's their story.",
+    "url": "/?clip=tt-7699523151025163534&t=10.84"
+  },
+  {
+    "founder": "Brian Armstrong",
+    "clipId": "tt-7653462625803685133",
+    "cueAt": 54.38,
+    "at": 61.48,
+    "end": 65.0,
+    "text": "And when you take three steps, another three steps will be revealed ahead of you.",
+    "url": "/?clip=tt-7653462625803685133&t=61.48"
+  },
+  {
+    "founder": "Jack Dorsey",
+    "clipId": "tt-7624579673741069598",
+    "cueAt": 18.34,
+    "at": 18.38,
+    "end": 23.88,
+    "text": "And every single person I talk with, every single encounter I have, every single problem I face, that's my mentor.",
+    "url": "/?clip=tt-7624579673741069598&t=18.38"
+  },
+  {
+    "founder": "Tom Bilyeu",
+    "clipId": "ig-17878693755148979",
+    "cueAt": 27.32,
+    "at": 28.46,
+    "end": 32.46,
+    "text": "And if you can stare nakedly at your inadequacies, then you can actually get better.",
+    "url": "/?clip=ig-17878693755148979&t=28.46"
+  },
+  {
+    "founder": "MrBeast",
+    "clipId": "ig-18004215890525388",
+    "cueAt": 65.5,
+    "at": 65.54,
+    "end": 68.0,
+    "text": "Make sure no one doing what you're doing is doing it better.",
+    "url": "/?clip=ig-18004215890525388&t=65.54"
+  },
+  {
+    "founder": "Travis Kalanick",
+    "clipId": "tt-7675773937518644494",
+    "cueAt": 13.14,
+    "at": 18.32,
+    "end": 22.92,
+    "text": "You will only get progress when it is in harmony with stability.",
+    "url": "/?clip=tt-7675773937518644494&t=18.32"
+  },
+  {
+    "founder": "Aravind Srinivas",
+    "clipId": "tt-7646953235957173518",
+    "cueAt": 56.3,
+    "at": 56.24,
+    "end": 61.42,
+    "text": "You can actually just sit for hours and hours using your own product, and you can make better decisions.",
+    "url": "/?clip=tt-7646953235957173518&t=56.24"
+  },
+  {
+    "founder": "Richard Branson",
+    "clipId": "tt-7617266129739861261",
+    "cueAt": 11.1,
+    "at": 19.62,
+    "end": 24.04,
+    "text": "If you water flowers, they flourish. If you praise people, they flourish.",
+    "url": "/?clip=tt-7617266129739861261&t=19.62"
+  },
+  {
+    "founder": "Jony Ive",
+    "clipId": "tt-7646210757939580174",
+    "cueAt": 0.22,
+    "at": 0.32,
+    "end": 7.54,
+    "text": "Ideas by definition are always fragile. If they were resolved, they wouldn't be ideas.",
+    "url": "/?clip=tt-7646210757939580174&t=0.32"
+  },
+  {
+    "founder": "Oprah Winfrey",
+    "clipId": "tt-7645406468858039566",
+    "cueAt": 41.43,
+    "at": 56.47,
+    "end": 60.69,
+    "text": "I am not afraid of honoring myself.",
+    "url": "/?clip=tt-7645406468858039566&t=56.47"
+  },
+  {
+    "founder": "Mel Robbins",
+    "clipId": "tt-7644355159182675213",
+    "cueAt": 13.2,
+    "at": 18.78,
+    "end": 21.94,
+    "text": "Nobody's coming to write the business plan for you. It's up to you.",
+    "url": "/?clip=tt-7644355159182675213&t=18.78"
+  },
+  {
+    "founder": "Graham Weaver",
+    "clipId": "tt-7526648710466374943",
+    "cueAt": 111.61,
+    "at": 111.87,
+    "end": 115.11,
+    "text": "Now is the time to choose a game that stirs your blood.",
+    "url": "/?clip=tt-7526648710466374943&t=111.87"
+  },
+  {
+    "founder": "Casey Neistat",
+    "clipId": "ig-18042600547673839",
+    "cueAt": 51.96,
+    "at": 51.94,
+    "end": 56.54,
+    "text": "And no one wants to hear that it takes time, but it takes time.",
+    "url": "/?clip=ig-18042600547673839&t=51.94"
+  },
+  {
+    "founder": "Elan Lee",
+    "clipId": "ig-18045111704386465",
+    "cueAt": 78.76,
+    "at": 78.72,
+    "end": 81.2,
+    "text": "There are no answers at the back of the book.",
+    "url": "/?clip=ig-18045111704386465&t=78.72"
+  },
+  {
+    "founder": "Shaan Puri",
+    "clipId": "ig-18456785914035901",
+    "cueAt": 32.66,
+    "at": 33.26,
+    "end": 37.74,
+    "text": "The biggest risk in life is not failure. It's mediocrity because mediocrity sort of drags you down.",
+    "url": "/?clip=ig-18456785914035901&t=33.26"
   }
 ]

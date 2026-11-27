@@ -146,7 +146,7 @@ export default function QuoteReel({
               event.preventDefault();
               openClip(quote.clipId, quote.at);
             }}
-            href={"/?clip=" + quote.clipId + "&t=" + quote.at}
+            href={quote.url}
             aria-label={
               "Watch " + quote.founder + " say this in the original clip"
             }
