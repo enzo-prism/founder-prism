@@ -71,6 +71,17 @@ try {
       "Instagram",
     ),
   );
+  const viewCountLabel = /[\d,.]+\s+(?:post )?views/i;
+  for (const label of await page.locator(".card-meta").allTextContents()) {
+    assert.doesNotMatch(label, viewCountLabel);
+  }
+  await page.locator(".card-open").first().click();
+  assert.match(await dialog.locator(".eyebrow").first().textContent(), /\bPopular\b/i);
+  assert.doesNotMatch(
+    await dialog.locator(".originals").innerText(),
+    viewCountLabel,
+  );
+  await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Agents", exact: true }).click();
   await page
     .getByRole("heading", { name: "Founder Prism for agents." })

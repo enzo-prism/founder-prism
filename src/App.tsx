@@ -72,21 +72,15 @@ function Mark() {
 }
 function Card({
   c,
-  viewsPlatform,
   saved,
   open,
   save,
 }: {
   c: Clip;
-  viewsPlatform?: string;
   saved: boolean;
   open: () => void;
   save: () => void;
 }) {
-  const top =
-    viewsPlatform === undefined
-      ? undefined
-      : mostViewedSource(c.sources, viewsPlatform);
   return (
     <article className="clip-card">
       <button className="card-open" onClick={open}>
@@ -113,18 +107,8 @@ function Card({
         </div>
         <h3>{c.title}</h3>
         <div className="card-meta">
-          {top ? (
-            <>
-              {number(top.views)} views <b>·</b> {top.platform}
-            </>
-          ) : (
-            <>
-              {Array.from(new Set(c.sources.map((s) => s.platform))).join(
-                " + ",
-              )}{" "}
-              <b>·</b> {c.date.slice(0, 4)}
-            </>
-          )}
+          {Array.from(new Set(c.sources.map((s) => s.platform))).join(" + ")}{" "}
+          <b>·</b> {c.date.slice(0, 4)}
         </div>
       </button>
       <button
@@ -369,7 +353,7 @@ export default function App() {
                   </h2>
                   {popular && (
                     <p className="popular-rule">
-                      50,000+ views on a single post · Highest views first
+                      50,000+ views on an Instagram or TikTok post
                     </p>
                   )}
                 </div>
@@ -512,7 +496,6 @@ export default function App() {
                   <div className="grid-clips">
                     {results.slice(0, page * 24).map((c) => (
                       <Card
-                        viewsPlatform={popular ? platform : undefined}
                         key={c.id}
                         c={c}
                         saved={bookmarks.includes(c.id)}

@@ -169,13 +169,6 @@ export function ClipDialog({
                 <a key={s.id} href={s.url} target="_blank" rel="noreferrer">
                   {s.platform}
                   {s.slide ? " · slide " + s.slide : ""}
-                  {s.views != null && (
-                    <span title={`Views as of ${s.viewsAsOf}`}>
-                      {" · "}
-                      {s.views.toLocaleString("en-US")}{" "}
-                      {s.carousel ? "post views" : "views"}
-                    </span>
-                  )}
                   <ArrowUpRight size={12} />
                 </a>
               ))}
