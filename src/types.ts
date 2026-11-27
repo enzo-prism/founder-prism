@@ -17,6 +17,7 @@ export type Clip = {
   title: string;
   people: string[];
   credit: string;
+  creditSources?: string[];
   review: string;
   date: string;
   seconds: number;

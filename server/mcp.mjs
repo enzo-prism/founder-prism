@@ -125,6 +125,7 @@ export function makeServer(base) {
         title: c.title,
         people: c.people,
         credit: c.credit,
+        creditSources: c.creditSources,
         review: c.review,
         downloads: detail(c, base).transcript,
         ...paginate(c.segments, offset, limit),

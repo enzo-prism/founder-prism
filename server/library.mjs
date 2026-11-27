@@ -42,6 +42,7 @@ export function summary(c, base) {
     date: c.date,
     seconds: c.seconds,
     credit: c.credit,
+    creditSources: c.creditSources,
     review: c.review,
     platforms: [...new Set(c.sources.map((s) => s.platform))],
     url: base + "/?clip=" + c.id,

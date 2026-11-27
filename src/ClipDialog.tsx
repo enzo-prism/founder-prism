@@ -118,6 +118,20 @@ export function ClipDialog({
             ))}
           </div>
           {clip.credit && <p className="detail-note">{clip.credit}</p>}
+          {clip.creditSources && (
+            <details className="credit-sources">
+              <summary>Attribution sources</summary>
+              <ul>
+                {clip.creditSources.map((url) => (
+                  <li key={url}>
+                    <a href={url} target="_blank" rel="noreferrer">
+                      {new URL(url).hostname.replace(/^www\./, "")} <ArrowUpRight size={12} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           <div className="clip-actions">
             <a href={source.downloadUrl} download>
               <Download size={15} />

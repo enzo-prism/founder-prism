@@ -742,6 +742,24 @@ footer a svg {
   flex-wrap: wrap;
   margin-top: 12px;
 }
+.credit-sources {
+  font-size: 0.82rem;
+  color: #b5b5b5;
+  margin: 0.55rem 0 1rem;
+}
+.credit-sources summary {
+  cursor: pointer;
+}
+.credit-sources ul {
+  margin: 0.45rem 0;
+  padding-left: 1.25rem;
+}
+.credit-sources a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  text-decoration: underline;
+}
 .credits button {
   padding: 3px 8px;
   background: #252525;

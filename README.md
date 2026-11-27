@@ -1,6 +1,6 @@
 # Founder Prism
 
-[Open the library](https://founder-prism.vercel.app) · [Agent setup](https://founder-prism.vercel.app/agents) · [Public MCP endpoint](https://founder-prism.vercel.app/mcp)
+[Open the library](https://founderprism.app) · [Agent setup](https://founderprism.app/agents) · [Public MCP endpoint](https://founderprism.app/mcp)
 
 A searchable video library from [@the_design_prism on Instagram](https://www.instagram.com/the_design_prism/) and [TikTok](https://www.tiktok.com/@the_design_prism). Browse by person, search spoken words, watch and download every source version, jump to a timestamp, or download a transcript.
 
@@ -9,6 +9,8 @@ A searchable video library from [@the_design_prism on Instagram](https://www.ins
 The November 27, 2026 snapshot contains 1,364 clip entries and 1,835 source videos. It covers 1,140 TikTok videos, including three recovered historical masters, 687 Instagram Reels, and eight video slides in two Instagram carousels. An Instagram version was paired with a TikTok entry in 471 cases using visual similarity, similar runtime, and aligned audio. Ambiguous matches remain separate. The directory contains founders and other credited guests.
 
 1,359 entries have timed speech transcripts. Two recordings have no intelligible words in the source assessment. Three carousel videos have no audio track. Each entry has a downloadable text record, including these five. The app preserves existing archive review labels, distinguishes automated transcripts from previously reviewed records, and flags uncertain voice mapping. An on-screen credit may identify a participant without establishing who spoke a particular sentence.
+
+The attribution review examined all 126 previously unnamed entries. Reviewed entries include an evidence note and source links in the clip details, transcript exports and MCP results.
 
 Each public catalog record includes its sources, credits, dates, transcript cues, file sizes, SHA-256 checksums, and download links. The snapshot is versioned. Updating it is a deliberate publication step.
 
