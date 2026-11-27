@@ -1,5 +1,7 @@
 # Founder Prism
 
+[Open the library](https://founder-prism.vercel.app) · [Agent setup](https://founder-prism.vercel.app/agents) · [Public MCP endpoint](https://founder-prism.vercel.app/mcp)
+
 A searchable video library from [@the_design_prism on Instagram](https://www.instagram.com/the_design_prism/) and [TikTok](https://www.tiktok.com/@the_design_prism). Browse by person, search spoken words, watch and download every source version, jump to a timestamp, or download a transcript.
 
 ## The archive
@@ -25,7 +27,7 @@ In another terminal:
 npm run dev
 ```
 
-Open the Vite URL. The development server proxies the media route and MCP endpoint to the local service on port 4398. The production build runs with `npm run build`. Both the build and development server generate transcript exports from the catalog. Run `npm run lint` and `node scripts/check-mcp.mjs` to check the implementation.
+Open the Vite URL. The development server proxies the media route and MCP endpoint to the local service on port 4398. If Vite is served on another origin, set `PUBLIC_BASE_URL` to that origin when starting the local MCP service. The production build runs with `npm run build`. Both the build and development server generate transcript exports from the catalog. Run `npm run lint` and `node scripts/check-mcp.mjs` to check the implementation. For the browser smoke test, install Chromium with `npx playwright install chromium` and run `node scripts/check-site.mjs <site-url>`.
 
 ## Agent access
 
