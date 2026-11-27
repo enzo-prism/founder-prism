@@ -155,14 +155,14 @@ export default function App() {
       ),
   );
   useEffect(() => {
-    if (data.length && startInLibrary.current) {
+    if (data.length && (startInLibrary.current || location.hash === "#library")) {
       startInLibrary.current = false;
       section.current?.scrollIntoView({ block: "start", behavior: "instant" });
     }
   }, [data]);
   useEffect(() => {
     if (showPeople) directoryInput.current?.focus({ preventScroll: true });
-  }, [showPeople]);
+  }, [showPeople, data.length]);
   const [bookmarks, setBookmarks] = useState<string[]>(() => {
     try {
       const v: unknown = JSON.parse(
@@ -284,6 +284,7 @@ export default function App() {
   const filters = !!(selected || platform || popular || search);
   const isHome = !savedView;
   function scrollToLibrary() {
+    startInLibrary.current = !section.current;
     requestAnimationFrame(() =>
       section.current?.scrollIntoView({ block: "start", behavior: "instant" }),
     );
@@ -311,7 +312,10 @@ export default function App() {
     setShowPeople(false);
     setPage(1);
     if (v === "library") scrollToLibrary();
-    else window.scrollTo(0, 0);
+    else {
+      startInLibrary.current = false;
+      window.scrollTo(0, 0);
+    }
   }
   function open(id: string, at?: number) {
     initialFocus.current = document.activeElement as HTMLElement;
