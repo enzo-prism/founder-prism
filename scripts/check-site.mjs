@@ -6,12 +6,29 @@ const browser = await chromium.launch(
   process.env.CHROME_CHANNEL ? { channel: process.env.CHROME_CHANNEL } : {},
 );
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    permissions: ["clipboard-read", "clipboard-write"],
+    reducedMotion: "reduce",
+  });
   await page.goto(origin);
   await page.locator(".card-open").first().waitFor();
   assert(
     (await page.evaluate(() => document.documentElement.scrollWidth)) <= 390,
   );
+  await page
+    .getByRole("heading", { level: 1, name: "Founder Prism", exact: true })
+    .waitFor();
+  assert.equal(await page.locator(".agent-marks li").count(), 4);
+  assert.equal(await page.locator(".memory-loop").getAttribute("src"), null);
+  await page.getByRole("button", { name: "Copy AI agent link" }).click();
+  await page.getByRole("button", { name: "Agent link copied" }).waitFor();
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    origin + "/mcp",
+  );
+  await page.getByRole("link", { name: "View library", exact: true }).click();
+  assert.equal(new URL(page.url()).hash, "#library");
   await page.getByRole("button", { name: "Watch clip", exact: true }).click();
   const dialog = page.getByRole("dialog");
   const video = await dialog
@@ -37,12 +54,29 @@ try {
     .getByRole("button", { name: /Saved/ })
     .click();
   assert.equal(await page.locator(".clip-card").count(), 1);
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Library", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Popular", exact: true }).click();
+  assert.equal(new URL(page.url()).searchParams.get("category"), "popular");
+  await page.locator(".popular-tag").first().waitFor();
+  assert.equal(
+    await page.locator(".popular-tag").count(),
+    await page.locator(".clip-card").count(),
+  );
+  await page.getByLabel("Filter by platform").selectOption("Instagram");
+  assert(
+    (await page.locator(".card-meta").first().innerText()).includes(
+      "Instagram",
+    ),
+  );
   await page.getByRole("link", { name: "Agents", exact: true }).click();
   await page
     .getByRole("heading", { name: "Founder Prism for agents." })
     .waitFor();
   console.log(
-    "Verified mobile layout, video and transcript downloads, saved clips, and agent setup.",
+    "Verified mobile hero, clipboard, library navigation, downloads, saved clips, Popular filters and agent setup.",
   );
 } finally {
   await browser.close();

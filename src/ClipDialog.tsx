@@ -105,7 +105,9 @@ export function ClipDialog({
           </div>
         </div>
         <div className="clip-copy">
-          <div className="eyebrow">From the archive</div>
+          <div className="eyebrow">
+            From the archive{clip.tags?.includes("Popular") && " · Popular"}
+          </div>
           <DialogTitle className="detail-heading">{clip.title}</DialogTitle>
           <DialogDescription>
             {dateLabel(clip.date)} · {clock(clip.seconds)}
@@ -125,7 +127,8 @@ export function ClipDialog({
                 {clip.creditSources.map((url) => (
                   <li key={url}>
                     <a href={url} target="_blank" rel="noreferrer">
-                      {new URL(url).hostname.replace(/^www\./, "")} <ArrowUpRight size={12} />
+                      {new URL(url).hostname.replace(/^www\./, "")}{" "}
+                      <ArrowUpRight size={12} />
                     </a>
                   </li>
                 ))}
@@ -166,6 +169,13 @@ export function ClipDialog({
                 <a key={s.id} href={s.url} target="_blank" rel="noreferrer">
                   {s.platform}
                   {s.slide ? " · slide " + s.slide : ""}
+                  {s.views != null && (
+                    <span title={`Views as of ${s.viewsAsOf}`}>
+                      {" · "}
+                      {s.views.toLocaleString("en-US")}{" "}
+                      {s.carousel ? "post views" : "views"}
+                    </span>
+                  )}
                   <ArrowUpRight size={12} />
                 </a>
               ))}

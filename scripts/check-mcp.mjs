@@ -14,6 +14,24 @@ const call = async (name, args = {}) => {
   return r.structuredContent ?? JSON.parse(r.content[0].text);
 };
 const scope = await call("get_library");
+assert.equal(scope.popularThreshold, 50_000);
+const popular = await call("search_clips", { category: "popular", limit: 1 });
+assert.equal(popular.total, scope.popularClips);
+for (const platform of ["Instagram", "TikTok"]) {
+  const ranked = await call("search_clips", {
+    category: "popular",
+    platform,
+    limit: 2,
+  });
+  assert(ranked.items.length);
+  for (const item of ranked.items) {
+    assert(item.tags.includes("Popular"));
+    const clip = await call("get_clip", { id: item.id });
+    assert(
+      clip.sources.some((s) => s.platform === platform && s.views >= 50_000),
+    );
+  }
+}
 const people = await call("list_founders", { query: "chesky" });
 assert(people.items.some((p) => p.name === "Brian Chesky"));
 const clips = await call("search_clips", { founder: "Brian Chesky", limit: 1 });

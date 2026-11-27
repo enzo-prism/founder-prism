@@ -82,11 +82,11 @@ export default function Agents() {
             ["list_founders", "Find people and their clip counts."],
             [
               "search_clips",
-              "Search titles, founders, and transcript text, or browse by platform.",
+              "Search titles, founders, and transcript text, or filter by platform and the Popular category.",
             ],
             [
               "search_passages",
-              "Find spoken evidence with timestamped citations.",
+              "Find spoken evidence with timestamped citations, including in Popular clips.",
             ],
             [
               "get_clip",

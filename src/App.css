@@ -501,6 +501,35 @@ nav button span {
 .card-open:hover img {
   transform: scale(1.035);
 }
+.popular-tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border-radius: 4px;
+  background: #111e;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.popular-rule {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 5px 0 0;
+}
+.popular-filter {
+  height: 41px;
+  padding-inline: 12px;
+  font-size: 12px;
+}
+.popular-filter[aria-pressed="true"] {
+  background: #eee;
+  border-color: #eee;
+  color: #080808;
+}
 .card-play,
 .duration,
 .save-mini {
@@ -1245,4 +1274,48 @@ nav > a {
 }
 .brand {
   letter-spacing: -0.055em;
+}
+
+@media (min-width: 376px) and (max-width: 430px) {
+  .filter-row .filter-button {
+    padding-inline: 8px;
+  }
+  .filter-row .platform {
+    min-width: 119px;
+  }
+  .filter-row .popular-filter {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 375px) {
+  .filter-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .filter-row .search {
+    grid-column: 1 / -1;
+  }
+  .filter-row .filter-button {
+    grid-column: 1;
+    grid-row: 2;
+    overflow: hidden;
+  }
+  .filter-row .popular-filter {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .filter-row .platform {
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 122px;
+  }
+}
+@media (max-width: 365px) {
+  .topbar .brand {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .topbar nav {
+    gap: 7px;
+  }
 }

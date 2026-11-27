@@ -1,0 +1,202 @@
+.memory-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: clamp(450px, 37vw, 560px);
+  border-bottom: 1px solid #242424;
+  background: #000;
+}
+.memory-copy {
+  position: relative;
+  z-index: 1;
+  width: min(48%, 615px);
+  padding: 64px 0;
+}
+.memory-copy h1 {
+  font: 630 clamp(74px, 7.2vw, 112px)/0.93 var(--font-sans);
+  letter-spacing: -0.063em;
+  margin: 0 0 22px -0.057em;
+  color: #fafafa;
+}
+.memory-copy h1 span {
+  display: block;
+  color: #c5c5c5;
+}
+.memory-copy > p {
+  font-size: clamp(16px, 1.4vw, 20px);
+  color: #b5b5b5;
+  line-height: 1.45;
+  letter-spacing: -0.025em;
+  margin: 0;
+  max-width: 29ch;
+}
+.memory-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 27px;
+}
+.memory-actions .library-cta,
+.memory-actions .agent-cta {
+  height: 43px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  gap: 9px;
+  font: 590 13px/1 var(--font-sans);
+  letter-spacing: -0.012em;
+}
+.memory-actions .library-cta {
+  background: #ededed;
+  color: #080808;
+}
+.memory-actions .library-cta:hover {
+  background: #fff;
+}
+.memory-actions .agent-cta {
+  background: #101010;
+  color: #eee;
+  border: 1px solid #414141;
+}
+.memory-actions .agent-cta:hover {
+  background: #1b1b1b;
+  border-color: #777;
+}
+.agent-marks {
+  display: flex;
+  gap: 17px;
+  align-items: center;
+  flex-wrap: wrap;
+  list-style: none;
+  padding: 0;
+  margin: 21px 0 0;
+}
+.agent-marks li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 500 12px/1.1 var(--font-sans);
+  color: #bbb;
+}
+.agent-marks img {
+  width: 23px;
+  height: 23px;
+  object-fit: contain;
+  filter: grayscale(1);
+}
+.manual-link {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: #ddd;
+}
+.manual-link input {
+  font: 12px monospace;
+  width: min(100%, 330px);
+  padding: 6px;
+  border: 1px solid #555;
+}
+.memory-art {
+  position: absolute;
+  inset: 0 -2% 0 auto;
+  width: 60%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  user-select: none;
+}
+.memory-art .memory-poster,
+.memory-art .memory-loop {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+}
+.motion-control {
+  position: absolute;
+  right: 5%;
+  bottom: 18px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: #a6a6a6;
+  background: #090909;
+  border: 1px solid #303030;
+  border-radius: 50%;
+}
+.motion-control:hover {
+  color: white;
+  border-color: #777;
+}
+main > .spotlight {
+  margin-bottom: 44px;
+}
+@media (max-width: 760px) {
+  .memory-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-height: auto;
+  }
+  .memory-art {
+    order: -1;
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: clamp(200px, 56vw, 335px);
+    margin-top: 12px;
+  }
+  .memory-copy {
+    width: 100%;
+    padding: 3px 0 30px;
+  }
+  .memory-copy h1 {
+    font-size: clamp(47px, 10.5vw, 76px);
+    margin: 0 0 13px -0.045em;
+  }
+  .memory-copy h1 span {
+    display: inline;
+    margin-left: 0.04em;
+  }
+  .memory-copy > p {
+    font-size: 16px;
+    max-width: 34ch;
+  }
+  .memory-actions {
+    margin-top: 19px;
+  }
+  .agent-marks {
+    gap: 14px;
+    margin-top: 15px;
+  }
+  .motion-control {
+    right: 0;
+    bottom: 6px;
+  }
+}
+@media (max-width: 365px) {
+  .agent-marks {
+    gap: 8px;
+  }
+  .agent-marks li {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .agent-marks img {
+    width: 20px;
+    height: 20px;
+  }
+  .memory-actions {
+    gap: 6px;
+  }
+  .memory-actions .agent-cta,
+  .memory-actions .library-cta {
+    padding-inline: 10px;
+  }
+}

@@ -10,14 +10,17 @@ import {
   Film,
   Library,
   Terminal,
+  TrendingUp,
   Play,
   Search,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import Hero from "./Hero";
 import { ClipDialog } from "./ClipDialog";
 import { clock, still, type Clip } from "./types";
+import { matchesSource, mostViewedSource } from "../shared/popularity.mjs";
 import "./App.css";
 
 const number = (n: number) => n.toLocaleString("en-US");
@@ -69,15 +72,21 @@ function Mark() {
 }
 function Card({
   c,
+  viewsPlatform,
   saved,
   open,
   save,
 }: {
   c: Clip;
+  viewsPlatform?: string;
   saved: boolean;
   open: () => void;
   save: () => void;
 }) {
+  const top =
+    viewsPlatform === undefined
+      ? undefined
+      : mostViewedSource(c.sources, viewsPlatform);
   return (
     <article className="clip-card">
       <button className="card-open" onClick={open}>
@@ -86,6 +95,11 @@ function Card({
             <img loading="lazy" src={still(c)} alt="" />
           ) : (
             <Film aria-hidden="true" />
+          )}
+          {c.tags?.includes("Popular") && (
+            <span className="popular-tag">
+              <TrendingUp size={12} /> Popular
+            </span>
           )}
           <span className="card-play">
             <Play size={12} fill="currentColor" />
@@ -99,9 +113,18 @@ function Card({
         </div>
         <h3>{c.title}</h3>
         <div className="card-meta">
-          {Array.from(new Set(c.sources.map((s) => s.platform))).join(" + ")}
-          <b>·</b>
-          {c.date.slice(0, 4)}
+          {top ? (
+            <>
+              {number(top.views)} views <b>·</b> {top.platform}
+            </>
+          ) : (
+            <>
+              {Array.from(new Set(c.sources.map((s) => s.platform))).join(
+                " + ",
+              )}{" "}
+              <b>·</b> {c.date.slice(0, 4)}
+            </>
+          )}
         </div>
       </button>
       <button
@@ -137,6 +160,7 @@ export default function App() {
     }
   });
   const selected = params.get("founder") || "";
+  const popular = params.get("category") === "popular";
   const platform = params.get("platform") || "";
   const savedView = params.get("view") === "saved";
   const query = useDeferredValue(fold(search.trim()));
@@ -193,19 +217,25 @@ export default function App() {
               (selected === "Unattributed"
                 ? !c.people.length
                 : c.people.includes(selected))) &&
-            (!platform || c.sources.some((s) => s.platform === platform)) &&
+            matchesSource(c.sources, platform, popular ? "popular" : "") &&
             (!query || text.includes(query)),
         )
         .map((x) => x.c)
         .sort(
-          (a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id),
+          (a, b) =>
+            (popular
+              ? (mostViewedSource(b.sources, platform)?.views ?? 0) -
+                (mostViewedSource(a.sources, platform)?.views ?? 0)
+              : 0) ||
+            b.date.localeCompare(a.date) ||
+            b.id.localeCompare(a.id),
         ),
-    [indexed, savedView, bookmarks, selected, platform, query],
+    [indexed, savedView, bookmarks, selected, platform, popular, query],
   );
   const active = data.find((c) => c.id === params.get("clip"));
   const featured = highlights[slide],
     featureClip = data.find((c) => c.id === featured.id);
-  const filters = !!(selected || platform || search);
+  const filters = !!(selected || platform || popular || search);
   const isHome = !savedView && !filters;
   function scrollToLibrary() {
     requestAnimationFrame(() =>
@@ -306,98 +336,24 @@ export default function App() {
         </div>
       </header>
       <main>
+        {isHome && !failed && <Hero modalOpen={params.has("clip")} />}
         {failed ? (
           <div className="empty">
             <h1>Library unavailable</h1>
             <Button onClick={() => location.reload()}>Try again</Button>
           </div>
         ) : !data.length ? (
-          <div className="empty" role="status">
+          <div id="library" className="empty" role="status">
             Loading the archive…
           </div>
         ) : (
           <>
-            {isHome && (
-              <>
-                <div className="intro">
-                  <div className="eyebrow">
-                    <span className="green-line" /> The video archive
-                  </div>
-                  <h1>
-                    Founder <em>Prism.</em>
-                  </h1>
-                  <p>
-                    Firsthand advice from founders and builders, collected in
-                    short clips.
-                  </p>
-                </div>
-                {featureClip && (
-                  <section className="spotlight" aria-label="Featured clips">
-                    <button
-                      className="feature-image"
-                      onClick={() => open(featureClip)}
-                      aria-label={"Play " + featured.title}
-                    >
-                      <img
-                        src={still(featureClip)}
-                        alt={"An interview with " + featured.person}
-                      />
-                      <span className="image-label">
-                        <span /> In focus
-                      </span>
-                      <span className="film-time">
-                        <Play size={11} fill="currentColor" />
-                        {clock(featureClip.seconds)}
-                      </span>
-                    </button>
-                    <div className="feature-body">
-                      <div className="feature-bar">
-                        <span className="eyebrow">Featured clip</span>
-                        <span className="slide-count">
-                          0{slide + 1} / 0{highlights.length}
-                        </span>
-                      </div>
-                      <h2>{featured.title}</h2>
-                      <p className="feature-credit">
-                        {featured.person}
-                        <span> / </span>
-                        {featured.company}
-                      </p>
-                      <div className="feature-bottom">
-                        <Button
-                          className="watch-button"
-                          onClick={() => open(featureClip)}
-                        >
-                          <Play size={12} fill="currentColor" /> Watch clip
-                        </Button>
-                        <div className="arrows">
-                          <button
-                            aria-label="Previous featured clip"
-                            onClick={() =>
-                              setSlide(
-                                (slide + highlights.length - 1) %
-                                  highlights.length,
-                              )
-                            }
-                          >
-                            <ChevronLeft size={16} />
-                          </button>
-                          <button
-                            aria-label="Next featured clip"
-                            onClick={() =>
-                              setSlide((slide + 1) % highlights.length)
-                            }
-                          >
-                            <ChevronRight size={16} />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </section>
-                )}
-              </>
-            )}
-            <section id="library" ref={section} className="archive">
+            <section
+              id="library"
+              tabIndex={-1}
+              ref={section}
+              className="archive"
+            >
               <div className="archive-top">
                 <div>
                   <div className="eyebrow">
@@ -405,9 +361,17 @@ export default function App() {
                     {savedView ? "Your collection" : "The collection"}
                   </div>
                   <h2>
-                    {savedView ? "Saved clips" : selected || "Clip library"}
+                    {savedView
+                      ? "Saved clips"
+                      : selected ||
+                        (popular ? "Popular clips" : "Clip library")}
                     <span className="heading-period">.</span>
                   </h2>
+                  {popular && (
+                    <p className="popular-rule">
+                      50,000+ views on a single post · Highest views first
+                    </p>
+                  )}
                 </div>
                 <span className="archive-count">
                   <Film size={14} />
@@ -447,6 +411,15 @@ export default function App() {
                   <Library size={15} />
                   {selected || "All founders"}
                   <ChevronDown size={14} />
+                </Button>
+                <Button
+                  variant="outline"
+                  className="popular-filter"
+                  aria-pressed={popular}
+                  title="50,000 or more views on one original post"
+                  onClick={() => set("category", popular ? "" : "popular")}
+                >
+                  <TrendingUp size={15} /> Popular
                 </Button>
                 <label className="platform">
                   <select
@@ -539,6 +512,7 @@ export default function App() {
                   <div className="grid-clips">
                     {results.slice(0, page * 24).map((c) => (
                       <Card
+                        viewsPlatform={popular ? platform : undefined}
                         key={c.id}
                         c={c}
                         saved={bookmarks.includes(c.id)}
@@ -581,6 +555,69 @@ export default function App() {
                 </div>
               )}
             </section>
+            {isHome && featureClip && (
+              <section className="spotlight" aria-label="Featured clips">
+                <button
+                  className="feature-image"
+                  onClick={() => open(featureClip)}
+                  aria-label={"Play " + featured.title}
+                >
+                  <img
+                    src={still(featureClip)}
+                    alt={"An interview with " + featured.person}
+                  />
+                  <span className="image-label">
+                    <span /> In focus
+                  </span>
+                  <span className="film-time">
+                    <Play size={11} fill="currentColor" />
+                    {clock(featureClip.seconds)}
+                  </span>
+                </button>
+                <div className="feature-body">
+                  <div className="feature-bar">
+                    <span className="eyebrow">Featured clip</span>
+                    <span className="slide-count">
+                      0{slide + 1} / 0{highlights.length}
+                    </span>
+                  </div>
+                  <h2>{featured.title}</h2>
+                  <p className="feature-credit">
+                    {featured.person}
+                    <span> / </span>
+                    {featured.company}
+                  </p>
+                  <div className="feature-bottom">
+                    <Button
+                      className="watch-button"
+                      onClick={() => open(featureClip)}
+                    >
+                      <Play size={12} fill="currentColor" /> Watch clip
+                    </Button>
+                    <div className="arrows">
+                      <button
+                        aria-label="Previous featured clip"
+                        onClick={() =>
+                          setSlide(
+                            (slide + highlights.length - 1) % highlights.length,
+                          )
+                        }
+                      >
+                        <ChevronLeft size={16} />
+                      </button>
+                      <button
+                        aria-label="Next featured clip"
+                        onClick={() =>
+                          setSlide((slide + 1) % highlights.length)
+                        }
+                      >
+                        <ChevronRight size={16} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
           </>
         )}
       </main>

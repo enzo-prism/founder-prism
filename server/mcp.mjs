@@ -28,6 +28,12 @@ const filters = {
     .optional()
     .describe("Exact directory name, or Unattributed"),
   platform: z.enum(["TikTok", "Instagram"]).optional(),
+  category: z
+    .literal("popular")
+    .optional()
+    .describe(
+      "At least 50,000 views on one original post, on the selected platform if supplied.",
+    ),
 };
 const id = z
   .string()

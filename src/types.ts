@@ -10,12 +10,16 @@ export type Source = {
   downloadUrl: string;
   bytes: number;
   sha256: string;
+  views?: number;
+  viewsAsOf?: string;
+  viewsPostId?: string;
 };
 export type Cue = { t: number; text: string };
 export type Clip = {
   id: string;
   title: string;
   people: string[];
+  tags?: string[];
   credit: string;
   creditSources?: string[];
   review: string;

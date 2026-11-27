@@ -14,6 +14,12 @@ The attribution review examined all 126 previously unnamed entries. Reviewed ent
 
 Each public catalog record includes its sources, credits, dates, transcript cues, file sizes, SHA-256 checksums, and download links. The snapshot is versioned. Updating it is a deliberate publication step.
 
+## Popular clips
+
+The [Popular category](https://founderprism.app/?category=popular) includes clips with at least 50,000 views on one original Instagram or TikTok post. Platform filters use that platform’s own count. The category sorts by the highest qualifying post count. Carousel slides share their parent post’s metric. The November 27 snapshot contains 52 qualifying clips. Of those, 37 qualified on Instagram and 17 on TikTok, including two on both. Metrics cover 1,832 of 1,835 source entries. Three historical TikTok posts have no available count.
+
+To update the catalog from a new platform analytics export, run `node scripts/import-views.mjs metrics.json` with an array of records containing `platform`, `id`, `views` and `asOf` (YYYY-MM-DD). Use each source ID in the public catalog. Include the original `parentId` for carousel slides. The importer preserves newer measurements and recalculates the Popular tag. Commit the updated catalog to publish. MCP clients can pass `category: "popular"` to `search_clips` and `search_passages`.
+
 ## Run locally
 
 Use Node.js 24 or later and npm.
@@ -39,7 +45,7 @@ Open **Agents** in the site navigation for the exact public endpoint and copyabl
 | ----------------- | ----------------------------------------------------------------------------------- |
 | `get_library`     | Snapshot scope, credit guidance, and bulk catalog                                   |
 | `list_founders`   | Searchable directory with clip counts                                               |
-| `search_clips`    | Paginated clip metadata filtered by terms, person, or platform                      |
+| `search_clips`    | Paginated clip metadata filtered by terms, person, platform, or Popular category    |
 | `search_passages` | Verbatim transcript passages and timestamped citations                              |
 | `get_clip`        | Every source version, watch and download links, file checksums, and transcript URLs |
 | `get_transcript`  | Paginated cues and complete TXT, JSON, and WebVTT exports                           |
@@ -55,6 +61,12 @@ React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Lucide, and the Model Context 
 The UI and MCP server read the same committed `public/data/catalog.json`. Source recordings live in Google Drive. The same-origin video route streams byte ranges from a catalog allowlist so browsers can play and seek. The alternate player uses Drive's preview for devices with different codec support. Video downloads go directly to the original archived bytes. The runtime needs no private account tokens.
 
 To update a clip, preserve its ID, add or correct its source records and timestamped cues in the catalog, and add its poster under `public/stills`. Only publish media already available to the intended audience. The export script validates source identity, share URLs, file sizes, checksums, poster references, and cue structure before building. The default deployment configuration targets Vercel.
+
+## Hero artwork
+
+The animated ASCII cortex uses the [fsaverage5 pial surfaces and sulcal depth distributed by Nilearn](https://github.com/nilearn/nilearn/tree/0fcc4c152445bbc8ad2d69da882766cff8fc4ad4/nilearn/datasets/data/fsaverage5), derived from the FreeSurfer average brain. The hero serves a static frame for reduced-motion visitors and pauses video playback offscreen. Grok Bot, Muse, Claude, and Codex are shown with their respective app marks.
+
+To rebuild the art, install NumPy, Pillow, and FFmpeg, then run `python scripts/render-memory.py --mesh-dir /path/to/fsaverage5 --font /path/to/monospace.ttf`. Supply the two pial and two sulc GIFTI files from the linked dataset. The published loop uses Menlo at 9 px.
 
 ## License
 

@@ -1,5 +1,11 @@
 import { readFileSync } from "node:fs";
 
+import {
+  matchesSource,
+  mostViewedSource,
+  popularThreshold,
+} from "../shared/popularity.mjs";
+
 export const clips = JSON.parse(
   readFileSync(new URL("../public/data/catalog.json", import.meta.url), "utf8"),
 ).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
@@ -25,6 +31,10 @@ export function overview(base) {
     clips: clips.length,
     sourceVideos: clips.reduce((n, c) => n + c.sources.length, 0),
     namedPeople: people.length,
+    popularClips: clips.filter((c) => matchesSource(c.sources, "", "popular"))
+      .length,
+    popularThreshold,
+    popularCategory: base + "/?category=popular",
     unattributedClips: clips.filter((c) => !c.people.length).length,
     timedTranscripts: clips.filter((c) => c.segments.length).length,
     catalog: base + "/data/catalog.json",
@@ -39,6 +49,7 @@ export function summary(c, base) {
     id: c.id,
     title: c.title,
     people: c.people,
+    tags: c.tags ?? [],
     date: c.date,
     seconds: c.seconds,
     credit: c.credit,
@@ -69,13 +80,13 @@ export function paginate(arr, offset, limit) {
     items: arr.slice(offset, offset + limit),
   };
 }
-function matchesFilters(c, founder, platform) {
+function matchesFilters(c, founder, platform, category) {
   return (
     (!founder ||
       (fold(founder) === "unattributed"
         ? c.people.length === 0
         : c.people.some((p) => fold(p) === fold(founder)))) &&
-    (!platform || c.sources.some((s) => s.platform === platform))
+    matchesSource(c.sources, platform, category)
   );
 }
 function keywords(q) {
@@ -88,14 +99,14 @@ function keywords(q) {
   ];
 }
 export function searchClips(
-  { query = "", founder, platform, offset, limit },
+  { query = "", founder, platform, category, offset, limit },
   base,
 ) {
   const words = keywords(query),
     phrase = fold(query.trim()),
     hits = [];
   for (const { c, head, cues } of indexed) {
-    if (!matchesFilters(c, founder, platform)) continue;
+    if (!matchesFilters(c, founder, platform, category)) continue;
     if (!words.length) {
       hits.push({ c, score: 0 });
       continue;
@@ -108,12 +119,19 @@ export function searchClips(
       Number(cues.some((s) => s.includes(phrase)));
     hits.push({ c, score });
   }
-  hits.sort((a, b) => b.score - a.score);
+  hits.sort(
+    (a, b) =>
+      b.score - a.score ||
+      (category === "popular"
+        ? mostViewedSource(b.c.sources, platform).views -
+          mostViewedSource(a.c.sources, platform).views
+        : 0),
+  );
   const page = paginate(hits, offset, limit);
   return { ...page, items: page.items.map(({ c }) => summary(c, base)) };
 }
 export function searchPassages(
-  { query, founder, platform, offset, limit },
+  { query, founder, platform, category, offset, limit },
   base,
 ) {
   const words = keywords(query),
@@ -121,7 +139,7 @@ export function searchPassages(
     hits = [];
   if (words.length)
     for (const { c, cues } of indexed) {
-      if (!matchesFilters(c, founder, platform)) continue;
+      if (!matchesFilters(c, founder, platform, category)) continue;
       cues.forEach((text, i) => {
         if (words.every((w) => text.includes(w)))
           hits.push({

@@ -3,6 +3,8 @@ import { mkdir, readFile, writeFile, access } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
+import { matchesSource } from "../shared/popularity.mjs";
+
 const root = fileURLToPath(new URL("../public/", import.meta.url));
 const catalog = JSON.parse(
   await readFile(path.join(root, "data/catalog.json"), "utf8"),
@@ -47,6 +49,11 @@ for (const clip of catalog) {
       );
   }
   if (clip.poster) await access(path.join(root, "stills", clip.id + ".webp"));
+  assert.equal(
+    clip.tags?.includes("Popular") ?? false,
+    matchesSource(clip.sources, "", "popular"),
+    "Popular tag disagrees with source views: " + clip.id,
+  );
   const cues = clip.segments;
   const header = [
     clip.title,
