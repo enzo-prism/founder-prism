@@ -168,7 +168,7 @@ export default function App() {
     return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }, [data]);
   const topPeople = people
-    .filter(([name]) => name !== "Unattributed")
+    .filter(([name]) => name !== "Unattributed" && name !== "Enzo Sison")
     .slice(0, 6);
   const indexed = useMemo(
     () =>
@@ -448,21 +448,20 @@ export default function App() {
                 </div>
               )}
               {!savedView && (
-                <div className="chips" aria-label="Browse by founder">
+                <div className="chips" role="group" aria-label="Browse by founder">
                   <button
                     className={!selected ? "chosen" : ""}
+                    aria-pressed={!selected}
                     onClick={() => selectPerson("")}
                   >
                     Everyone
                   </button>
-                  {(selected && !topPeople.some(([p]) => p === selected)
-                    ? [[selected], ...topPeople]
-                    : topPeople
-                  ).map(([n]) => (
+                  {topPeople.map(([n]) => (
                     <button
                       key={n}
                       className={selected === n ? "chosen" : ""}
-                      onClick={() => selectPerson(String(n))}
+                      aria-pressed={selected === n}
+                      onClick={() => selectPerson(n)}
                     >
                       {n}
                     </button>
