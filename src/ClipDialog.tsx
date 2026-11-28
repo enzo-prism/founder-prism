@@ -192,7 +192,12 @@ export function ClipDialog({
       }}
     >
       <DialogContent
-        className={"clip-dialog" + (expanded ? " watch-mode" : "")}
+        className={
+          "clip-dialog" +
+          (expanded
+            ? " watch-mode top-0 left-0 translate-x-0 translate-y-0"
+            : "")
+        }
         aria-label={title}
         showCloseButton={!expanded}
         finalFocus={false}

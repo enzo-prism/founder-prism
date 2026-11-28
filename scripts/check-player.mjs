@@ -158,7 +158,11 @@ async function verify(engineName) {
     await details.waitFor();
     const bounds = await phone.locator(".player-pane").boundingBox();
     assert(
-      bounds && bounds.width >= 389 && bounds.height >= 840,
+      bounds &&
+        Math.abs(bounds.x) < 1 &&
+        Math.abs(bounds.y) < 1 &&
+        bounds.width >= 389 &&
+        bounds.height >= 840,
       JSON.stringify(bounds),
     );
     await phone.waitForFunction(
