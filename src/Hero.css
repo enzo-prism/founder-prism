@@ -178,9 +178,6 @@ main > .spotlight {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-img[src$="/grok.webp"] {
-  filter: brightness(0.86) sepia(0.75) saturate(3.2) hue-rotate(170deg);
-}
 @media (max-width: 670px) {
   .agent-marks a {
     min-height: 44px;

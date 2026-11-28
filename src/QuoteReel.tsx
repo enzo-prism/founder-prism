@@ -59,7 +59,6 @@ export default function QuoteReel({
   const quote = deck[0];
   const company = companies.get(quote.founder)?.company;
   const seed = quotes.indexOf(quote) + 1;
-  const position = quotes.length - deck.length + 1;
   const display = "“" + quote.text + "”";
   const words = display.split(" ");
 
@@ -249,10 +248,6 @@ export default function QuoteReel({
             {company && <span className="quote-company">{company}</span>}
             <ArrowUpRight size={14} aria-hidden="true" />
           </a>
-          <span className="quote-count" aria-hidden="true">
-            {String(position).padStart(2, "0")}
-            <span> / {String(quotes.length).padStart(2, "0")}</span>
-          </span>
         </figcaption>
       </figure>
       <button
