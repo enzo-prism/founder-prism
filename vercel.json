@@ -22,19 +22,19 @@
     },
     {
       "source": "/founders",
-      "destination": "/index.html"
+      "destination": "/founders/index.html"
     },
     {
       "source": "/agents/:client(grok|muse|claude|codex)",
-      "destination": "/index.html"
+      "destination": "/agents/:client/index.html"
     },
     {
       "source": "/about",
-      "destination": "/index.html"
+      "destination": "/about/index.html"
     },
     {
       "source": "/agents",
-      "destination": "/index.html"
+      "destination": "/agents/index.html"
     }
   ]
 }

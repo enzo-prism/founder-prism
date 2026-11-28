@@ -4,13 +4,13 @@ import { buttonVariants } from "@/components/ui/button";
 import HeroCortex from "./cortex/HeroCortex";
 import "./Hero.css";
 
-const statement = ["The", "best", "founder", "advice,", "handpicked."];
+const statement = ["Real", "founder", "advice,", "searchable."];
 
 export default function Hero() {
   return (
     <section className="memory-hero" aria-label="Founder Prism">
       <div className="memory-copy">
-        <p className="hero-statement">
+        <h1 className="hero-statement">
           {statement.map((word, index) => (
             <Fragment key={word}>
               {index > 0 && " "}
@@ -24,16 +24,20 @@ export default function Hero() {
               </span>
             </Fragment>
           ))}
+        </h1>
+        <p className="hero-sub">
+          1,300+ handpicked clips from 180+ builders — with full transcripts for
+          you and your AI agent.
         </p>
         <div className="memory-actions">
           <a
             href="#library"
             className={buttonVariants({ size: "lg", className: "library-cta" })}
           >
-            View library <ArrowDown size={16} />
+            Browse the library <ArrowDown size={16} />
           </a>
           <a className="hero-agents-link" href="#agents">
-            Use it with your agent
+            Connect your agent
           </a>
         </div>
       </div>

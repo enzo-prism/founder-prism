@@ -19,22 +19,30 @@ export default function About() {
         </div>
       </header>
       <main className="about-page agents-page">
-        <h1>About Founder Prism</h1>
+        <h1>
+          About Founder Prism
+          <span aria-hidden="true" className="heading-period">.</span>
+        </h1>
         <p className="about-lead">
-          Founder Prism is a product by{" "}
-          <a href="https://design-prism.com">Prism</a> for founders who want to
-          change the world and the AI agents working alongside them.
+          Founder Prism is a free, searchable video library of firsthand advice
+          from the world’s best builders — created by{" "}
+          <a href="https://design-prism.com">Prism</a> for founders and the AI
+          agents working alongside them.
         </p>
         <p>
-          It began with clips Prism posted on Instagram and TikTok. A founder
-          might explain a hard decision in fifteen seconds, then disappear into
-          the feed. This library gives those moments a permanent home.
+          It started with short clips Prism shared on Instagram and TikTok. A
+          founder would explain a hard call in fifteen seconds, then disappear
+          into the feed. Founder Prism gives those moments a permanent home.
         </p>
         <p>
-          Browse by founder, search the transcripts, and jump to the moment
-          someone said something worth remembering. Your agent can use the same
-          archive to compare advice, check the original wording, and bring back
-          a clip you can watch for yourself.
+          Every clip is indexed word for word. Browse by founder or topic,
+          search the transcripts, and jump to the exact second someone said it —
+          no algorithm, no paywall, no sign-in.
+        </p>
+        <p>
+          Your AI agent can read the exact same archive over MCP to compare
+          perspectives, check the original wording, and bring back a timestamped
+          clip you can watch for yourself.
         </p>
         <div className="about-links">
           <a href="/#library">
@@ -47,8 +55,8 @@ export default function About() {
         <details className="art-credits">
           <summary>Thumbnail artwork and photo credits</summary>
           <p>
-            Everyone features painted portraits based on photographs. Elsewhere,
-            previews use frames from the original videos.
+            Founder cards feature painted portraits based on reference
+            photographs. Clip previews use frames from the original videos.
           </p>
           <ul>
             {[...portraitCredits].map(([name, art]) => (

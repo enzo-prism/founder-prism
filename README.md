@@ -2,7 +2,7 @@
 
 [Open the library](https://founderprism.app) · [Agent setup](https://founderprism.app/agents) · [Public MCP endpoint](https://founderprism.app/mcp)
 
-A product by [Prism](https://design-prism.com) for founders who want to change the world and their AI agents. The [About page](https://founderprism.app/about) tells the story of the archive.
+A free, searchable video library of firsthand founder advice — created by [Prism](https://design-prism.com) for founders and the AI agents working alongside them. The [About page](https://founderprism.app/about) tells the story of the archive.
 
 Founder Prism is a searchable video library from [@the_design_prism on Instagram](https://www.instagram.com/the_design_prism/) and [TikTok](https://www.tiktok.com/@the_design_prism). Browse by person, search spoken words, watch and download every source version, jump to a timestamp, or download a transcript.
 

@@ -6,10 +6,28 @@ import Agents from "./Agents.tsx";
 import Founders from "./Founders";
 import About from "./About";
 import { agentNames, type AgentId } from "./agentClients";
+import { getRouteMeta } from "../shared/seo.mjs";
 import { trackPointer } from "./pointer";
 import "./polish.css";
 
 trackPointer();
+
+function syncDocumentMeta(pathname: string) {
+  const meta = getRouteMeta(pathname);
+  document.title = meta.title;
+  const setMeta = (selector: string, content: string) => {
+    const el = document.querySelector<HTMLMetaElement>(selector);
+    if (el) el.content = content;
+  };
+  setMeta('meta[name="description"]', meta.description);
+  setMeta('meta[property="og:url"]', meta.canonical);
+  setMeta('meta[property="og:title"]', meta.ogTitle);
+  setMeta('meta[property="og:description"]', meta.ogDescription);
+  setMeta('meta[name="twitter:title"]', meta.ogTitle);
+  setMeta('meta[name="twitter:description"]', meta.ogDescription);
+  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (canonical) canonical.href = meta.canonical;
+}
 
 const path = location.pathname.replace(/\/$/, "");
 const agentId = (Object.keys(agentNames) as AgentId[]).find(
@@ -21,9 +39,7 @@ if (!path && legacy.searchParams.get("view") === "saved") {
   legacy.hash = "library";
   history.replaceState(null, "", legacy);
 }
-if (path === "/founders") document.title = "Founders — Founder Prism";
-if (path === "/about") document.title = "About Founder Prism";
-if (agentId) document.title = agentNames[agentId] + " setup — Founder Prism";
+syncDocumentMeta(path || "/");
 const agentPage = path === "/agents" || agentId !== undefined;
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -1,0 +1,121 @@
+export const SITE_ORIGIN = "https://founderprism.app";
+
+const agentClients = {
+  grok: "Grok Bot",
+  muse: "Muse",
+  claude: "Claude",
+  codex: "Codex",
+};
+
+/** @type {Record<string, { path: string; title: string; description: string; ogTitle: string; ogDescription: string; canonical: string }>} */
+export const ROUTE_META = {
+  "/": {
+    path: "/",
+    title: "Founder Prism — Real Founder Advice, Searchable",
+    description:
+      "Search 1,300+ handpicked founder video clips and transcripts from 180+ builders. Watch exact moments or connect your AI agent free via MCP.",
+    ogTitle: "Founder Prism — Real founder advice, searchable.",
+    ogDescription:
+      "1,300+ handpicked clips from 180+ founders, with full transcripts and a free public MCP server for your AI agent.",
+    canonical: SITE_ORIGIN + "/",
+  },
+  "/about": {
+    path: "/about",
+    title: "About — Founder Prism",
+    description:
+      "The story behind Founder Prism: a free, permanent video archive of 1,300+ founder clips and transcripts by Prism — built for builders and AI agents.",
+    ogTitle: "About — Founder Prism",
+    ogDescription:
+      "A free, permanent home for 1,300+ founder video clips and full transcripts — built by Prism for founders and AI agents.",
+    canonical: SITE_ORIGIN + "/about",
+  },
+  "/founders": {
+    path: "/founders",
+    title: "Founders Directory — Founder Prism",
+    description:
+      "Explore 180+ founders and builders in Founder Prism, with verified companies, dated net-worth sources, and direct links to every video clip.",
+    ogTitle: "Founders Directory — Founder Prism",
+    ogDescription:
+      "Browse 180+ founders and builders in Founder Prism, with verified companies, dated net-worth sources, and direct links to every clip.",
+    canonical: SITE_ORIGIN + "/founders",
+  },
+  "/agents": {
+    path: "/agents",
+    title: "AI Agents & MCP Server — Founder Prism",
+    description:
+      "Connect Claude, Codex, Cursor, or Grok Bot to Founder Prism via public MCP. Search 1,300+ founder clips and transcripts with timestamped citations — free.",
+    ogTitle: "Founder Prism for Agents — Public MCP Server",
+    ogDescription:
+      "Connect Claude, Codex, Cursor, Grok Bot, or Muse to 1,300+ founder clips and verbatim transcripts via public MCP. No API key or sign-in.",
+    canonical: SITE_ORIGIN + "/agents",
+  },
+  ...Object.fromEntries(
+    Object.entries(agentClients).map(([id, name]) => [
+      "/agents/" + id,
+      {
+        path: "/agents/" + id,
+        title: `Connect ${name} via MCP — Founder Prism`,
+        description: `Add Founder Prism to ${name} in seconds with no API key. Search 1,300+ founder video clips, verbatim transcripts, and timestamped links.`,
+        ogTitle: `Connect ${name} to Founder Prism`,
+        ogDescription: `Give ${name} free, read-only MCP access to 1,300+ founder video clips, verbatim transcripts, and exact timestamped citations.`,
+        canonical: `${SITE_ORIGIN}/agents/${id}`,
+      },
+    ]),
+  ),
+};
+
+export function getRouteMeta(pathname) {
+  const normalized = pathname.replace(/\/$/, "") || "/";
+  return ROUTE_META[normalized] ?? ROUTE_META["/"];
+}
+
+function escapeAttr(value) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function escapeText(value) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+export function applyMetaToHtml(html, meta) {
+  return html
+    .replace(
+      /<title>[^<]*<\/title>/,
+      `<title>${escapeText(meta.title)}</title>`,
+    )
+    .replace(
+      /<meta\s+name="description"\s+content="[^"]*"\s*\/>/,
+      `<meta name="description" content="${escapeAttr(meta.description)}" />`,
+    )
+    .replace(
+      /<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/,
+      `<link rel="canonical" href="${escapeAttr(meta.canonical)}" />`,
+    )
+    .replace(
+      /<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/,
+      `<meta property="og:url" content="${escapeAttr(meta.canonical)}" />`,
+    )
+    .replace(
+      /<meta\s+property="og:title"\s+content="[^"]*"\s*\/>/,
+      `<meta property="og:title" content="${escapeAttr(meta.ogTitle)}" />`,
+    )
+    .replace(
+      /<meta\s+property="og:description"\s+content="[^"]*"\s*\/>/,
+      `<meta property="og:description" content="${escapeAttr(meta.ogDescription)}" />`,
+    )
+    .replace(
+      /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/>/,
+      `<meta name="twitter:title" content="${escapeAttr(meta.ogTitle)}" />`,
+    )
+    .replace(
+      /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/>/,
+      `<meta name="twitter:description" content="${escapeAttr(meta.ogDescription)}" />`,
+    );
+}

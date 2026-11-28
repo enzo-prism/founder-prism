@@ -18,8 +18,17 @@ try {
   assert.equal(await menu.evaluate((el) => getComputedStyle(el).opacity), "0");
   assert.equal(await page.locator(".site-header").isVisible(), false);
   const hero = page.getByRole("region", { name: "Founder Prism", exact: true });
-  const statement = hero.getByText("The best founder advice, handpicked.", { exact: true });
-  assert.equal(await hero.locator("h1").count(), 0);
+  const statement = hero.getByRole("heading", {
+    level: 1,
+    name: "Real founder advice, searchable.",
+    exact: true,
+  });
+  assert.equal(await hero.locator("h1").count(), 1);
+  assert.equal(await page.title(), "Founder Prism — Real Founder Advice, Searchable");
+  assert.equal(
+    await page.locator('meta[name="description"]').getAttribute("content"),
+    "Search 1,300+ handpicked founder video clips and transcripts from 180+ builders. Watch exact moments or connect your AI agent free via MCP.",
+  );
   await statement.click();
   await menu.click();
   await drawer.waitFor();
@@ -144,7 +153,7 @@ try {
     await page.evaluate(() => navigator.clipboard.readText()),
     origin + "/mcp",
   );
-  await page.getByRole("link", { name: "View library", exact: true }).click();
+  await page.getByRole("link", { name: "Browse the library", exact: true }).click();
   assert.equal(new URL(page.url()).hash, "#library");
   await page.getByRole("button", { name: "Watch clip", exact: true }).click();
   const dialog = page.getByRole("dialog");
