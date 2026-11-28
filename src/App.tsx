@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Film,
   Library,
+  Plug,
   Terminal,
   TrendingUp,
   Play,
@@ -361,6 +362,10 @@ export default function App() {
             <a className="agent-link" href="/agents">
               <Terminal size={15} />
               Agents
+            </a>
+            <a className="agent-link" href="/mcp">
+              <Plug size={15} />
+              MCP
             </a>
           </nav>
         </div>

@@ -18,6 +18,17 @@
   "rewrites": [
     {
       "source": "/mcp",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/html.*"
+        }
+      ],
+      "destination": "/mcp-page/index.html"
+    },
+    {
+      "source": "/mcp",
       "destination": "/api/mcp"
     },
     {

@@ -7,7 +7,7 @@ const agentClients = {
   codex: "Codex",
 };
 
-/** @type {Record<string, { path: string; title: string; description: string; ogTitle: string; ogDescription: string; canonical: string }>} */
+/** @type {Record<string, { path: string; output?: string; title: string; description: string; ogTitle: string; ogDescription: string; canonical: string }>} */
 export const ROUTE_META = {
   "/": {
     path: "/",
@@ -48,6 +48,19 @@ export const ROUTE_META = {
     ogDescription:
       "Connect Claude, Codex, Cursor, Grok Bot, or Muse to 1,300+ founder clips and verbatim transcripts via public MCP. No API key or sign-in.",
     canonical: SITE_ORIGIN + "/agents",
+  },
+  // /mcp is also the MCP endpoint. Browsers are rewritten to this page's HTML
+  // at /mcp-page, so no static file can shadow the endpoint for agents.
+  "/mcp": {
+    path: "/mcp",
+    output: "/mcp-page",
+    title: "MCP Server — Founder Prism",
+    description:
+      "Founder Prism's free public MCP server: give any AI agent founders' exact words with timestamped video links. Install in one click, try it live, no key.",
+    ogTitle: "Founder Prism MCP Server",
+    ogDescription:
+      "A free, public MCP server with 1,300+ founder clips. Ask in plain language, get exact quotes with links to the second. Try it live.",
+    canonical: SITE_ORIGIN + "/mcp",
   },
   ...Object.fromEntries(
     Object.entries(agentClients).map(([id, name]) => [

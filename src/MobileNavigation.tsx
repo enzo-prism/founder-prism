@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { House, Info, Library, Menu, Terminal, Users, X } from "lucide-react";
+import { House, Info, Library, Menu, Plug, Terminal, Users, X } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import PrismMark from "./PrismMark";
 import "./MobileNavigation.css";
@@ -10,6 +10,7 @@ const items = [
   { id: "founders", label: "Founders", href: "/founders", icon: Users },
   { id: "about", label: "About", href: "/about", icon: Info },
   { id: "agents", label: "Agents", href: "/agents", icon: Terminal },
+  { id: "mcp", label: "MCP", href: "/mcp", icon: Plug },
 ] as const;
 
 export type LibraryDestination = "home" | "library";

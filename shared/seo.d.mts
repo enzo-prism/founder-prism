@@ -1,5 +1,6 @@
 export interface RouteMeta {
   path: string;
+  output?: string;
   title: string;
   description: string;
   ogTitle: string;

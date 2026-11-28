@@ -17,7 +17,7 @@ function routeMetaHtml(): Plugin {
       const baseHtml = await readFile(path.join(outDir, "index.html"), "utf8");
       for (const meta of Object.values(ROUTE_META)) {
         if (meta.path === "/") continue;
-        const targetDir = path.join(outDir, meta.path.slice(1));
+        const targetDir = path.join(outDir, (meta.output ?? meta.path).slice(1));
         await mkdir(targetDir, { recursive: true });
         await writeFile(
           path.join(targetDir, "index.html"),
@@ -32,7 +32,14 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), routeMetaHtml()],
   server: {
     proxy: {
-      "/mcp": "http://127.0.0.1:4398",
+      // Browsers get the MCP page; agents reach the local MCP service.
+      "/mcp": {
+        target: "http://127.0.0.1:4398",
+        bypass: (req) =>
+          req.method === "GET" && req.headers.accept?.includes("text/html")
+            ? "/index.html"
+            : undefined,
+      },
       "/api/video": "http://127.0.0.1:4398",
     },
   },

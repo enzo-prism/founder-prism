@@ -5,6 +5,7 @@ import App from "./App.tsx";
 import Agents from "./Agents.tsx";
 import Founders from "./Founders";
 import About from "./About";
+import McpPage from "./mcp/McpPage";
 import { agentNames, type AgentId } from "./agentClients";
 import { getRouteMeta } from "../shared/seo.mjs";
 import { trackPointer } from "./pointer";
@@ -47,6 +48,8 @@ createRoot(document.getElementById("root")!).render(
       <Founders />
     ) : path === "/about" ? (
       <About />
+    ) : path === "/mcp" ? (
+      <McpPage />
     ) : agentPage ? (
       <Agents client={agentId} />
     ) : (
