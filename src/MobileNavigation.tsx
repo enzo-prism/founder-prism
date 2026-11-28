@@ -59,7 +59,7 @@ export function MobileNavigation({ quietHero = false, current, onNavigate }: Pro
         <DialogTrigger className="menu-trigger" data-quiet={quietHero && !revealed} aria-label="Open navigation">
           <Menu size={20} />
         </DialogTrigger>
-        <DialogContent className="mobile-drawer" showCloseButton={false} aria-describedby={undefined}>
+        <DialogContent className="mobile-drawer top-0 left-0 translate-x-0 translate-y-0" showCloseButton={false} aria-describedby={undefined}>
           <div className="drawer-heading">
             <DialogTitle><PrismMark />Founder Prism</DialogTitle>
             <DialogClose className="drawer-close" aria-label="Close navigation"><X size={20} /></DialogClose>

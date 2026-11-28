@@ -23,6 +23,10 @@ try {
   await statement.click();
   await menu.click();
   await drawer.waitFor();
+  await page.waitForFunction(() => {
+    const drawer = document.querySelector(".mobile-drawer");
+    return drawer && !drawer.hasAttribute("data-starting-style");
+  });
   const panel = await drawer.boundingBox();
   assert(panel && Math.abs(panel.x) < 1 && panel.width < 390 && panel.height >= 840);
   await page.keyboard.press("Escape");
