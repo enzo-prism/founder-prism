@@ -127,7 +127,7 @@ export default function Founders() {
                 const url =
                   "/?founder=" + encodeURIComponent(p.name) + "#library";
                 return (
-                  <tr key={p.name}>
+                  <tr key={p.name} data-glow>
                     <th scope="row">
                       <a className="directory-person" href={url}>
                         {p.previewClipId ? (

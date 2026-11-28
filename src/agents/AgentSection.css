@@ -1,0 +1,732 @@
+/* Founder Prism × your agent: the archive streams into the prism, splits into
+   four beams and lights up whichever agent is answering. */
+.agent-section {
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(32px, 5vw, 84px);
+  align-items: center;
+  padding: clamp(56px, 6.5vw, 104px) 0;
+  border-bottom: 1px solid #272727;
+  scroll-margin-top: 70px;
+  overflow-x: clip;
+  overflow-clip-margin: 24px;
+}
+.agent-section::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 10% -6% 10% 30%;
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side at 62% 50%, rgb(179 156 255 / 0.1), transparent),
+    radial-gradient(closest-side at 80% 30%, rgb(87 217 255 / 0.06), transparent),
+    radial-gradient(closest-side at 80% 75%, rgb(255 79 216 / 0.06), transparent);
+  filter: blur(20px);
+}
+
+/* ---------- Copy ---------- */
+.agent-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: #8d8d8d;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.agent-eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: conic-gradient(#57d9ff, #b39cff, #ff4fd8, #57d9ff);
+  box-shadow: 0 0 10px rgb(179 156 255 / 0.8);
+  animation: agent-spin 3s linear infinite;
+}
+.agent-copy h2 {
+  margin: 16px 0 0;
+  color: #f2f2f2;
+  font: 620 clamp(37px, 3.4vw, 50px)/1.04 var(--font-sans);
+  letter-spacing: -0.065em;
+  text-wrap: balance;
+}
+.agent-lead {
+  max-width: 46ch;
+  margin: 18px 0 0;
+  color: #a7a7a7;
+  font: 400 15px/1.55 var(--font-sans);
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+.agent-steps {
+  display: grid;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid #1f1f1f;
+}
+.agent-steps li {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  padding: 13px 0;
+  border-top: 1px solid #1f1f1f;
+  color: #8a8a8a;
+  font: 400 13px/1.45 var(--font-sans);
+}
+.agent-steps strong {
+  display: block;
+  margin-bottom: 2px;
+  color: #ededed;
+  font-weight: 590;
+  font-size: 14px;
+  letter-spacing: -0.015em;
+}
+.agent-step-index {
+  padding-top: 2px;
+  font: 600 11px/1.3 var(--mono);
+  background: linear-gradient(100deg, #57d9ff, #b39cff 55%, #ff4fd8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.agent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 26px;
+}
+.agent-copy-button {
+  height: 44px;
+  padding: 0 18px;
+  gap: 9px;
+  border-radius: 6px;
+  background: #ededed;
+  color: #080808;
+  font: 590 13px/1 var(--font-sans);
+  letter-spacing: -0.012em;
+}
+.agent-copy-button[data-copied] {
+  background: #fff;
+  box-shadow:
+    -8px 6px 22px -12px rgb(87 217 255 / 0.9),
+    8px 6px 22px -12px rgb(255 79 216 / 0.9);
+}
+.agent-actions .manual-link {
+  flex-basis: 100%;
+  margin-top: 0;
+}
+.agent-guides {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  color: #b5b5b5;
+  font: 520 13px/1 var(--font-sans);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.agent-guides svg {
+  transition: translate 0.4s var(--spring, ease);
+}
+.agent-guides:hover,
+.agent-guides:focus-visible {
+  color: #fff;
+}
+.agent-guides:hover svg {
+  translate: 2px -2px;
+}
+
+/* ---------- Demo card ---------- */
+.agent-demo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #262626;
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 80% at 45% 30%, rgb(255 255 255 / 0.035), transparent 60%),
+    #060606;
+  box-shadow:
+    0 40px 80px -40px rgb(0 0 0 / 0.9),
+    inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+/* A spectral glint patrols the top edge. */
+.agent-demo::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #57d9ff 35%, #b39cff 50%, #ff4fd8 65%, transparent) -50% 0 / 45% 100% no-repeat;
+  animation: agent-glint 7s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+/* Light that follows the pointer. */
+.agent-demo::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 40%), rgb(179 156 255 / 0.09), transparent 60%);
+  transition: opacity 0.4s;
+}
+.agent-demo:hover::after {
+  opacity: 1;
+}
+
+.agent-stage {
+  position: relative;
+  width: 100%;
+  container-type: inline-size;
+}
+.agent-beams {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.agent-intake,
+.agent-beam {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.agent-intake {
+  stroke-width: 1;
+  opacity: 0.55;
+}
+.agent-beam {
+  stroke-width: 1.25;
+  opacity: 0.35;
+  transition:
+    opacity 0.5s ease,
+    stroke-width 0.5s ease;
+}
+.agent-beam[data-active] {
+  stroke-width: 2.2;
+  opacity: 1;
+  filter: drop-shadow(0 0 5px rgb(255 255 255 / 0.25));
+}
+.agent-section:not([data-booted]) :is(.agent-intake, .agent-beam) {
+  stroke-dashoffset: 1;
+}
+.agent-section[data-booted] .agent-intake {
+  animation: agent-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.1s both;
+}
+.agent-section[data-booted] .agent-beam {
+  animation: agent-draw 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(0.75s + var(--i) * 110ms);
+}
+.agent-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: agent-breathe 4.5s ease-in-out infinite;
+}
+.agent-glyph {
+  font: 500 9px var(--mono);
+  fill: #d6d6d6;
+}
+
+.agent-source {
+  position: absolute;
+  left: 0;
+  top: calc(50% - 26px);
+  color: #6e6e6e;
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  padding-left: 16px;
+}
+.agent-prism {
+  position: absolute;
+  width: clamp(52px, 11cqi, 74px);
+  translate: -50% -50%;
+  filter: drop-shadow(0 0 18px rgb(179 156 255 / 0.55)) drop-shadow(0 0 4px rgb(255 255 255 / 0.4));
+  animation: agent-float 6s ease-in-out infinite;
+}
+.agent-prism .mark {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.agent-section[data-booted] .agent-prism {
+  animation:
+    agent-pop 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.55s both,
+    agent-float 6s ease-in-out 1.5s infinite;
+}
+.agent-section:not([data-booted]) .agent-prism {
+  opacity: 0;
+}
+
+/* Agent nodes: the link box stays put; only its tile moves. */
+.agent-node {
+  position: absolute;
+  width: 25%;
+  translate: -50% -50%;
+  border-radius: 11px;
+  color: inherit;
+  text-decoration: none;
+  outline-offset: 3px;
+}
+.agent-tile {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  row-gap: 3px;
+  align-items: center;
+  padding: 10px 11px;
+  border: 1px solid #262626;
+  border-radius: 11px;
+  background: rgb(14 14 14 / 0.92);
+  backdrop-filter: blur(6px);
+  transition:
+    border-color 0.45s ease,
+    background-color 0.45s ease,
+    box-shadow 0.45s ease,
+    translate 0.45s var(--spring, ease),
+    scale 0.3s ease;
+}
+.agent-tile img {
+  grid-row: 1 / 3;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  transition:
+    rotate 0.5s var(--spring, ease),
+    scale 0.5s var(--spring, ease),
+    filter 0.4s ease;
+}
+.agent-name {
+  overflow: hidden;
+  color: #e6e6e6;
+  font: 600 13px/1.1 var(--font-sans);
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.agent-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #6d6d6d;
+  font: 500 9.5px/1 var(--mono);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.agent-state::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border-radius: 50%;
+  background: #4a4a4a;
+  transition: background-color 0.4s;
+}
+.agent-node[data-active] .agent-tile {
+  border-color: color-mix(in srgb, var(--beam) 70%, transparent);
+  background: color-mix(in srgb, var(--beam) 9%, #0b0b0b);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--beam) 25%, transparent),
+    0 12px 36px -12px var(--beam);
+}
+.agent-node[data-active] .agent-state {
+  color: color-mix(in srgb, var(--beam) 80%, #fff);
+}
+.agent-node[data-active] .agent-state::before {
+  background: var(--beam);
+  box-shadow: 0 0 8px var(--beam);
+  animation: agent-blink 1.1s ease-in-out infinite;
+}
+.agent-node[data-active] img {
+  scale: 1.08;
+}
+/* The answer lands: a ring bursts from the tile. */
+.agent-tile::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1px solid var(--beam);
+  opacity: 0;
+  pointer-events: none;
+}
+.agent-node[data-hit] .agent-tile::after {
+  animation: agent-ring 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.agent-section:not([data-booted]) .agent-tile {
+  opacity: 0;
+}
+.agent-section[data-booted] .agent-tile {
+  animation:
+    agent-pop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    agent-bob 6s ease-in-out infinite;
+  animation-delay:
+    calc(1.15s + var(--i) * 110ms),
+    calc(2s + var(--i) * -1.4s);
+}
+@media (hover: hover) {
+  .agent-node:hover .agent-tile {
+    border-color: var(--beam);
+    scale: 1.04;
+  }
+  .agent-node:hover img {
+    rotate: -8deg;
+    scale: 1.15;
+    filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.7));
+  }
+}
+.agent-node:active .agent-tile {
+  scale: 0.97;
+}
+
+/* ---------- Console ---------- */
+.agent-console {
+  position: relative;
+  min-height: 206px;
+  padding: 14px 20px 20px;
+  border-top: 1px solid #1d1d1d;
+  background: linear-gradient(rgb(255 255 255 / 0.018), transparent 70%);
+}
+.console-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  animation: agent-fade 0.5s ease both;
+}
+.console-head img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+.console-agent {
+  color: #eaeaea;
+  font: 600 12.5px/1 var(--font-sans);
+  letter-spacing: -0.01em;
+}
+.console-server {
+  color: #5f5f5f;
+  font: 500 10px/1 var(--mono);
+}
+.console-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: #7c7c7c;
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.console-live::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--beam);
+  box-shadow: 0 0 8px var(--beam);
+  animation: agent-blink 1.6s ease-in-out infinite;
+}
+.console-body {
+  display: grid;
+  gap: 11px;
+  transition: opacity 0.35s ease, translate 0.35s ease;
+  animation: agent-fade 0.4s ease both;
+}
+.agent-console[data-out="true"] .console-body {
+  opacity: 0;
+  translate: 0 -4px;
+}
+.console-ask {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: #dedede;
+  font: 450 14px/1.45 var(--font-sans);
+  letter-spacing: -0.01em;
+  min-height: 1.45em;
+}
+.console-you {
+  flex: none;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #1a1a1a;
+  color: #8a8a8a;
+  font: 600 9.5px/1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  translate: 0 -1px;
+}
+.console-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: #e6e6e6;
+  opacity: 0;
+}
+.agent-console[data-typing="true"] .console-caret {
+  opacity: 1;
+  animation: agent-blink 0.9s steps(2) infinite;
+}
+.console-tool {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid #1f1f1f;
+  border-radius: 7px;
+  background: #0c0c0c;
+  font: 500 11px/1.2 var(--mono);
+  transition:
+    opacity 0.35s ease,
+    translate 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.4s ease;
+}
+.console-tool[data-state="hidden"] {
+  opacity: 0;
+  translate: 0 6px;
+}
+.console-tool[data-state="done"] {
+  border-color: color-mix(in srgb, var(--beam) 30%, #1f1f1f);
+}
+.console-tool code {
+  color: var(--beam);
+  font: inherit;
+}
+.console-arg {
+  overflow: hidden;
+  color: #a5a5a5;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.console-meta {
+  margin-left: auto;
+  flex: none;
+  color: #5a5a5a;
+}
+.console-tool-icon {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.console-tool-icon > * {
+  grid-area: 1 / 1;
+}
+.console-spinner {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid #333;
+  border-top-color: var(--beam);
+  animation: agent-spin 0.7s linear infinite;
+}
+.console-tool-icon svg {
+  color: var(--beam);
+  opacity: 0;
+  scale: 0.4;
+  transition: opacity 0.25s, scale 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.console-tool[data-state="done"] .console-spinner {
+  display: none;
+}
+.console-tool[data-state="done"] svg {
+  opacity: 1;
+  scale: 1;
+}
+.console-quote {
+  margin: 2px 0 0;
+  min-height: 2.9em;
+  color: #f2f2f2;
+  font: 520 17px/1.42 var(--font-sans);
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+.console-cipher {
+  color: var(--beam);
+  font-family: var(--mono);
+  font-size: 0.82em;
+}
+.console-cite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: #8a8a8a;
+  font: 500 12px/1.2 var(--font-sans);
+  transition:
+    opacity 0.45s ease,
+    translate 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.console-cite[data-visible="false"] {
+  opacity: 0;
+  translate: 0 5px;
+}
+.console-founder {
+  color: #f0f0f0;
+  font-weight: 600;
+}
+.console-founder::before {
+  content: "— ";
+  color: #6b6b6b;
+}
+.console-time {
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--beam) 14%, transparent);
+  color: var(--beam);
+  font: 600 10.5px/1 var(--mono);
+}
+
+/* ---------- Vertical stage (narrow) ---------- */
+.agent-stage[data-vertical] .agent-source {
+  left: 50%;
+  top: 4px;
+  padding: 0;
+  translate: -50% 0;
+  opacity: 0;
+}
+.agent-stage[data-vertical] .agent-node {
+  width: 23%;
+}
+.agent-stage[data-vertical] .agent-tile {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  row-gap: 6px;
+  padding: 10px 4px 9px;
+  text-align: center;
+}
+.agent-stage[data-vertical] .agent-tile img {
+  grid-row: auto;
+  width: 28px;
+  height: 28px;
+}
+.agent-stage[data-vertical] .agent-name {
+  max-width: 100%;
+  font-size: 11.5px;
+}
+.agent-stage[data-vertical] .agent-state {
+  font-size: 0;
+  gap: 0;
+}
+
+@media (max-width: 900px) {
+  .agent-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+  .agent-section::before {
+    inset: 45% -10% 0;
+  }
+}
+@media (max-width: 670px) {
+  .agent-section {
+    padding: 48px 0 52px;
+  }
+  .agent-lead {
+    font-size: 15px;
+  }
+  .agent-actions {
+    margin-top: 22px;
+  }
+  .agent-copy-button {
+    flex: 1 1 auto;
+  }
+  .agent-demo {
+    border-radius: 12px;
+  }
+  .agent-console {
+    min-height: 236px;
+    padding: 13px 15px 17px;
+  }
+  .console-server {
+    display: none;
+  }
+  .console-quote {
+    font-size: 16px;
+    min-height: 4.3em;
+  }
+  .console-meta {
+    display: none;
+  }
+}
+
+@keyframes agent-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes agent-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+    filter: blur(6px);
+  }
+}
+@keyframes agent-float {
+  50% {
+    translate: -50% calc(-50% - 5px);
+  }
+}
+@keyframes agent-bob {
+  50% {
+    translate: 0 -3px;
+  }
+}
+@keyframes agent-breathe {
+  50% {
+    transform: scale(1.18);
+    opacity: 0.7;
+  }
+}
+@keyframes agent-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes agent-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes agent-ring {
+  from {
+    opacity: 0.9;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.14 1.35;
+  }
+}
+@keyframes agent-fade {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+@keyframes agent-glint {
+  from {
+    background-position: -60% 0;
+  }
+  60%,
+  to {
+    background-position: 160% 0;
+  }
+}

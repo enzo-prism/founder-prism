@@ -6,6 +6,10 @@ import Agents from "./Agents.tsx";
 import Founders from "./Founders";
 import About from "./About";
 import { agentNames, type AgentId } from "./agentClients";
+import { trackPointer } from "./pointer";
+import "./polish.css";
+
+trackPointer();
 
 const path = location.pathname.replace(/\/$/, "");
 const agentId = (Object.keys(agentNames) as AgentId[]).find(

@@ -1,0 +1,685 @@
+/* Interaction polish layered over the base styles: hover light that follows
+   the pointer, prism-edge accents, scroll reveals and touch feedback.
+   Accents use the Prism mark's edge colours. pointer.ts supplies --mx/--my
+   and --tx/--ty to elements marked `data-glow`. */
+:root {
+  --cyan: #57d9ff;
+  --violet: #b39cff;
+  --magenta: #ff4fd8;
+  --spectrum: linear-gradient(90deg, var(--cyan), var(--violet), var(--magenta));
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Header ---------- */
+@media (min-width: 671px) {
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgb(0 0 0 / 0.72);
+    backdrop-filter: blur(16px) saturate(1.5);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  }
+  .archive {
+    scroll-margin-top: 88px;
+  }
+  .site-header nav > a {
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+  }
+  .site-header nav > a,
+  .site-header nav > button {
+    position: relative;
+    transition: color 200ms ease;
+  }
+  .site-header nav > a:hover,
+  .site-header nav > button:hover {
+    color: var(--ink);
+  }
+  /* A spectral rule grows from the centre under the hovered link. */
+  .site-header nav > a::after,
+  .site-header nav > button:not(.current)::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--spectrum);
+    scale: 0 1;
+    transition: scale 380ms var(--ease-out);
+  }
+  .site-header nav > a:hover::after,
+  .site-header nav > button:not(.current):hover::after {
+    scale: 1 1;
+  }
+}
+.brand .mark,
+.mobile-brand .mark {
+  transition:
+    filter 350ms ease,
+    translate 450ms var(--spring);
+}
+.brand-dot {
+  transition: color 350ms ease;
+}
+@media (hover: hover) {
+  /* The mark splits into its prism edges. */
+  .brand:hover .mark {
+    translate: 0 -1px;
+    filter: drop-shadow(-2px 0 0 rgb(87 217 255 / 0.85))
+      drop-shadow(2px 0 0 rgb(255 79 216 / 0.85));
+  }
+  .brand:hover .brand-dot {
+    color: var(--violet);
+  }
+}
+.topbar > .agent-link svg {
+  transition: translate 350ms var(--spring);
+}
+.topbar > .agent-link:hover svg {
+  translate: -3px 0;
+}
+
+/* ---------- Clip cards ---------- */
+.card-image {
+  isolation: isolate;
+  transition:
+    transform 650ms var(--ease-out),
+    box-shadow 500ms var(--ease-out),
+    scale 160ms ease;
+}
+.card-image img {
+  transition:
+    transform 900ms var(--ease-out),
+    filter 500ms ease;
+}
+/* Light layer: a torch that follows the pointer plus a spectral sheen that
+   crosses the photo once on hover. */
+.card-image::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(
+      circle at var(--mx, 50%) var(--my, 50%),
+      rgb(255 255 255 / 0.15),
+      transparent 45%
+    ),
+    linear-gradient(
+      105deg,
+      transparent 38%,
+      rgb(87 217 255 / 0.22) 45%,
+      rgb(179 156 255 / 0.26) 50%,
+      rgb(255 79 216 / 0.22) 55%,
+      transparent 62%
+    );
+  background-size:
+    100% 100%,
+    260% 100%;
+  background-position:
+    0 0,
+    130% 0;
+  background-repeat: no-repeat;
+  transition: opacity 350ms ease;
+}
+.popular-tag,
+.duration,
+.card-play {
+  z-index: 2;
+}
+/* The play dot opens into a labelled pill. */
+.card-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 25px;
+  padding: 0 6.5px;
+  gap: 0;
+  border-radius: 13px;
+  transition:
+    background-color 300ms ease,
+    color 300ms ease,
+    padding 420ms var(--ease-out),
+    gap 420ms var(--ease-out);
+}
+.card-play > svg {
+  flex: none;
+  margin-left: 1px;
+}
+.card-play-label {
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  font: 650 11px/1 var(--font-sans);
+  letter-spacing: -0.01em;
+  transition:
+    max-width 420ms var(--ease-out),
+    opacity 250ms ease;
+}
+/* Positioned so they stack above the tilted image's shadow. */
+.clip-card h3,
+.card-person {
+  position: relative;
+  transition: color 300ms ease;
+}
+@media (hover: hover) {
+  .card-open:hover .card-image {
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.12),
+      -12px 0 30px -18px rgb(87 217 255 / 0.85),
+      12px 0 30px -18px rgb(255 79 216 / 0.85),
+      0 26px 44px -26px #000;
+  }
+  .card-open:hover .card-image::before {
+    opacity: 1;
+    animation: sheen-pair 1.15s var(--ease-out) both;
+  }
+  .card-open:hover .card-image img {
+    transform: scale(1.06);
+    filter: grayscale(1) brightness(1.1) contrast(1.04);
+  }
+  .card-open:hover .card-play {
+    background: #f2f2f2;
+    color: #080808;
+    gap: 5px;
+    padding: 0 10px 0 8.5px;
+  }
+  .card-open:hover .card-play-label {
+    max-width: 40px;
+    opacity: 1;
+  }
+  .card-open:hover h3 {
+    color: #fff;
+  }
+  .card-open:hover .card-person {
+    color: #d8d8d8;
+  }
+}
+/* Fine pointers tilt the card toward the cursor. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .card-open:hover .card-image {
+    transform: perspective(900px) translateY(-3px)
+      rotateX(calc(var(--ty, 0) * -7deg)) rotateY(calc(var(--tx, 0) * 9deg));
+    transition:
+      transform 180ms ease-out,
+      box-shadow 500ms var(--ease-out),
+      scale 160ms ease;
+  }
+}
+.card-open:active .card-image {
+  scale: 0.975;
+}
+@keyframes sheen-pair {
+  from {
+    background-position:
+      0 0,
+      130% 0;
+  }
+  to {
+    background-position:
+      0 0,
+      -30% 0;
+  }
+}
+@keyframes sheen {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+
+/* Cards and section heads rise into place as they scroll into view. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .clip-card,
+    .archive-top,
+    main > .spotlight {
+      animation: reveal-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 38%;
+    }
+    .clip-card:nth-child(4n + 2) {
+      animation-range: entry 5% entry 43%;
+    }
+    .clip-card:nth-child(4n + 3) {
+      animation-range: entry 10% entry 48%;
+    }
+    .clip-card:nth-child(4n + 4) {
+      animation-range: entry 15% entry 53%;
+    }
+  }
+}
+@keyframes reveal-rise {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+}
+
+/* ---------- Buttons ---------- */
+.memory-actions .library-cta,
+.agent-copy-button,
+.watch-button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    background-color 200ms ease,
+    box-shadow 350ms ease,
+    translate 300ms var(--ease-out),
+    scale 150ms ease;
+}
+/* White buttons catch a band of spectrum as the pointer arrives. */
+.memory-actions .library-cta::after,
+.agent-copy-button::after,
+.watch-button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(
+      105deg,
+      transparent 32%,
+      rgb(87 217 255 / 0.4) 44%,
+      rgb(179 156 255 / 0.45) 50%,
+      rgb(255 79 216 / 0.4) 56%,
+      transparent 68%
+    )
+    130% 0 / 250% 100% no-repeat;
+}
+.memory-actions .library-cta svg,
+.agent-copy-button svg,
+.watch-button svg {
+  transition:
+    translate 400ms var(--spring),
+    scale 400ms var(--spring);
+}
+@media (hover: hover) {
+  .memory-actions .library-cta:hover,
+  .agent-copy-button:hover,
+  .watch-button:hover {
+    background: #fff;
+    translate: 0 -1px;
+    box-shadow:
+      -8px 6px 22px -12px rgb(87 217 255 / 0.75),
+      8px 6px 22px -12px rgb(255 79 216 / 0.75);
+  }
+  .memory-actions .library-cta:hover::after,
+  .agent-copy-button:hover::after,
+  .watch-button:hover::after {
+    opacity: 1;
+    animation: sheen 950ms var(--ease-out) both;
+  }
+  .memory-actions .library-cta:hover svg {
+    translate: 0 2px;
+  }
+  .watch-button:hover svg,
+  .agent-copy-button:hover svg {
+    scale: 1.2;
+  }
+}
+
+/* Outline buttons: the border lights up in spectrum where the pointer is. */
+.filter-row .filter-button,
+.filter-row .popular-filter,
+.load {
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease,
+    scale 150ms ease;
+}
+@media (hover: hover) {
+  .filter-row .filter-button:hover,
+  .filter-row .popular-filter:not([aria-pressed="true"]):hover,
+  .load:hover {
+    color: #fff;
+    border-color: transparent;
+    background:
+      radial-gradient(
+          circle 110px at var(--mx, 50%) var(--my, 50%),
+          rgb(179 156 255 / 0.13),
+          transparent 70%
+        )
+        padding-box,
+      linear-gradient(#141414, #141414) padding-box,
+      radial-gradient(
+          circle 90px at var(--mx, 50%) var(--my, 50%),
+          transparent,
+          #3c3c3c 100%
+        )
+        border-box,
+      var(--spectrum) border-box;
+  }
+}
+.load svg,
+.full-archive-link svg,
+.chips .more svg {
+  transition: translate 350ms var(--spring);
+}
+@media (hover: hover) {
+  .load:hover svg {
+    animation: nudge-down 1s var(--ease-out) infinite;
+  }
+  .full-archive-link:hover svg {
+    translate: 3px 0;
+  }
+  .chips .more:hover svg {
+    translate: 2px -2px;
+  }
+}
+@keyframes nudge-down {
+  50% {
+    translate: 0 3px;
+  }
+}
+.memory-actions .library-cta:active,
+.agent-copy-button:active,
+.watch-button:active,
+.load:active,
+.filter-row .filter-button:active,
+.filter-row .popular-filter:active,
+.arrows button:active {
+  scale: 0.96;
+}
+
+/* ---------- Filter chips ---------- */
+.chips button {
+  transition:
+    color 200ms ease,
+    border-color 200ms ease,
+    background-color 200ms ease,
+    translate 300ms var(--spring),
+    scale 150ms ease;
+}
+@media (hover: hover) {
+  .chips button:not(.chosen):hover {
+    color: #fff;
+    border-color: #777;
+    background: #181818;
+    translate: 0 -1px;
+  }
+}
+
+/* ---------- Agent marks ---------- */
+.agent-marks img {
+  transition:
+    translate 450ms var(--spring),
+    rotate 450ms var(--spring),
+    filter 300ms ease;
+}
+@media (hover: hover) {
+  .agent-marks a:hover img {
+    translate: 0 -3px;
+    rotate: -8deg;
+    filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.65));
+  }
+}
+
+/* ---------- Quote reel ---------- */
+.quote-next > svg:last-child {
+  transition: translate 380ms var(--spring);
+}
+@media (hover: hover) {
+  .quote-next:hover > svg:last-child {
+    translate: 3px 0;
+  }
+}
+
+/* ---------- Spotlight ---------- */
+.feature-image .cover-art {
+  animation: spot-in 900ms var(--ease-out) both;
+}
+.feature-image .cover-art img {
+  transition: transform 1.4s var(--ease-out);
+}
+.feature-image:hover img {
+  transform: scale(1.05);
+}
+.feature-body > * {
+  animation: rise-in 700ms var(--ease-out) both;
+}
+.feature-body > :nth-child(2) {
+  animation-delay: 70ms;
+}
+.feature-body > :nth-child(3) {
+  animation-delay: 140ms;
+}
+@keyframes spot-in {
+  from {
+    opacity: 0;
+    scale: 1.06;
+    filter: blur(6px);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+.feature-image::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    circle 280px at var(--mx, 50%) var(--my, 50%),
+    rgb(255 255 255 / 0.13),
+    transparent 70%
+  );
+  transition: opacity 400ms ease;
+}
+.feature-image:hover::before {
+  opacity: 1;
+}
+.feature-play {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: rgb(245 245 245 / 0.94);
+  color: #080808;
+  box-shadow:
+    -10px 0 30px -12px var(--cyan),
+    10px 0 30px -12px var(--magenta),
+    0 10px 30px rgb(0 0 0 / 0.5);
+  opacity: 0;
+  scale: 0.7;
+  transition:
+    opacity 300ms ease,
+    scale 500ms var(--spring);
+}
+.feature-play svg {
+  margin-left: 3px;
+}
+.feature-image:hover .feature-play,
+.feature-image:focus-visible .feature-play {
+  opacity: 1;
+  scale: 1;
+}
+.arrows button {
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    scale 150ms ease;
+}
+.arrows button svg {
+  transition: translate 350ms var(--spring);
+}
+@media (hover: hover) {
+  .arrows button:hover {
+    border-color: #8a8a8a;
+  }
+  .arrows button:first-child:hover svg {
+    translate: -2px 0;
+  }
+  .arrows button:last-child:hover svg {
+    translate: 2px 0;
+  }
+}
+
+/* ---------- Founders directory ---------- */
+.directory-person img,
+.directory-initial {
+  transition:
+    scale 450ms var(--spring),
+    filter 300ms ease;
+}
+.directory-count a svg {
+  transition: translate 350ms var(--spring);
+}
+.founder-table tbody tr {
+  transition: background-color 250ms ease;
+}
+.founder-table tbody tr > :first-child {
+  transition: box-shadow 300ms ease;
+}
+@media (hover: hover) {
+  .founder-table tbody tr:hover {
+    background-color: #0b0b0b;
+    background-image: radial-gradient(
+      circle 320px at var(--mx, 10%) var(--my, 50%),
+      rgb(179 156 255 / 0.07),
+      transparent 70%
+    );
+  }
+  .founder-table tbody tr:hover > :first-child {
+    box-shadow: inset 2px 0 0 var(--violet);
+  }
+  .founder-table tbody tr:hover .directory-person img,
+  .founder-table tbody tr:hover .directory-initial {
+    scale: 1.08;
+  }
+  .founder-table tbody tr:hover .directory-count a svg {
+    translate: 2px -2px;
+  }
+}
+@media (min-width: 671px) {
+  .founder-table tbody tr > :first-child {
+    padding-left: 12px;
+  }
+  .founder-table thead th:first-child {
+    padding-left: 12px;
+  }
+}
+
+/* ---------- Pages and footer ---------- */
+.about-links a svg,
+.about-sources a svg,
+.guide-links a svg,
+footer a svg {
+  transition: translate 350ms var(--spring);
+}
+footer a {
+  transition: color 200ms ease;
+}
+@media (hover: hover) {
+  .about-links a:hover svg,
+  .about-sources a:hover svg,
+  .guide-links a:hover svg,
+  footer a:hover svg {
+    translate: 2px -2px;
+  }
+  footer a:hover {
+    color: var(--ink);
+  }
+}
+.code-box {
+  transition: border-color 250ms ease;
+}
+.code-box:hover {
+  border-color: #4a4a4a;
+}
+.code-box button {
+  transition: scale 150ms ease;
+}
+.code-box button:active {
+  scale: 0.9;
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 670px) {
+  /* Chips scroll sideways; the fade shows there is more. */
+  .chips {
+    padding-right: 44px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
+  }
+  .chips::-webkit-scrollbar {
+    display: none;
+  }
+  .chips > * {
+    flex: none;
+    scroll-snap-align: start;
+  }
+  /* The spotlight can be swiped; the play badge shows it can be tapped. */
+  .feature-play {
+    width: 48px;
+    height: 48px;
+    opacity: 1;
+    scale: 1;
+    background: rgb(17 17 17 / 0.72);
+    color: #fff;
+    border: 1px solid rgb(255 255 255 / 0.28);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: none;
+  }
+  .feature-play svg {
+    margin-left: 2px;
+  }
+  .arrows {
+    gap: 6px;
+  }
+  .arrows button {
+    width: 44px;
+    height: 44px;
+  }
+  .feature-bottom {
+    gap: 12px;
+  }
+  footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding-bottom: max(28px, env(safe-area-inset-bottom));
+  }
+  footer > div {
+    flex-wrap: wrap;
+    gap: 0 20px;
+  }
+  footer a {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .founder-table tbody tr:active {
+    background: #0c0c0c;
+  }
+}

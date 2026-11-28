@@ -27,8 +27,7 @@
   align-items: center;
   margin-top: 27px;
 }
-.memory-actions .library-cta,
-.memory-actions .agent-cta {
+.memory-actions .library-cta {
   height: 43px;
   padding: 0 16px;
   display: inline-flex;
@@ -46,14 +45,23 @@
 .memory-actions .library-cta:hover {
   background: #fff;
 }
-.memory-actions .agent-cta {
-  background: #101010;
-  color: #eee;
-  border: 1px solid #414141;
+/* A quiet pointer to the agent section further down. */
+.hero-agents-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 43px;
+  padding: 0 6px;
+  color: #a9a9a9;
+  font: 520 13px/1 var(--font-sans);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  background: linear-gradient(90deg, #57d9ff, #b39cff, #ff4fd8) 6px calc(100% - 11px) / 0 1px no-repeat;
+  transition: color 0.25s, background-size 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.memory-actions .agent-cta:hover {
-  background: #1b1b1b;
-  border-color: #777;
+.hero-agents-link:hover,
+.hero-agents-link:focus-visible {
+  color: #f2f2f2;
+  background-size: calc(100% - 12px) 1px;
 }
 .agent-marks {
   display: flex;
@@ -161,9 +169,8 @@ main > .spotlight {
   .memory-actions {
     gap: 6px;
   }
-  .memory-actions .agent-cta,
   .memory-actions .library-cta {
-    padding-inline: 10px;
+    padding-inline: 12px;
   }
 }
 
@@ -186,7 +193,7 @@ main > .spotlight {
     margin-top: 8px;
   }
   .memory-actions .library-cta,
-  .memory-actions .agent-cta {
+  .hero-agents-link {
     min-height: 44px;
   }
 }
@@ -243,8 +250,7 @@ main > .spotlight {
     background-position: 0% 0;
   }
 }
-.memory-actions > *,
-.agent-marks > li {
+.memory-actions > * {
   animation: hero-enter 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .memory-actions > :nth-child(1) {
@@ -252,18 +258,6 @@ main > .spotlight {
 }
 .memory-actions > :nth-child(2) {
   animation-delay: 640ms;
-}
-.agent-marks > li:nth-child(1) {
-  animation-delay: 760ms;
-}
-.agent-marks > li:nth-child(2) {
-  animation-delay: 810ms;
-}
-.agent-marks > li:nth-child(3) {
-  animation-delay: 860ms;
-}
-.agent-marks > li:nth-child(4) {
-  animation-delay: 910ms;
 }
 @keyframes hero-enter {
   from {
@@ -275,8 +269,7 @@ main > .spotlight {
 @media (prefers-reduced-motion: reduce) {
   .hero-word > span,
   .hero-word > .hero-prism,
-  .memory-actions > *,
-  .agent-marks > li {
+  .memory-actions > * {
     animation: none;
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { House, Info, Library, Menu, Terminal, Users, X } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import PrismMark from "./PrismMark";
@@ -22,6 +22,33 @@ type Props = {
 export function MobileNavigation({ quietHero = false, current, onNavigate }: Props) {
   const [open, setOpen] = useState(false);
   const [revealed, setRevealed] = useState(() => window.scrollY > 0);
+  const [tucked, setTucked] = useState(false);
+  const [scrolled, setScrolled] = useState(() => window.scrollY > 4);
+
+  // The bar steps aside while reading down the page and returns on the way
+  // back up. With reduced motion it simply stays put.
+  useEffect(() => {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let last = window.scrollY;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = Math.max(0, window.scrollY);
+      setScrolled(y > 4);
+      if (still.matches || y < 120) setTucked(false);
+      else if (y > last + 6) setTucked(true);
+      else if (y < last - 6) setTucked(false);
+      if (Math.abs(y - last) > 6) last = y;
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
 
   useEffect(() => {
     if (!quietHero || revealed) return;
@@ -56,17 +83,37 @@ export function MobileNavigation({ quietHero = false, current, onNavigate }: Pro
   return (
     <div className={"mobile-navigation" + (quietHero ? " over-hero" : "")}>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger className="menu-trigger" data-quiet={quietHero && !revealed} aria-label="Open navigation">
-          <Menu size={20} />
-        </DialogTrigger>
+        <div
+          className="mobile-bar"
+          data-quiet={quietHero && !revealed}
+          data-tucked={tucked && !open}
+          data-scrolled={scrolled}
+        >
+          <DialogTrigger className="menu-trigger" data-quiet={quietHero && !revealed} aria-label="Open navigation">
+            <Menu size={20} />
+          </DialogTrigger>
+          <a
+            className="mobile-brand"
+            href="/"
+            onClick={(event) => {
+              if (!onNavigate || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              onNavigate("home");
+            }}
+          >
+            <PrismMark />
+            Founder Prism
+          </a>
+        </div>
         <DialogContent className="mobile-drawer top-0 left-0 translate-x-0 translate-y-0" showCloseButton={false} aria-describedby={undefined}>
           <div className="drawer-heading">
             <DialogTitle><PrismMark />Founder Prism</DialogTitle>
             <DialogClose className="drawer-close" aria-label="Close navigation"><X size={20} /></DialogClose>
           </div>
           <nav aria-label="Main navigation">
-            {items.map(({ id, label, href, icon: Icon }) => (
+            {items.map(({ id, label, href, icon: Icon }, index) => (
               <a key={id} href={href} aria-current={current === id ? "page" : undefined}
+                style={{ "--i": index } as CSSProperties}
                 onClick={(event) => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   setOpen(false);

@@ -15,11 +15,12 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Hero from "./Hero";
 import { MobileNavigation } from "./MobileNavigation";
 import QuoteReel from "./QuoteReel";
+import AgentSection from "./agents/AgentSection";
 import Mark from "./PrismMark";
 import { usesMobilePlayer } from "./mobilePlayer";
 import { ClipDialog } from "./ClipDialog";
@@ -85,7 +86,7 @@ function Card({
   const title = displayTitle(c);
   return (
     <article className="clip-card">
-      <button className="card-open" onClick={open}>
+      <button className="card-open" onClick={open} data-glow>
         <div className="card-image">
           <CoverArt
             key={curated ? "portrait" : "still"}
@@ -102,6 +103,9 @@ function Card({
           )}
           <span className="card-play">
             <Play size={12} fill="currentColor" />
+            <span className="card-play-label" aria-hidden="true">
+              Play
+            </span>
           </span>
         </div>
         <h3>{title}</h3>
@@ -128,13 +132,19 @@ function Card({
     </article>
   );
 }
+// On touch screens the founder filter opens the platform's own picker (the
+// iOS wheel, Android's list) instead of a panel that summons the keyboard.
+const touchPicker =
+  typeof window !== "undefined" &&
+  matchMedia("(hover: none) and (pointer: coarse)").matches;
+
 export default function App() {
   const [data, setData] = useState<Clip[]>([]);
   const [failed, setFailed] = useState(false);
   const [params, setParams] = useState(readParams);
   const [search, setSearch] = useState(params.get("q") ?? "");
   const [showPeople, setShowPeople] = useState(
-    params.get("view") === "founders",
+    params.get("view") === "founders" && !touchPicker,
   );
   const [nameFilter, setNameFilter] = useState("");
   const [page, setPage] = useState(1);
@@ -143,6 +153,7 @@ export default function App() {
   const expandPlayer = useRef<(() => void) | null>(null);
   const openerScroll = useRef(0);
   const section = useRef<HTMLElement>(null);
+  const swipe = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const directoryToggle = useRef<HTMLButtonElement>(null);
   const directoryInput = useRef<HTMLInputElement>(null);
   const startInLibrary = useRef(
@@ -208,6 +219,16 @@ export default function App() {
       ),
     )
     .sort(([a], [b]) => a.localeCompare(b));
+  // Alphabetical for the wheel, with unattributed clips last.
+  const pickerPeople = useMemo(
+    () =>
+      people
+        .map(([name]) => name)
+        .sort((a, b) =>
+          a === "Unattributed" ? 1 : b === "Unattributed" ? -1 : a.localeCompare(b),
+        ),
+    [people],
+  );
   const indexed = useMemo(
     () =>
       data.map((c) => ({
@@ -370,6 +391,10 @@ export default function App() {
           <>
             <Hero />
             <QuoteReel modalOpen={params.has("clip")} openClip={playClip} />
+            <AgentSection
+              clips={data.length || 1107}
+              founders={people.filter(([n]) => n !== "Unattributed").length || 230}
+            />
           </>
         )}
         {failed ? (
@@ -432,26 +457,55 @@ export default function App() {
                     </button>
                   )}
                 </div>
-                <Button
-                  variant="outline"
-                  className="filter-button"
-                  ref={directoryToggle}
-                  aria-controls="founder-directory"
-                  aria-expanded={showPeople}
-                  onClick={() => {
-                    setShowPeople(!showPeople);
-                    setNameFilter("");
-                  }}
-                >
-                  <Library size={15} />
-                  <span className="filter-name">
-                    {selected || "All founders"}
-                  </span>
-                  <ChevronDown size={14} />
-                </Button>
+                {touchPicker ? (
+                  <label
+                    className={buttonVariants({
+                      variant: "outline",
+                      className: "filter-button founder-picker",
+                    })}
+                  >
+                    <Library size={15} />
+                    <span className="filter-name">
+                      {selected || "All founders"}
+                    </span>
+                    <ChevronDown size={14} />
+                    <select
+                      aria-label="Filter by founder"
+                      value={selected}
+                      onChange={(e) => selectPerson(e.target.value)}
+                    >
+                      <option value="">All founders</option>
+                      {pickerPeople.map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <Button
+                    variant="outline"
+                    className="filter-button"
+                    data-glow
+                    ref={directoryToggle}
+                    aria-controls="founder-directory"
+                    aria-expanded={showPeople}
+                    onClick={() => {
+                      setShowPeople(!showPeople);
+                      setNameFilter("");
+                    }}
+                  >
+                    <Library size={15} />
+                    <span className="filter-name">
+                      {selected || "All founders"}
+                    </span>
+                    <ChevronDown size={14} />
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   className="popular-filter"
+                  data-glow
                   aria-pressed={popular}
                   title="50,000 or more views on one original post"
                   onClick={() => set("category", popular ? "" : "popular")}
@@ -560,6 +614,7 @@ export default function App() {
                     <Button
                       className="load"
                       variant="outline"
+                      data-glow
                       onClick={() => setPage((p) => p + 1)}
                     >
                       Show more clips
@@ -602,15 +657,43 @@ export default function App() {
               )}
             </section>
             {!filters && featureClip && (
-              <section className="spotlight" aria-label="Featured clips">
+              <section
+                className="spotlight"
+                aria-label="Featured clips"
+                onTouchStart={(event) => {
+                  const touch = event.touches[0];
+                  swipe.current = { x: touch.clientX, y: touch.clientY, moved: false };
+                }}
+                onTouchEnd={(event) => {
+                  const start = swipe.current;
+                  const touch = event.changedTouches[0];
+                  if (!start || !touch) return;
+                  const dx = touch.clientX - start.x;
+                  const dy = touch.clientY - start.y;
+                  if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+                  start.moved = true;
+                  setSlide(
+                    (slide + (dx < 0 ? 1 : highlights.length - 1)) %
+                      highlights.length,
+                  );
+                }}
+              >
                 <button
                   className="feature-image"
-                  onClick={() => playClip(featureClip.id)}
+                  onClick={() => {
+                    // A swipe changes the slide; it should not also play it.
+                    if (swipe.current?.moved) return;
+                    playClip(featureClip.id);
+                  }}
                   aria-label={"Play " + featured.title}
+                  data-glow
                 >
                   <CoverArt key={featureClip.id} clip={featureClip} />
+                  <span className="feature-play" aria-hidden="true">
+                    <Play size={18} fill="currentColor" />
+                  </span>
                 </button>
-                <div className="feature-body">
+                <div className="feature-body" key={featureClip.id}>
                   <h2>{featured.title}</h2>
                   <p className="feature-credit">
                     {featured.person}
