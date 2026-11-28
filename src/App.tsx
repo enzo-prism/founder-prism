@@ -25,7 +25,11 @@ import Mark from "./PrismMark";
 import { usesMobilePlayer } from "./mobilePlayer";
 import { ClipDialog } from "./ClipDialog";
 import { CoverArt } from "./CoverArt";
-import { clock, type Clip } from "./types";
+import { Card } from "./library/Card";
+import { Browse } from "./library/Browse";
+import { loadTopics, rank, inTopic, type TopicData, type TopicId } from "./library/topics";
+import { rememberWatched } from "./library/watched";
+import type { Clip } from "./types";
 import { matchesSource, mostViewedSource } from "../shared/popularity.mjs";
 import { displayTitle, everyoneClips } from "./discovery";
 import { companies } from "./companyCredits";
@@ -74,64 +78,6 @@ function navigate(
   );
   window.dispatchEvent(new Event("popstate"));
 }
-function Card({
-  c,
-  curated,
-  open,
-}: {
-  c: Clip;
-  curated: boolean;
-  open: () => void;
-}) {
-  const title = displayTitle(c);
-  return (
-    <article className="clip-card">
-      <button className="card-open" onClick={open} data-glow>
-        <div className="card-image">
-          <CoverArt
-            key={curated ? "portrait" : "still"}
-            clip={c}
-            curated={curated}
-          />
-          {c.tags?.includes("Popular") && (
-            <span className="popular-tag">
-              <TrendingUp size={12} /> Popular
-            </span>
-          )}
-          {c.seconds > 0 && (
-            <span className="duration">{clock(c.seconds)}</span>
-          )}
-          <span className="card-play">
-            <Play size={12} fill="currentColor" />
-            <span className="card-play-label" aria-hidden="true">
-              Play
-            </span>
-          </span>
-        </div>
-        <h3>{title}</h3>
-        {c.people.length > 0 && (
-          <p className="card-person">
-            {c.people.map((name) => {
-              const credit = companies.get(name);
-              return (
-                <span className="card-byline" key={name}>
-                  {name}
-                  {credit && (
-                    <>
-                      <span aria-hidden="true"> · </span>
-                      <span className="sr-only">, founder of </span>
-                      {credit.company}
-                    </>
-                  )}
-                </span>
-              );
-            })}
-          </p>
-        )}
-      </button>
-    </article>
-  );
-}
 // On touch screens the founder filter opens the platform's own picker (the
 // iOS wheel, Android's list) instead of a panel that summons the keyboard.
 const touchPicker =
@@ -158,7 +104,7 @@ export default function App() {
   const directoryInput = useRef<HTMLInputElement>(null);
   const startInLibrary = useRef(
     location.hash === "#library" ||
-      ["founder", "q", "category", "platform"].some((key) =>
+      ["founder", "q", "category", "platform", "topic"].some((key) =>
         readParams().has(key),
       ),
   );
@@ -178,6 +124,15 @@ export default function App() {
   const popular = params.get("category") === "popular";
   const platform = params.get("platform") || "";
   const query = useDeferredValue(fold(search.trim()));
+  const [topicData, setTopicData] = useState<TopicData | null>(null);
+  const topic = (topicData?.topics.find((t) => t.id === params.get("topic"))?.id ??
+    "") as TopicId | "";
+  const topicMeta = topicData?.topics.find((t) => t.id === topic);
+  useEffect(() => {
+    loadTopics()
+      .then(setTopicData)
+      .catch(() => setTopicData({ topics: [], clips: {} }));
+  }, []);
   useEffect(() => {
     fetch("/data/catalog.json")
       .then((r) => {
@@ -243,7 +198,9 @@ export default function App() {
           ].join(" "),
         ),
       })),
-    [data],
+    // Headlines come from the topic data, so re-index once it arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, topicData],
   );
   const filtered = useMemo(
     () =>
@@ -255,6 +212,7 @@ export default function App() {
                 ? !c.people.length
                 : c.people.includes(selected))) &&
             matchesSource(c.sources, platform, popular ? "popular" : "") &&
+            (!topic || inTopic(c, topic)) &&
             (!query || text.includes(query)),
         )
         .map((x) => x.c)
@@ -267,12 +225,18 @@ export default function App() {
             b.date.localeCompare(a.date) ||
             b.id.localeCompare(a.id),
         ),
-    [indexed, selected, platform, popular, query],
+    [indexed, selected, platform, popular, query, topic],
   );
   const allClips = params.get("view") === "all";
-  const curated = !(selected || query || popular || platform || allClips);
+  const curated = !(selected || query || popular || platform || allClips || topic);
   const picks = useMemo(() => everyoneClips(data), [data]);
-  const results = curated ? picks : filtered;
+  // A topic on its own reads best with its strongest lessons first.
+  const results = curated
+    ? picks
+    : topic && !popular && !query
+      ? rank(filtered, topic)
+      : filtered;
+  const browsing = curated && !!topicData?.topics.length;
   const active = data.find((c) => c.id === params.get("clip"));
   useEffect(() => {
     if (!active && initialFocus.current) {
@@ -288,7 +252,7 @@ export default function App() {
   }, [active]);
   const featured = highlights[slide],
     featureClip = data.find((c) => c.id === featured.id);
-  const filters = !!(selected || platform || popular || search);
+  const filters = !!(selected || platform || popular || search || topic);
   function scrollToLibrary() {
     startInLibrary.current = !section.current;
     requestAnimationFrame(() =>
@@ -307,6 +271,20 @@ export default function App() {
     setPage(1);
     setShowPeople(false);
     setNameFilter("");
+    scrollToLibrary();
+  }
+  function showTopic(id: TopicId | "") {
+    initialFocus.current = null;
+    const p = new URLSearchParams();
+    if (id) p.set("topic", id);
+    navigate(p, false, "#library");
+    setShowPeople(false);
+    setPage(1);
+    scrollToLibrary();
+  }
+  function showPopular() {
+    navigate(new URLSearchParams({ category: "popular" }), false, "#library");
+    setPage(1);
     scrollToLibrary();
   }
   function view(v: "home" | "library") {
@@ -329,6 +307,7 @@ export default function App() {
     navigate(p, false, "", true);
   }
   function playClip(id: string, at?: number) {
+    rememberWatched(id);
     if (!usesMobilePlayer()) return open(id, at);
     // Mount the player before the tap's fullscreen permission expires.
     flushSync(() => open(id, at));
@@ -418,6 +397,7 @@ export default function App() {
                 <div>
                   <h2>
                     {selected ||
+                      topicMeta?.title ||
                       (popular
                         ? "Popular clips"
                         : allClips
@@ -433,7 +413,9 @@ export default function App() {
                 </div>
                 <span className="archive-count">
                   <Film size={14} />
-                  {number(results.length)} {curated ? "picks" : "clips"}
+                  {browsing
+                    ? number(data.length) + " clips"
+                    : number(results.length) + (curated ? " picks" : " clips")}
                 </span>
               </div>
               <div className="filter-row">
@@ -560,28 +542,36 @@ export default function App() {
               <div
                 className="chips"
                 role="group"
-                aria-label="Browse by founder"
+                aria-label={topicData?.topics.length ? "Browse by topic" : "Browse by founder"}
               >
                 <button
                   className={curated ? "chosen" : ""}
                   aria-pressed={curated}
                   onClick={() => view("library")}
                 >
-                  Everyone
+                  {topicData?.topics.length ? "All" : "Everyone"}
                 </button>
-                {topPeople.map(([n]) => (
-                  <button
-                    key={n}
-                    className={selected === n ? "chosen" : ""}
-                    aria-pressed={selected === n}
-                    onClick={() => selectPerson(n)}
-                  >
-                    {n}
-                  </button>
-                ))}
-                <a className="more" href="/founders">
-                  View all <ArrowUpRight size={12} />
-                </a>
+                {topicData?.topics.length
+                  ? topicData.topics.map((t) => (
+                      <button
+                        key={t.id}
+                        className={topic === t.id ? "chosen" : ""}
+                        aria-pressed={topic === t.id}
+                        onClick={() => set("topic", topic === t.id ? "" : t.id)}
+                      >
+                        {t.label}
+                      </button>
+                    ))
+                  : topPeople.map(([n]) => (
+                      <button
+                        key={n}
+                        className={selected === n ? "chosen" : ""}
+                        aria-pressed={selected === n}
+                        onClick={() => selectPerson(n)}
+                      >
+                        {n}
+                      </button>
+                    ))}
               </div>
               {filters && (
                 <div className="clear-row">
@@ -598,7 +588,34 @@ export default function App() {
                   </Button>
                 </div>
               )}
-              {results.length ? (
+              {browsing ? (
+                <>
+                  <Browse
+                    data={data}
+                    picks={picks}
+                    topics={topicData!.topics}
+                    people={people}
+                    play={playClip}
+                    showTopic={showTopic}
+                    showFounder={selectPerson}
+                    showPopular={showPopular}
+                  />
+                  <a
+                    className="full-archive-link"
+                    href="/?view=all#library"
+                    onClick={(event) => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                        return;
+                      event.preventDefault();
+                      navigate(new URLSearchParams({ view: "all" }), false, "#library");
+                      setPage(1);
+                      scrollToLibrary();
+                    }}
+                  >
+                    Browse all {number(data.length)} clips <ArrowRight size={14} />
+                  </a>
+                </>
+              ) : results.length ? (
                 <>
                   <div className="grid-clips">
                     {results.slice(0, page * 24).map((c) => (

@@ -66,7 +66,8 @@ try {
   const quotes = await (
     await page.request.get(origin + "/data/quotes.json")
   ).json();
-  const startingBylines = await page
+  const handpicked = page.locator('.shelf[data-variant="feature"]');
+  const startingBylines = await handpicked
     .locator(".clip-card")
     .evaluateAll((cards) =>
       cards.flatMap((card) =>
@@ -77,18 +78,29 @@ try {
     );
   assert.equal(new Set(startingBylines).size, startingBylines.length);
   const picks = await (await page.request.get(origin + "/data/everyone.json")).json();
-  await page.getByRole("button", { name: "Show more clips" }).click();
-  assert.deepEqual(await page.locator(".clip-card h3").allTextContents(), picks.map((p) => p.title));
-  assert.equal(await page.locator('.clip-card img[src^="/portraits/"]').count(), picks.length);
-  assert.equal(await page.getByRole("button", { name: "Show more clips" }).count(), 0);
+  assert.deepEqual(await handpicked.locator(".clip-card h3").allTextContents(), picks.map((p) => p.title));
+  assert.equal(await handpicked.locator('.clip-card img[src^="/portraits/"]').count(), picks.length);
+  const topicData = await (await page.request.get(origin + "/data/topics.json")).json();
+  const shelfTitles = await page.locator(".shelf h3[id]").allTextContents();
+  for (const topic of topicData.topics)
+    assert(shelfTitles.includes(topic.title), "missing shelf " + topic.title);
+  const hiring = page.locator(".shelf", { has: page.getByRole("heading", { name: "Hiring & building the team" }) });
+  await hiring.getByRole("button", { name: /^See all/ }).click();
+  assert.equal(new URL(page.url()).searchParams.get("topic"), "hiring");
+  const hiringCount = Object.values(topicData.clips).filter((c) => c.s >= 1 && c.t.includes("hiring")).length;
+  assert.equal(await page.locator(".archive-count").innerText(), hiringCount + " clips");
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await page.locator(".shelf").first().waitFor();
   await page.getByRole("link", { name: /Browse all .* clips/ }).click();
   const fullCatalog = await (await page.request.get(origin + "/data/catalog.json")).json();
   assert.equal(await page.locator(".archive-count").innerText(), fullCatalog.length.toLocaleString("en-US") + " clips");
   const offShelf = fullCatalog.find((clip) => !picks.some((pick) => pick.clipId === clip.id));
-  await page.getByRole("button", { name: "Everyone", exact: true }).click();
+  await page.getByRole("button", { name: "All", exact: true }).click();
   await page.getByRole("textbox", { name: "Search clips by founder, company or transcript" }).fill(offShelf.title);
-  await page.getByRole("heading", { name: offShelf.title, exact: true }).first().waitFor();
-  await page.getByRole("button", { name: "Everyone", exact: true }).click();
+  const offShelfMeta = topicData.clips[offShelf.id];
+  const offShelfHeading = offShelfMeta.s >= 1 ? offShelfMeta.h : offShelf.title;
+  await page.getByRole("heading", { name: offShelfHeading, exact: true }).first().waitFor();
+  await page.getByRole("button", { name: "All", exact: true }).click();
   await page.getByRole("heading", { name: picks[0].title, exact: true }).waitFor();
   assert.equal(await page.locator(".clip-card h3").first().innerText(), picks[0].title);
   const companies = await (

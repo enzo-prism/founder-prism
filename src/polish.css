@@ -244,20 +244,21 @@ html {
 /* Cards and section heads rise into place as they scroll into view. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .clip-card,
+    .grid-clips .clip-card,
+    .shelf,
     .archive-top,
     main > .spotlight {
       animation: reveal-rise linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 38%;
     }
-    .clip-card:nth-child(4n + 2) {
+    .grid-clips .clip-card:nth-child(4n + 2) {
       animation-range: entry 5% entry 43%;
     }
-    .clip-card:nth-child(4n + 3) {
+    .grid-clips .clip-card:nth-child(4n + 3) {
       animation-range: entry 10% entry 48%;
     }
-    .clip-card:nth-child(4n + 4) {
+    .grid-clips .clip-card:nth-child(4n + 4) {
       animation-range: entry 15% entry 53%;
     }
   }
