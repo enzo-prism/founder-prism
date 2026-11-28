@@ -22,7 +22,7 @@ Each public catalog record includes its sources, credits, dates, transcript cues
 
 ## Homepage and mobile playback
 
-The homepage opens with an automatically looping, muted ASCII brain. Below it, 26 founders’ quotes rotate every ten seconds in shuffled order. Every founder appears once per cycle. The cycle boundary avoids consecutive repeats. Tap a founder’s name to watch the source clip at the first spoken word of the excerpt. Focus or hover holds the quote for reading. The next-arrow control advances immediately.
+The homepage opens with a live ASCII cortex rendered in WebGL. A beam of white light passes through a glyph prism, fans into a spectrum and assembles the brain, which cools to white. Synaptic waves then ripple across the surface, and spectral streams fly through the prism and land as new pulses. The pointer tilts the brain and lights a spectral lens around the cursor. A click fires a wave from the nearest point on the surface. Below the hero, 26 founders’ quotes rotate in shuffled order. Every founder appears once per cycle. The cycle boundary avoids consecutive repeats. Each quote decodes at the pace of speech, with a spectral cipher edge running ahead of the clear text. A five-strand ASCII voiceprint swells while it is spoken. The quote is held for ten seconds, shown by the ring around the next-arrow control, and then dissolves into cipher. Hover, focus, an open player, or scrolling away pauses the ring. Tap a founder’s name to watch the source clip at the first spoken word of the excerpt. The next-arrow control advances immediately.
 
 The excerpts live in [public/data/quotes.json](public/data/quotes.json). Each record carries the founder, clip ID, verbatim text, and a direct playback link in `url`. The `at` and `end` values are word-aligned playback times in seconds for the default video version. `cueAt` identifies the original transcript cue, which can begin earlier or have a slightly different boundary. The selections were screened across all 1,364 clips, matched against words transcribed from the archived audio, and timed with a second acoustic alignment. The build validates clip bounds, links, founder credits, and contiguous transcript wording, including excerpts that span cues. Agents can discover this collection through the `featuredQuotes` field of `get_library`.
 
@@ -102,9 +102,21 @@ The navigation, favicon, and social preview use the official Design Prism artwor
 
 ## Hero artwork
 
-The animated ASCII cortex uses the [fsaverage5 pial surfaces and sulcal depth distributed by Nilearn](https://github.com/nilearn/nilearn/tree/0fcc4c152445bbc8ad2d69da882766cff8fc4ad4/nilearn/datasets/data/fsaverage5), derived from the FreeSurfer average brain. The muted hero animation starts automatically and loops inline. Grok Bot, Muse, Claude, and Codex are shown with their respective app marks.
+The live ASCII cortex uses the [fsaverage5 pial surfaces and sulcal depth distributed by Nilearn](https://github.com/nilearn/nilearn/tree/0fcc4c152445bbc8ad2d69da882766cff8fc4ad4/nilearn/datasets/data/fsaverage5), derived from the FreeSurfer average brain. Grok Bot, Muse, Claude, and Codex are shown with their respective app marks.
 
-To rebuild the art, install NumPy, Pillow, and FFmpeg, then run `python scripts/render-memory.py --mesh-dir /path/to/fsaverage5 --font /path/to/monospace.ttf`. Supply the two pial and two sulc GIFTI files from the linked dataset. The published loop uses Menlo at 9 px.
+[scripts/build-cortex.mjs](scripts/build-cortex.mjs) packs the mesh into [public/art/cortex.bin](public/art/cortex.bin), about 250 KB. The file holds quantised positions, normals and sulcal depth, with extra samples on long triangle edges. To rebuild it, run `node scripts/build-cortex.mjs /path/to/fsaverage5`, with the two pial and two sulc GIFTI files from the linked dataset in that folder.
+
+[src/cortex/renderer.ts](src/cortex/renderer.ts) draws it in five WebGL2 passes:
+
+1. The surface and its effects (stars, orbits, prism, light beam and streams) are splatted as depth-tested points at twice the character grid.
+2. A cell pass filters each 2×2 block into one glyph and colour.
+3. The glyphs are drawn from a monospace atlas generated in the browser.
+4. The glyphs are blurred at quarter resolution for bloom.
+5. A final pass composites the bloom as an offset cyan and magenta halo and fades the edges.
+
+The opening timings live in `INTRO`. The animation pauses when the hero is offscreen or the tab is hidden. With reduced motion it shows a single settled frame. Without WebGL2, if the mesh fails to load, or if the WebGL context is lost, it shows the poster [public/art/founder-memory.webp](public/art/founder-memory.webp). In development, `window.__cortex` exposes the renderer, and `__cortex.seek(time, intro)` renders a chosen moment for screenshots.
+
+To rebuild the poster, install NumPy and Pillow, then run `python scripts/render-memory.py --mesh-dir /path/to/fsaverage5 --font /path/to/monospace.ttf --poster-only`. The poster uses Menlo at 9 px.
 
 ## License
 

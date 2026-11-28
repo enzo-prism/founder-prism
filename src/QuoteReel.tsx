@@ -1,8 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { companies } from "./companyCredits";
 import quotes from "../public/data/quotes.json";
+import { VoiceSignal, type Voice } from "./quotes/VoiceSignal";
 import "./QuoteReel.css";
+
+const HOLD = 10000;
+const LEAD = 300; // how far the cipher edge runs ahead of the clear text, ms
+const CIPHER = ":/+*#=%<>";
 
 function shuffle(previous?: string) {
   const deck = [...quotes];
@@ -17,61 +22,23 @@ function shuffle(previous?: string) {
   return deck;
 }
 
-const glyphs = " .:+*oO#@";
-function signal(phase: number, drift: number) {
-  const rows = [];
-  for (let y = 0; y < 15; y++) {
-    let line = "";
-    for (let x = 0; x < 38; x++) {
-      const t = x / 37;
-      const envelope = Math.pow(Math.sin(Math.PI * t), 0.8);
-      let light = 0;
-      for (let strand = 0; strand < 5; strand++) {
-        const height =
-          7 +
-          envelope *
-            (4.4 * Math.sin(t * 8 + phase + strand * 0.54) +
-              1.7 * Math.sin(t * 13 - phase + drift));
-        light = Math.max(
-          light,
-          Math.max(0, 1 - Math.abs(y - height) / 1.6) * (0.62 + strand * 0.085),
-        );
-      }
-      line += glyphs[Math.round(light * (glyphs.length - 1))];
-    }
-    rows.push(line);
+// When each character resolves, paced like speech: quick letters, a breath
+// between words and longer pauses at punctuation.
+function cadence(text: string) {
+  const times: number[] = [];
+  let t = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    times.push(t);
+    if (ch === " ") t += 38;
+    else if (/[,;:—–]/.test(ch)) t += 170;
+    else if (/[.!?]/.test(ch)) t += 240;
+    else t += 15 + ((i * 7919) % 9);
   }
-  return rows.join("\n");
+  return { times, total: t };
 }
 
-function AsciiSignal({ seed }: { seed: number }) {
-  const art = useRef<HTMLPreElement>(null);
-  useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const start = performance.now();
-    let frame = 0;
-    let last = -1;
-    const draw = (now: number) => {
-      const progress = Math.min((now - start) / 960, 1);
-      const tick = Math.floor(progress * 23);
-      if (tick !== last && art.current) {
-        art.current.textContent = signal(
-          seed - 4 * (1 - progress) ** 2,
-          seed * 0.7,
-        );
-        last = tick;
-      }
-      if (progress < 1) frame = requestAnimationFrame(draw);
-    };
-    frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
-  }, [seed]);
-  return (
-    <pre className="quote-signal" ref={art} aria-hidden="true">
-      {signal(seed, seed * 0.7)}
-    </pre>
-  );
-}
+type Phase = "in" | "shown" | "out";
 
 export default function QuoteReel({
   modalOpen,
@@ -81,7 +48,29 @@ export default function QuoteReel({
   openClip: (id: string, at: number) => void;
 }) {
   const region = useRef<HTMLElement>(null);
+  const text = useRef<HTMLSpanElement>(null);
+  const ring = useRef<SVGCircleElement>(null);
+  const voice = useRef<Voice>({ level: 0, impulse: 0, seed: 1 });
   const [visible, setVisible] = useState(false);
+  const [deck, setDeck] = useState(() => shuffle());
+  const [phase, setPhase] = useState<Phase>("in");
+  const [holding, setHolding] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const quote = deck[0];
+  const company = companies.get(quote.founder)?.company;
+  const seed = quotes.indexOf(quote) + 1;
+  const position = quotes.length - deck.length + 1;
+  const display = "“" + quote.text + "”";
+  const words = display.split(" ");
+
+  // Mutable animation state, read by the frame loop.
+  const paused = !visible || modalOpen || holding || focused;
+  const live = useRef({ phase, paused, elapsed: 0, started: 0 });
+  useLayoutEffect(() => {
+    live.current.paused = paused;
+    live.current.phase = phase;
+  }, [paused, phase]);
+
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) =>
       setVisible(entry.isIntersecting),
@@ -89,26 +78,119 @@ export default function QuoteReel({
     if (region.current) observer.observe(region.current);
     return () => observer.disconnect();
   }, []);
-  const [deck, setDeck] = useState(() => shuffle());
-  const [holding, setHolding] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const quote = deck[0];
-  const company = companies.get(quote.founder)?.company;
-  const seed = quotes.indexOf(quote) + 1;
-  function next() {
+
+  function advance() {
     setDeck((current) =>
       current.length > 1 ? current.slice(1) : shuffle(current[0].founder),
     );
+    setPhase("in");
   }
-  useEffect(() => {
-    if (!visible || modalOpen || holding || focused) return;
-    const timer = window.setTimeout(next, 10000);
-    return () => clearTimeout(timer);
-  }, [quote, modalOpen, holding, focused, visible]);
+
+  function next() {
+    if (live.current.phase === "out") return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) advance();
+    else setPhase("out");
+  }
+
+  // Decode the quote in, hold it, then dissolve it out.
+  useLayoutEffect(() => {
+    const container = text.current;
+    if (!container) return;
+    const chars = Array.from(container.querySelectorAll<HTMLElement>(".q-char"));
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const { times, total } = cadence(display);
+    const state = new Array<string>(chars.length).fill("");
+    const glyph = new Array<string>(chars.length).fill("");
+    const wordStarts = new Set<number>();
+    chars.forEach((el, i) => {
+      if (i === 0 || el.dataset.start === "1") wordStarts.add(i);
+    });
+    const set = (i: number, s: string, g = "", hue = -1) => {
+      const el = chars[i];
+      if (state[i] !== s) {
+        el.dataset.s = s;
+        state[i] = s;
+      }
+      if (g && glyph[i] !== g) {
+        el.dataset.g = g;
+        glyph[i] = g;
+      }
+      if (hue >= 0) el.style.setProperty("--h", hue.toFixed(2));
+    };
+    voice.current.seed = seed;
+    const timing = live.current;
+    timing.elapsed = 0;
+
+    let frame = 0;
+    let last = performance.now();
+    let clock = 0;
+    let spoken = -1;
+    const loop = (now: number) => {
+      const dt = Math.min(64, now - last);
+      last = now;
+      const current = live.current;
+      if (reduced && current.phase !== "shown") {
+        chars.forEach((_, i) => set(i, current.phase === "in" ? "v" : "h"));
+        if (current.phase === "out") {
+          advance();
+          return;
+        }
+        setPhase("shown");
+      } else if (current.phase === "in") {
+        clock += dt;
+        for (let i = 0; i < chars.length; i++) {
+          const at = times[i];
+          if (clock < at - LEAD) set(i, "h");
+          else if (clock < at) {
+            const flip = Math.floor(clock / 55) + i * 3;
+            set(i, "c", CIPHER[flip % CIPHER.length], 1 - (at - clock) / LEAD);
+          } else if (clock < at + 420) set(i, "l");
+          else set(i, "v");
+          if (clock >= at && i > spoken) {
+            spoken = i;
+            if (wordStarts.has(i)) voice.current.impulse = Math.min(1.4, voice.current.impulse + 0.55);
+          }
+        }
+        voice.current.level = clock < total ? 1 : 0.15;
+        if (clock > total + 440) setPhase("shown");
+      } else if (current.phase === "shown") {
+        voice.current.level = 0;
+        if (!current.paused) current.elapsed += dt;
+        if (current.elapsed >= HOLD) setPhase("out");
+      } else if (current.phase === "out") {
+        current.started ||= now;
+        const t = now - current.started;
+        const n = chars.length;
+        for (let i = 0; i < n; i++) {
+          const at = (n - 1 - i) * 5;
+          if (t < at) continue;
+          if (t < at + 140) {
+            const flip = Math.floor(t / 45) + i;
+            set(i, "x", CIPHER[flip % CIPHER.length], (t - at) / 140);
+          } else set(i, "h");
+        }
+        voice.current.level = 0;
+        if (t > n * 5 + 160) {
+          current.started = 0;
+          advance();
+          return;
+        }
+      }
+      const progress = Math.min(1, current.elapsed / HOLD);
+      ring.current?.style.setProperty("--p", progress.toFixed(4));
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+    // The loop reads phase changes through `live`; it restarts per quote.
+  }, [quote.clipId, display, seed]);
+
   return (
     <section
       ref={region}
       className="quote-reel"
+      data-phase={phase}
+      data-paused={paused || undefined}
       aria-label="Founder quotes"
       onMouseEnter={() => setHolding(true)}
       onMouseLeave={() => setHolding(false)}
@@ -118,29 +200,31 @@ export default function QuoteReel({
           setFocused(false);
       }}
     >
-      <AsciiSignal seed={seed} />
+      <span className="quote-sweep" key={"sweep" + quote.clipId} aria-hidden="true" />
+      <VoiceSignal voice={voice} />
       <figure className="quote-copy" key={quote.clipId}>
         <blockquote>
           <span className="sr-only">{quote.text}</span>
-          <span aria-hidden="true">
-            {("“" + quote.text + "”").split(" ").map((word, index) => (
-              <span key={index}>
-                <span
-                  className="quote-word"
-                  style={
-                    {
-                      "--delay": Math.min(index, 16) * 19 + "ms",
-                    } as CSSProperties
-                  }
-                >
-                  <span className="quote-clear">{word}</span>
-                  <span className="quote-cipher">
-                    {Array.from(
-                      word,
-                      (_, j) => ":/+*#"[((index + 1) * 7 + j * 3 + seed) % 5],
-                    ).join("")}
+          <span aria-hidden="true" ref={text}>
+            {words.map((word, w) => (
+              <span key={w}>
+                <span className="quote-word">
+                  {Array.from(word, (ch, c) => (
+                    <span
+                      key={c}
+                      className="q-char"
+                      data-s="h"
+                      data-start={c === 0 ? "1" : undefined}
+                    >
+                      {ch}
+                    </span>
+                  ))}
+                </span>
+                {w < words.length - 1 && (
+                  <span className="q-char q-space" data-s="h">
+                    {" "}
                   </span>
-                </span>{" "}
+                )}
               </span>
             ))}
           </span>
@@ -165,6 +249,10 @@ export default function QuoteReel({
             {company && <span className="quote-company">{company}</span>}
             <ArrowUpRight size={14} aria-hidden="true" />
           </a>
+          <span className="quote-count" aria-hidden="true">
+            {String(position).padStart(2, "0")}
+            <span> / {String(quotes.length).padStart(2, "0")}</span>
+          </span>
         </figcaption>
       </figure>
       <button
@@ -174,6 +262,17 @@ export default function QuoteReel({
         aria-label="Next quote"
         title="Next quote"
       >
+        <svg className="quote-timer" viewBox="0 0 44 44" aria-hidden="true">
+          <defs>
+            <linearGradient id="quote-timer-gradient" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0" stopColor="#57d9ff" />
+              <stop offset="0.5" stopColor="#b39cff" />
+              <stop offset="1" stopColor="#ff4fd8" />
+            </linearGradient>
+          </defs>
+          <circle className="quote-timer-track" cx="22" cy="22" r="20.5" />
+          <circle ref={ring} className="quote-timer-bar" cx="22" cy="22" r="20.5" pathLength="1" />
+        </svg>
         <ArrowRight size={17} />
       </button>
     </section>

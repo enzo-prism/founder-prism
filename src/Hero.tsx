@@ -1,32 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ArrowDown, Check, Copy } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AgentLinks } from "./AgentLinks";
+import HeroCortex from "./cortex/HeroCortex";
 import "./Hero.css";
+
+const statement = ["The", "best", "founder", "advice,", "handpicked."];
 
 export default function Hero() {
   const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
   const field = useRef<HTMLInputElement>(null);
-  const animation = useRef<HTMLVideoElement>(null);
-
-  useEffect(() => {
-    const video = animation.current;
-    if (!video) return;
-    function resume() {
-      if (!document.hidden && video?.paused) void video.play().catch(() => {});
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) resume();
-    });
-    observer.observe(video);
-    window.addEventListener("pageshow", resume);
-    document.addEventListener("visibilitychange", resume);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("pageshow", resume);
-      document.removeEventListener("visibilitychange", resume);
-    };
-  }, []);
 
   const endpoint = new URL("/mcp", window.location.origin).href;
 
@@ -52,7 +35,21 @@ export default function Hero() {
   return (
     <section className="memory-hero" aria-label="Founder Prism">
       <div className="memory-copy">
-        <p className="hero-statement">The best founder advice, handpicked.</p>
+        <p className="hero-statement">
+          {statement.map((word, index) => (
+            <Fragment key={word}>
+              {index > 0 && " "}
+              <span className="hero-word">
+                <span
+                  className={index === statement.length - 1 ? "hero-prism" : undefined}
+                  style={{ animationDelay: `${180 + index * 70}ms` }}
+                >
+                  {word}
+                </span>
+              </span>
+            </Fragment>
+          ))}
+        </p>
         <div className="memory-actions">
           <a
             href="#library"
@@ -86,20 +83,7 @@ export default function Hero() {
         <AgentLinks />
       </div>
       <div className="memory-art" aria-hidden="true">
-        <video
-          ref={animation}
-          className="memory-loop"
-          src="/art/founder-memory.mp4"
-          poster="/art/founder-memory.webp"
-          autoPlay
-          muted
-          playsInline
-          loop
-          disablePictureInPicture
-          tabIndex={-1}
-          width="920"
-          height="610"
-        />
+        <HeroCortex />
       </div>
     </section>
   );

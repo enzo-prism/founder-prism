@@ -98,6 +98,14 @@
   overflow: hidden;
   user-select: none;
 }
+.cortex-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
 .memory-art .memory-loop {
   width: 100%;
   height: 100%;
@@ -183,5 +191,95 @@ img[src$="/grok.webp"] {
   .memory-actions .library-cta,
   .memory-actions .agent-cta {
     min-height: 44px;
+  }
+}
+
+/* Opening: the statement rises out of its line, then a prism sweep crosses
+   the last word. Controls follow. */
+.hero-word {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.2em;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+  vertical-align: top;
+}
+.hero-word > span {
+  display: inline-block;
+  animation: hero-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.hero-word > .hero-prism {
+  background: linear-gradient(
+      100deg,
+      #ededed 0 40%,
+      #74dcff 45.5%,
+      #b9a3ff 50%,
+      #ff58da 54.5%,
+      #ededed 60% 100%
+    )
+    0 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation:
+    hero-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) both,
+    hero-sweep 9s 1.4s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+@keyframes hero-rise {
+  from {
+    transform: translateY(108%) rotate(4deg);
+    filter: blur(6px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    filter: none;
+    opacity: 1;
+  }
+}
+@keyframes hero-sweep {
+  0% {
+    background-position: 100% 0;
+  }
+  16%,
+  100% {
+    background-position: 0% 0;
+  }
+}
+.memory-actions > *,
+.agent-marks > li {
+  animation: hero-enter 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.memory-actions > :nth-child(1) {
+  animation-delay: 560ms;
+}
+.memory-actions > :nth-child(2) {
+  animation-delay: 640ms;
+}
+.agent-marks > li:nth-child(1) {
+  animation-delay: 760ms;
+}
+.agent-marks > li:nth-child(2) {
+  animation-delay: 810ms;
+}
+.agent-marks > li:nth-child(3) {
+  animation-delay: 860ms;
+}
+.agent-marks > li:nth-child(4) {
+  animation-delay: 910ms;
+}
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-word > span,
+  .hero-word > .hero-prism,
+  .memory-actions > *,
+  .agent-marks > li {
+    animation: none;
   }
 }

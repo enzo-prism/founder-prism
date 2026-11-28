@@ -119,14 +119,12 @@ try {
     .waitFor();
   await page.goBack();
   assert.equal(await page.locator(".card-meta").count(), 0);
-  const art = page.locator(".memory-loop");
+  const art = page.locator(".cortex-canvas");
   await art.scrollIntoViewIfNeeded();
-  assert(
-    await art.evaluate((v) => v.autoplay && v.muted && v.loop && !v.controls),
-  );
   await page.waitForFunction(
-    () => document.querySelector(".memory-loop")?.currentTime > 0.1,
+    () => document.querySelector(".cortex-canvas")?.dataset.state === "live",
   );
+  assert(await art.evaluate((c) => c.width > 0 && c.height > 0));
   assert.equal(await page.locator(".memory-art button").count(), 0);
   await page.getByRole("button", { name: "Copy AI agent link" }).click();
   await page.getByRole("button", { name: "Agent link copied" }).waitFor();
