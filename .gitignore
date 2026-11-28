@@ -27,3 +27,4 @@ dist-ssr
 
 # Built from the committed public catalog by the export script.
 public/transcripts/
+public/data/founders.json

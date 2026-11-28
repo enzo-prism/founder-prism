@@ -1,3 +1,4 @@
+import { people as founderDirectory } from "../server/library.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile, access } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -11,6 +12,17 @@ const catalog = JSON.parse(
 );
 const ids = new Set(),
   sources = new Set();
+const playbackCopies = JSON.parse(
+  await readFile(path.join(root, "data/playback-copies.json"), "utf8"),
+);
+const archivedSources = new Set(catalog.flatMap((clip) => clip.sources.map((s) =>
+  (s.platform === "TikTok" ? "tt-" : "ig-") + s.id,
+)));
+for (const [id, copy] of Object.entries(playbackCopies)) {
+  assert(archivedSources.has(id), id);
+  assert.match(copy.fileId, /^[a-zA-Z0-9_-]+$/);
+  assert(Number.isSafeInteger(copy.bytes) && copy.bytes > 0, id);
+}
 const out = path.join(root, "transcripts");
 await mkdir(out, { recursive: true });
 const timestamp = (seconds) =>
@@ -160,3 +172,5 @@ console.log(
     sources.size +
     " video files. Wrote text, WebVTT, and JSON transcripts.",
 );
+
+await writeFile(path.join(root, "data/founders.json"), JSON.stringify(founderDirectory) + "\n");

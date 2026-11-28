@@ -1,0 +1,220 @@
+.founder-directory {
+  padding-block: clamp(32px, 6vw, 84px);
+}
+.founder-directory h1 {
+  font-size: clamp(43px, 6vw, 84px);
+  font-weight: 640;
+  letter-spacing: -0.065em;
+  line-height: 1;
+  margin: 0 0 32px;
+}
+.founder-directory h1 span {
+  color: #737373;
+}
+.directory-tools,
+.directory-search,
+.directory-groups,
+.directory-person,
+.directory-count a {
+  display: flex;
+  align-items: center;
+}
+.directory-tools {
+  gap: 14px;
+  justify-content: space-between;
+  margin-bottom: 26px;
+}
+.directory-search {
+  max-width: 460px;
+  flex: 1;
+  border: 1px solid #333;
+  border-radius: 7px;
+  padding-left: 12px;
+  color: #aaa;
+  background: #101010;
+}
+.directory-search:focus-within {
+  border-color: #999;
+}
+.directory-search input {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  height: 44px;
+  color: #eee;
+}
+.directory-groups {
+  gap: 4px;
+}
+.directory-groups button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  color: #aaa;
+  font-size: 13px;
+  border-radius: 7px;
+}
+.directory-groups button[aria-pressed="true"] {
+  background: #202020;
+  color: #fff;
+}
+.directory-groups span {
+  font-size: 12px;
+  color: #aaa;
+}
+.founder-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 15px;
+}
+.founder-table thead th {
+  color: #aaa;
+  font-size: 12px;
+  font-weight: 500;
+  padding-bottom: 12px;
+}
+.founder-table tbody tr {
+  border-top: 1px solid #252525;
+}
+.founder-table tbody td,
+.founder-table tbody th {
+  padding: 13px 14px 13px 0;
+  vertical-align: middle;
+}
+.directory-person {
+  gap: 12px;
+  width: fit-content;
+  font-weight: 600;
+}
+.directory-person img,
+.directory-initial {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.directory-initial {
+  display: grid;
+  place-items: center;
+  background: #202020;
+  color: #aaa;
+}
+.directory-companies {
+  max-width: 320px;
+  color: #ccc;
+}
+.directory-companies a:not(:last-child)::after {
+  content: ", ";
+}
+.directory-worth small {
+  display: block;
+  font-size: 11px;
+  color: #aaa;
+  margin-top: 2px;
+}
+.directory-worth,
+.directory-count {
+  font-variant-numeric: tabular-nums;
+}
+.unreported {
+  color: #999;
+  font-size: 13px;
+}
+.directory-count a {
+  gap: 4px;
+  justify-content: flex-end;
+  min-height: 44px;
+}
+.founder-table thead th:last-child {
+  text-align: right;
+}
+.founder-table tbody td:last-child {
+  padding-right: 0;
+}
+.founder-table a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mobile-field {
+  display: none;
+}
+@media (max-width: 670px) {
+  .founder-directory {
+    padding-top: 14px;
+  }
+  .directory-tools {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .directory-search {
+    max-width: none;
+  }
+  .founder-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .founder-table,
+  .founder-table tbody {
+    display: block;
+  }
+  .founder-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 9px;
+    row-gap: 5px;
+    padding: 15px 0;
+  }
+  .founder-table tbody td,
+  .founder-table tbody th {
+    padding: 0;
+  }
+  .directory-person {
+    position: relative;
+    padding-left: 50px;
+    min-height: 24px;
+  }
+  .directory-person img,
+  .directory-initial {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+  .directory-companies,
+  .directory-worth {
+    margin-left: 50px;
+    grid-column: 1/-1;
+    font-size: 13px;
+  }
+  .directory-count {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 12px;
+  }
+  .directory-count a {
+    min-height: 44px;
+    margin-block: -10px;
+  }
+  .mobile-field {
+    display: inline;
+  }
+  .directory-worth {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    color: #aaa;
+  }
+  .directory-worth a {
+    color: #eee;
+  }
+  .directory-worth small {
+    display: inline;
+    margin-left: 5px;
+  }
+}

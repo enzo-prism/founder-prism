@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/*.mjs": {
-      "includeFiles": "public/data/{catalog,founder-companies}.json"
+      "includeFiles": "public/data/{catalog,founder-companies,net-worth,playback-copies}.json"
     }
   },
   "redirects": [
@@ -19,6 +19,10 @@
     {
       "source": "/mcp",
       "destination": "/api/mcp"
+    },
+    {
+      "source": "/founders",
+      "destination": "/index.html"
     },
     {
       "source": "/agents/:client(grok|muse|claude|codex)",

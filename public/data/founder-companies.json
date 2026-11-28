@@ -9,7 +9,21 @@
   },
   "Alex Hormozi": {
     "company": "Acquisition.com",
-    "source": "https://www.acquisition.com/about-alex-hormozi-acquisition"
+    "source": "https://www.acquisition.com/about-alex-hormozi-acquisition",
+    "additional": [
+      {
+        "company": "Gym Launch",
+        "source": "https://www.acquisition.com/"
+      },
+      {
+        "company": "Prestige Labs",
+        "source": "https://www.acquisition.com/"
+      },
+      {
+        "company": "ALAN",
+        "source": "https://www.acquisition.com/"
+      }
+    ]
   },
   "Alexandr Wang": {
     "company": "Scale AI",
@@ -65,7 +79,13 @@
   },
   "Baiju Bhatt": {
     "company": "Robinhood",
-    "source": "https://investors.robinhood.com/governance/board-of-directors"
+    "source": "https://investors.robinhood.com/governance/board-of-directors",
+    "additional": [
+      {
+        "company": "Cowboy Space Corporation",
+        "source": "https://www.forbes.com/profile/baiju-bhatt/"
+      }
+    ]
   },
   "Bambi Francisco Roizen": {
     "company": "Vator",
@@ -77,7 +97,13 @@
   },
   "Ben Horowitz": {
     "company": "Andreessen Horowitz",
-    "source": "https://jobs.a16z.com/company/a16z"
+    "source": "https://jobs.a16z.com/company/a16z",
+    "additional": [
+      {
+        "company": "Opsware",
+        "source": "https://www.forbes.com/profile/ben-horowitz/"
+      }
+    ]
   },
   "Bill Ackman": {
     "company": "Pershing Square Capital Management",
@@ -101,7 +127,17 @@
   },
   "Brett Adcock": {
     "company": "Figure",
-    "source": "https://www.figure.ai/culture"
+    "source": "https://www.figure.ai/culture",
+    "additional": [
+      {
+        "company": "Archer Aviation",
+        "source": "https://www.forbes.com/profile/brett-adcock/"
+      },
+      {
+        "company": "Vettery",
+        "source": "https://www.forbes.com/profile/brett-adcock/"
+      }
+    ]
   },
   "Brian Armstrong": {
     "company": "Coinbase",
@@ -165,7 +201,17 @@
   },
   "Daniel Ek": {
     "company": "Spotify",
-    "source": "https://newsroom.spotify.com/spotify-timeline/"
+    "source": "https://newsroom.spotify.com/spotify-timeline/",
+    "additional": [
+      {
+        "company": "Neko Health",
+        "source": "https://www.forbes.com/profile/daniel-ek/"
+      },
+      {
+        "company": "Prima Materia",
+        "source": "https://www.forbes.com/profile/daniel-ek/"
+      }
+    ]
   },
   "Dave Blundin": {
     "company": "Link Ventures",
@@ -189,7 +235,13 @@
   },
   "Dharmesh Shah": {
     "company": "HubSpot",
-    "source": "https://www.hubspot.com/company/board-of-directors/brian-halligan"
+    "source": "https://www.hubspot.com/company/board-of-directors/brian-halligan",
+    "additional": [
+      {
+        "company": "Pyramid Digital Solutions",
+        "source": "https://www.forbes.com/profile/dharmesh-shah/"
+      }
+    ]
   },
   "Diana Hu": {
     "company": "Escher Reality",
@@ -201,7 +253,13 @@
   },
   "Dustin Moskovitz": {
     "company": "Facebook",
-    "source": "https://www.meta.com/about/company-info/"
+    "source": "https://www.meta.com/about/company-info/",
+    "additional": [
+      {
+        "company": "Asana",
+        "source": "https://www.forbes.com/profile/dustin-moskovitz/"
+      }
+    ]
   },
   "Dylan Field": {
     "company": "Figma",
@@ -229,7 +287,33 @@
   },
   "Elon Musk": {
     "company": "SpaceX",
-    "source": "https://www.spacex.com/media/falcon-users-guide-2021-09.pdf"
+    "source": "https://www.spacex.com/media/falcon-users-guide-2021-09.pdf",
+    "additional": [
+      {
+        "company": "xAI",
+        "source": "https://www.forbes.com/profile/elon-musk/"
+      },
+      {
+        "company": "Tesla",
+        "source": "https://www.tesla.com/elon-musk"
+      },
+      {
+        "company": "Neuralink",
+        "source": "https://www.tesla.com/elon-musk"
+      },
+      {
+        "company": "The Boring Company",
+        "source": "https://www.tesla.com/elon-musk"
+      },
+      {
+        "company": "PayPal",
+        "source": "https://www.tesla.com/elon-musk"
+      },
+      {
+        "company": "Zip2",
+        "source": "https://www.tesla.com/elon-musk"
+      }
+    ]
   },
   "Emmett Shear": {
     "company": "Justin.tv",
@@ -293,7 +377,13 @@
   },
   "Jack Dorsey": {
     "company": "Square",
-    "source": "https://investors.block.xyz/files/doc_downloads/2024/06/2024_Proxy_ARS.pdf"
+    "source": "https://investors.block.xyz/files/doc_downloads/2024/06/2024_Proxy_ARS.pdf",
+    "additional": [
+      {
+        "company": "Twitter",
+        "source": "https://www.forbes.com/profile/jack-dorsey/"
+      }
+    ]
   },
   "Jack Ma": {
     "company": "Alibaba",
@@ -329,7 +419,13 @@
   },
   "Jeff Bezos": {
     "company": "Amazon",
-    "source": "https://ir.aboutamazon.com/officers-and-directors/default.aspx"
+    "source": "https://ir.aboutamazon.com/officers-and-directors/default.aspx",
+    "additional": [
+      {
+        "company": "Blue Origin",
+        "source": "https://ir.aboutamazon.com/officers-and-directors/default.aspx"
+      }
+    ]
   },
   "Jeff Daniels": {
     "company": "Purple Rose Theatre Company",
@@ -378,6 +474,10 @@
   "Joseph Gordon-Levitt": {
     "company": "HITRECORD",
     "source": "https://www.ted.com/speakers/joseph_gordon_levitt"
+  },
+  "Josh Waitzkin": {
+    "company": "The JW Foundation",
+    "source": "https://www.joshwaitzkin.com/josh/"
   },
   "Jule Kim": {
     "company": "Advice, Actually",
@@ -441,7 +541,13 @@
   },
   "Marc Andreessen": {
     "company": "Andreessen Horowitz",
-    "source": "https://jobs.a16z.com/company/a16z"
+    "source": "https://jobs.a16z.com/company/a16z",
+    "additional": [
+      {
+        "company": "Opsware",
+        "source": "https://www.forbes.com/profile/marc-andreessen/"
+      }
+    ]
   },
   "Marc Benioff": {
     "company": "Salesforce",
@@ -457,7 +563,13 @@
   },
   "Mark Pincus": {
     "company": "Zynga",
-    "source": "https://www.zynga.com/board-of-directors/mark-pincus/"
+    "source": "https://www.zynga.com/board-of-directors/mark-pincus/",
+    "additional": [
+      {
+        "company": "Reinvent Capital",
+        "source": "https://www.forbes.com/profile/mark-pincus/"
+      }
+    ]
   },
   "Mark Zuckerberg": {
     "company": "Facebook",
@@ -473,7 +585,21 @@
   },
   "Max Levchin": {
     "company": "Affirm",
-    "source": "https://foundersfund.com/company/affirm/"
+    "source": "https://foundersfund.com/company/affirm/",
+    "additional": [
+      {
+        "company": "PayPal",
+        "source": "https://www.forbes.com/profile/max-levchin/"
+      },
+      {
+        "company": "Slide",
+        "source": "https://www.forbes.com/profile/max-levchin/"
+      },
+      {
+        "company": "Glow",
+        "source": "https://www.forbes.com/profile/max-levchin/"
+      }
+    ]
   },
   "Mel Robbins": {
     "company": "143 Studios",
@@ -481,7 +607,13 @@
   },
   "Melanie Perkins": {
     "company": "Canva",
-    "source": "https://www.canva.com/newsroom/news/author/melanie-cliff/"
+    "source": "https://www.canva.com/newsroom/news/author/melanie-cliff/",
+    "additional": [
+      {
+        "company": "Fusion Books",
+        "source": "https://www.canva.com/newsroom/news/world-teachers-day-2026/"
+      }
+    ]
   },
   "Michael Bloomberg": {
     "company": "Bloomberg",
@@ -497,7 +629,13 @@
   },
   "Michael Rubin": {
     "company": "Fanatics",
-    "source": "https://www.fanaticsinc.com/michael-rubin"
+    "source": "https://www.fanaticsinc.com/michael-rubin",
+    "additional": [
+      {
+        "company": "GSI Commerce",
+        "source": "https://www.forbes.com/profile/michael-rubin/"
+      }
+    ]
   },
   "Michael Seibel": {
     "company": "Justin.tv",
@@ -525,7 +663,21 @@
   },
   "Naval Ravikant": {
     "company": "AngelList",
-    "source": "https://www.angellist.com/blog/one-person-startups"
+    "source": "https://www.angellist.com/blog/one-person-startups",
+    "additional": [
+      {
+        "company": "Epinions",
+        "source": "https://venturehacks.com/vc-seed"
+      },
+      {
+        "company": "Vast.com",
+        "source": "https://venturehacks.com/vc-seed"
+      },
+      {
+        "company": "Venture Hacks",
+        "source": "https://venturehacks.com/vc-seed"
+      }
+    ]
   },
   "Nikesh Arora": {
     "company": "T-Motion",
@@ -569,7 +721,17 @@
   },
   "Peter Thiel": {
     "company": "PayPal",
-    "source": "https://foundersfund.com/team/peter-thiel/"
+    "source": "https://foundersfund.com/team/peter-thiel/",
+    "additional": [
+      {
+        "company": "Palantir",
+        "source": "https://www.forbes.com/profile/peter-thiel/"
+      },
+      {
+        "company": "Founders Fund",
+        "source": "https://www.forbes.com/profile/peter-thiel/"
+      }
+    ]
   },
   "Pierre Omidyar": {
     "company": "eBay",
@@ -585,7 +747,13 @@
   },
   "Reid Hoffman": {
     "company": "LinkedIn",
-    "source": "https://www.linkedin.com/blog/member/archive/linkedin-turns-10"
+    "source": "https://www.linkedin.com/blog/member/archive/linkedin-turns-10",
+    "additional": [
+      {
+        "company": "SocialNet",
+        "source": "https://www.forbes.com/profile/reid-hoffman/"
+      }
+    ]
   },
   "Richard Branson": {
     "company": "Virgin",
@@ -633,7 +801,13 @@
   },
   "Sam Altman": {
     "company": "OpenAI",
-    "source": "https://forum.openai.com/public/videos/event-replay-sam-altman-on-building-the-future-of-ai-2026-04-06"
+    "source": "https://forum.openai.com/public/videos/event-replay-sam-altman-on-building-the-future-of-ai-2026-04-06",
+    "additional": [
+      {
+        "company": "Loopt",
+        "source": "https://www.ycombinator.com/blog/sam-altman-on-how-to-build-the-future"
+      }
+    ]
   },
   "Sam Odio": {
     "company": "Divvyshot",
@@ -653,7 +827,13 @@
   },
   "Scott Wu": {
     "company": "Cognition",
-    "source": "https://www.davidsenra.com/episode/scott-wu"
+    "source": "https://www.davidsenra.com/episode/scott-wu",
+    "additional": [
+      {
+        "company": "Lunchclub",
+        "source": "https://www.forbes.com/profile/scott-wu/"
+      }
+    ]
   },
   "Sergey Brin": {
     "company": "Google",
@@ -666,6 +846,16 @@
   "Shaan Puri": {
     "company": "Milk Road",
     "source": "https://milkroad.com/news/this-will-be-the-biggest-narrative-of-2025/"
+  },
+  "Sheryl Sandberg": {
+    "company": "Sandberg Bernthal Venture Partners",
+    "source": "https://leanin.org/about/author-biographies/",
+    "additional": [
+      {
+        "company": "LeanIn.Org",
+        "source": "https://leanin.org/about/author-biographies/"
+      }
+    ]
   },
   "Simon Sinek": {
     "company": "The Optimism Company",
@@ -681,7 +871,13 @@
   },
   "Steve Jobs": {
     "company": "Apple",
-    "source": "https://computerhistory.org/profile/steve-wozniak-honorary-council/"
+    "source": "https://computerhistory.org/profile/steve-wozniak-honorary-council/",
+    "additional": [
+      {
+        "company": "NeXT",
+        "source": "https://americanhistory.si.edu/comphist/sj1.html"
+      }
+    ]
   },
   "Steve Wozniak": {
     "company": "Apple",
@@ -725,7 +921,17 @@
   },
   "Travis Kalanick": {
     "company": "Uber",
-    "source": "https://www.uber.com/us/en/newsroom/ubers-founding/"
+    "source": "https://www.uber.com/us/en/newsroom/ubers-founding/",
+    "additional": [
+      {
+        "company": "Scour",
+        "source": "https://www.forbes.com/profile/travis-kalanick/"
+      },
+      {
+        "company": "Red Swoosh",
+        "source": "https://www.forbes.com/profile/travis-kalanick/"
+      }
+    ]
   },
   "Varun Mohan": {
     "company": "Windsurf",
@@ -733,7 +939,13 @@
   },
   "Vinod Khosla": {
     "company": "Khosla Ventures",
-    "source": "https://www.khoslaventures.com/posts/the-twenty-minute-vc-with-vinod-khosla"
+    "source": "https://www.khoslaventures.com/posts/the-twenty-minute-vc-with-vinod-khosla",
+    "additional": [
+      {
+        "company": "Sun Microsystems",
+        "source": "https://www.forbes.com/profile/vinod-khosla/"
+      }
+    ]
   },
   "Vlad Tenev": {
     "company": "Robinhood",

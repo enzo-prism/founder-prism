@@ -33,7 +33,7 @@ try {
   await page.waitForFunction(() => document.querySelector(".menu-trigger")?.dataset.quiet === "false");
   await menu.click();
   await drawer.getByRole("link", { name: "Founders" }).click();
-  await page.getByRole("textbox", { name: "Find a person" }).waitFor({ timeout: 3000 });
+  await page.getByRole("heading", { name: "Founders", exact: true }).waitFor();
   await page.goto(origin);
   await page.locator(".card-open").first().waitFor();
   assert(
@@ -75,6 +75,7 @@ try {
   const picks = await (await page.request.get(origin + "/data/everyone.json")).json();
   await page.getByRole("button", { name: "Show more clips" }).click();
   assert.deepEqual(await page.locator(".clip-card h3").allTextContents(), picks.map((p) => p.title));
+  assert.equal(await page.locator('.clip-card img[src^="/portraits/"]').count(), picks.length);
   assert.equal(await page.getByRole("button", { name: "Show more clips" }).count(), 0);
   await page.getByRole("link", { name: /Browse all .* clips/ }).click();
   const fullCatalog = await (await page.request.get(origin + "/data/catalog.json")).json();
@@ -133,6 +134,9 @@ try {
   assert.equal(new URL(page.url()).hash, "#library");
   await page.getByRole("button", { name: "Watch clip", exact: true }).click();
   const dialog = page.getByRole("dialog");
+  const details = dialog.getByRole("button", { name: "Clip details" });
+  await details.waitFor();
+  await details.click();
   const video = await dialog
     .getByRole("link", { name: "Download video" })
     .getAttribute("href");
@@ -149,18 +153,11 @@ try {
       await (await page.request.get(new URL(transcript, origin).href)).text()
     ).includes("hundred people"),
   );
-  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  assert.equal(await dialog.getByRole("button", { name: /^save/i }).count(), 0);
   await page.keyboard.press("Escape");
   await menu.click();
-  await drawer
-    .getByRole("navigation")
-    .getByRole("link", { name: /Saved/ })
-    .click();
-  assert.equal(await page.locator(".clip-card").count(), 1);
-  await menu.click();
-  await drawer
-    .getByRole("navigation")
-    .getByRole("link", { name: "Library", exact: true })
+  assert.equal(await drawer.getByRole("link", { name: "Saved" }).count(), 0);
+  await drawer.getByRole("link", { name: "Library", exact: true })
     .click();
   await page.getByRole("button", { name: "Popular", exact: true }).click();
   assert.equal(new URL(page.url()).searchParams.get("category"), "popular");
@@ -171,6 +168,7 @@ try {
   );
   assert.equal(await page.locator(".filter-row select").count(), 0);
   await page.locator(".card-open").first().click();
+  await details.click();
   assert.equal(
     await dialog.locator(".detail-popular").textContent(),
     "Popular",
@@ -186,13 +184,8 @@ try {
     .getByRole("heading", { name: "Founder Prism for agents." })
     .waitFor();
   const catalog = await (await page.request.get(origin + "/data/catalog.json")).json();
-  for (const [name, slug] of [
-    ["Steve Jobs", "steve-jobs"],
-    ["Elon Musk", "elon-musk"],
-    ["Naval Ravikant", "naval-ravikant"],
-  ]) {
+  for (const name of ["Steve Jobs", "Elon Musk", "Naval Ravikant"]) {
     const credited = catalog.filter((clip) => clip.people.includes(name));
-    const image = "/portraits/" + slug + ".webp";
     await page.goto(origin + "/?founder=" + encodeURIComponent(name));
     const cards = page.locator(".clip-card");
     await cards.first().waitFor();
@@ -200,21 +193,22 @@ try {
     while (await more.isVisible()) await more.click();
     assert.equal(await cards.count(), credited.length, name);
     assert.deepEqual(
-      await cards.locator(".cover-art img").evaluateAll((images) =>
+      (await cards.locator(".cover-art img").evaluateAll((images) =>
         images.map((img) => img.getAttribute("src")),
-      ),
-      credited.map(() => image),
+      )).sort(),
+      credited.map((c) => "/stills/" + c.id + ".webp").sort(),
     );
     const shared = credited.find((clip) => clip.people.length > 1);
     assert(shared);
     await page.goto(origin + "/?clip=" + shared.id);
     const player = page.locator("video[controls]");
     await player.waitFor();
+    const image = "/stills/" + shared.id + ".webp";
     assert.equal(await player.getAttribute("poster"), image);
     assert.equal((await page.request.get(origin + image)).status(), 200);
   }
   console.log(
-    "Verified mobile hero, clipboard, library navigation, downloads, saved clips, Popular filters and agent setup.",
+    "Verified mobile hero, clipboard, library navigation, downloads, Popular filters and agent setup.",
   );
 } finally {
   await browser.close();

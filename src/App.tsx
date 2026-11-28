@@ -1,9 +1,9 @@
+import { flushSync } from "react-dom";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
   ArrowUpRight,
-  Bookmark,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -21,6 +21,7 @@ import Hero from "./Hero";
 import { MobileNavigation } from "./MobileNavigation";
 import QuoteReel from "./QuoteReel";
 import Mark from "./PrismMark";
+import { usesMobilePlayer } from "./mobilePlayer";
 import { ClipDialog } from "./ClipDialog";
 import { CoverArt } from "./CoverArt";
 import { clock, type Clip } from "./types";
@@ -74,21 +75,23 @@ function navigate(
 }
 function Card({
   c,
-  saved,
+  curated,
   open,
-  save,
 }: {
   c: Clip;
-  saved: boolean;
+  curated: boolean;
   open: () => void;
-  save: () => void;
 }) {
   const title = displayTitle(c);
   return (
     <article className="clip-card">
       <button className="card-open" onClick={open}>
         <div className="card-image">
-          <CoverArt clip={c} />
+          <CoverArt
+            key={curated ? "portrait" : "still"}
+            clip={c}
+            curated={curated}
+          />
           {c.tags?.includes("Popular") && (
             <span className="popular-tag">
               <TrendingUp size={12} /> Popular
@@ -122,14 +125,6 @@ function Card({
           </p>
         )}
       </button>
-      <button
-        className={"save-mini" + (saved ? " active" : "")}
-        aria-pressed={saved}
-        aria-label={(saved ? "Unsave " : "Save ") + title}
-        onClick={save}
-      >
-        <Bookmark size={15} fill={saved ? "currentColor" : "none"} />
-      </button>
     </article>
   );
 }
@@ -138,11 +133,14 @@ export default function App() {
   const [failed, setFailed] = useState(false);
   const [params, setParams] = useState(readParams);
   const [search, setSearch] = useState(params.get("q") ?? "");
-  const [showPeople, setShowPeople] = useState(params.get("view") === "founders");
+  const [showPeople, setShowPeople] = useState(
+    params.get("view") === "founders",
+  );
   const [nameFilter, setNameFilter] = useState("");
   const [page, setPage] = useState(1);
   const [slide, setSlide] = useState(0);
   const initialFocus = useRef<HTMLElement | null>(null);
+  const expandPlayer = useRef<(() => void) | null>(null);
   const openerScroll = useRef(0);
   const section = useRef<HTMLElement>(null);
   const directoryToggle = useRef<HTMLButtonElement>(null);
@@ -154,7 +152,10 @@ export default function App() {
       ),
   );
   useEffect(() => {
-    if (data.length && (startInLibrary.current || location.hash === "#library")) {
+    if (
+      data.length &&
+      (startInLibrary.current || location.hash === "#library")
+    ) {
       startInLibrary.current = false;
       section.current?.scrollIntoView({ block: "start", behavior: "instant" });
     }
@@ -162,20 +163,9 @@ export default function App() {
   useEffect(() => {
     if (showPeople) directoryInput.current?.focus({ preventScroll: true });
   }, [showPeople, data.length]);
-  const [bookmarks, setBookmarks] = useState<string[]>(() => {
-    try {
-      const v: unknown = JSON.parse(
-        localStorage.getItem("founder-prism.saved") ?? "[]",
-      );
-      return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-    } catch {
-      return [];
-    }
-  });
   const selected = params.get("founder") || "";
   const popular = params.get("category") === "popular";
   const platform = params.get("platform") || "";
-  const savedView = params.get("view") === "saved";
   const query = useDeferredValue(fold(search.trim()));
   useEffect(() => {
     fetch("/data/catalog.json")
@@ -239,7 +229,6 @@ export default function App() {
       indexed
         .filter(
           ({ c, text }) =>
-            (!savedView || bookmarks.includes(c.id)) &&
             (!selected ||
               (selected === "Unattributed"
                 ? !c.people.length
@@ -257,10 +246,10 @@ export default function App() {
             b.date.localeCompare(a.date) ||
             b.id.localeCompare(a.id),
         ),
-    [indexed, savedView, bookmarks, selected, platform, popular, query],
+    [indexed, selected, platform, popular, query],
   );
   const allClips = params.get("view") === "all";
-  const curated = !(selected || query || popular || platform || savedView || allClips);
+  const curated = !(selected || query || popular || platform || allClips);
   const picks = useMemo(() => everyoneClips(data), [data]);
   const results = curated ? picks : filtered;
   const active = data.find((c) => c.id === params.get("clip"));
@@ -279,7 +268,6 @@ export default function App() {
   const featured = highlights[slide],
     featureClip = data.find((c) => c.id === featured.id);
   const filters = !!(selected || platform || popular || search);
-  const isHome = !savedView;
   function scrollToLibrary() {
     startInLibrary.current = !section.current;
     requestAnimationFrame(() =>
@@ -300,12 +288,8 @@ export default function App() {
     setNameFilter("");
     scrollToLibrary();
   }
-  function view(v: "home" | "saved" | "library") {
-    navigate(
-      new URLSearchParams(v === "saved" ? "view=saved" : ""),
-      false,
-      v === "library" ? "#library" : "",
-    );
+  function view(v: "home" | "library") {
+    navigate(new URLSearchParams(), false, v === "library" ? "#library" : "");
     setShowPeople(false);
     setPage(1);
     if (v === "library") scrollToLibrary();
@@ -323,6 +307,12 @@ export default function App() {
     else p.set("t", String(at));
     navigate(p, false, "", true);
   }
+  function playClip(id: string, at?: number) {
+    if (!usesMobilePlayer()) return open(id, at);
+    // Mount the player before the tap's fullscreen permission expires.
+    flushSync(() => open(id, at));
+    expandPlayer.current?.();
+  }
   function close() {
     const p = readParams();
     p.delete("clip");
@@ -334,27 +324,9 @@ export default function App() {
       scrollToLibrary();
     }
   }
-  function save(id: string) {
-    setBookmarks((previous) => {
-      const next = previous.includes(id)
-        ? previous.filter((x) => x !== id)
-        : [...previous, id];
-      try {
-        localStorage.setItem("founder-prism.saved", JSON.stringify(next));
-      } catch {
-        /* session-only storage */
-      }
-      return next;
-    });
-  }
   function closeDirectory() {
     setShowPeople(false);
     directoryToggle.current?.focus({ preventScroll: true });
-  }
-  function directory() {
-    setShowPeople(true);
-    setNameFilter("");
-    scrollToLibrary();
   }
   return (
     <>
@@ -362,15 +334,9 @@ export default function App() {
         Skip to library
       </a>
       <MobileNavigation
-        quietHero={isHome && !failed}
-        current={savedView ? "saved" : showPeople ? "founders" : location.hash === "#library" || filters ? "library" : "home"}
-        savedCount={bookmarks.length}
-        onNavigate={(destination) => {
-          if (destination === "founders") {
-            view("library");
-            directory();
-          } else view(destination);
-        }}
+        quietHero={!failed}
+        current={location.hash === "#library" || filters ? "library" : "home"}
+        onNavigate={view}
       />
       <header className="site-header">
         <div className="topbar">
@@ -385,22 +351,10 @@ export default function App() {
             <Mark /> Founder Prism<span className="brand-dot">.</span>
           </a>
           <nav aria-label="Main navigation">
-            <button
-              className={!savedView && !showPeople ? "current" : ""}
-              onClick={() => view("library")}
-            >
+            <button className="current" onClick={() => view("library")}>
               Library
             </button>
-            <button className={showPeople ? "current" : ""} onClick={directory}>
-              Founders
-            </button>
-            <button
-              className={savedView ? "current" : ""}
-              onClick={() => view("saved")}
-            >
-              <Bookmark size={15} />
-              Saved{bookmarks.length > 0 && <span>{bookmarks.length}</span>}
-            </button>
+            <a href="/founders">Founders</a>
             <a className="nav-about" href="/about">
               About
             </a>
@@ -412,10 +366,10 @@ export default function App() {
         </div>
       </header>
       <main>
-        {isHome && !failed && (
+        {!failed && (
           <>
             <Hero />
-            <QuoteReel modalOpen={params.has("clip")} openClip={open} />
+            <QuoteReel modalOpen={params.has("clip")} openClip={playClip} />
           </>
         )}
         {failed ? (
@@ -438,10 +392,12 @@ export default function App() {
               <div className="archive-top">
                 <div>
                   <h2>
-                    {savedView
-                      ? "Saved clips"
-                      : selected ||
-                        (popular ? "Popular clips" : allClips ? "All clips" : "Clip library")}
+                    {selected ||
+                      (popular
+                        ? "Popular clips"
+                        : allClips
+                          ? "All clips"
+                          : "Clip library")}
                     <span className="heading-period">.</span>
                   </h2>
                   {popular && (
@@ -547,41 +503,39 @@ export default function App() {
                   </div>
                 </div>
               )}
-              {!savedView && (
-                <div
-                  className="chips"
-                  role="group"
-                  aria-label="Browse by founder"
+              <div
+                className="chips"
+                role="group"
+                aria-label="Browse by founder"
+              >
+                <button
+                  className={curated ? "chosen" : ""}
+                  aria-pressed={curated}
+                  onClick={() => view("library")}
                 >
+                  Everyone
+                </button>
+                {topPeople.map(([n]) => (
                   <button
-                    className={curated ? "chosen" : ""}
-                    aria-pressed={curated}
-                    onClick={() => view("library")}
+                    key={n}
+                    className={selected === n ? "chosen" : ""}
+                    aria-pressed={selected === n}
+                    onClick={() => selectPerson(n)}
                   >
-                    Everyone
+                    {n}
                   </button>
-                  {topPeople.map(([n]) => (
-                    <button
-                      key={n}
-                      className={selected === n ? "chosen" : ""}
-                      aria-pressed={selected === n}
-                      onClick={() => selectPerson(n)}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                  <button className="more" onClick={directory}>
-                    View all <ArrowUpRight size={12} />
-                  </button>
-                </div>
-              )}
+                ))}
+                <a className="more" href="/founders">
+                  View all <ArrowUpRight size={12} />
+                </a>
+              </div>
               {filters && (
                 <div className="clear-row">
                   <Button
                     variant="ghost"
                     size="xs"
                     onClick={() => {
-                      view(savedView ? "saved" : "library");
+                      view("library");
                       scrollToLibrary();
                     }}
                   >
@@ -597,9 +551,8 @@ export default function App() {
                       <Card
                         key={c.id}
                         c={c}
-                        saved={bookmarks.includes(c.id)}
-                        open={() => open(c.id)}
-                        save={() => save(c.id)}
+                        curated={curated}
+                        open={() => playClip(c.id)}
                       />
                     ))}
                   </div>
@@ -614,46 +567,45 @@ export default function App() {
                     </Button>
                   )}
                   {curated && (
-                    <a className="full-archive-link" href="/?view=all#library"
+                    <a
+                      className="full-archive-link"
+                      href="/?view=all#library"
                       onClick={(event) => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                        if (
+                          event.metaKey ||
+                          event.ctrlKey ||
+                          event.shiftKey ||
+                          event.altKey
+                        )
+                          return;
                         event.preventDefault();
-                        navigate(new URLSearchParams({ view: "all" }), false, "#library");
+                        navigate(
+                          new URLSearchParams({ view: "all" }),
+                          false,
+                          "#library",
+                        );
                         setPage(1);
                         scrollToLibrary();
-                      }}>
-                      Browse all {number(data.length)} clips <ArrowRight size={14} />
+                      }}
+                    >
+                      Browse all {number(data.length)} clips{" "}
+                      <ArrowRight size={14} />
                     </a>
                   )}
                 </>
               ) : (
                 <div className="empty">
-                  {savedView && !filters ? (
-                    <>
-                      <Bookmark />
-                      <h3>Your saved clips live here.</h3>
-                      <p>
-                        Use the bookmark on any clip to keep it on this device.
-                      </p>
-                      <Button variant="outline" onClick={() => view("library")}>
-                        Browse library <ArrowRight />
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <Search />
-                      <h3>No clips match these filters.</h3>
-                      <p>Try another name or a shorter phrase.</p>
-                    </>
-                  )}
+                  <Search />
+                  <h3>No clips match these filters.</h3>
+                  <p>Try another name or a shorter phrase.</p>
                 </div>
               )}
             </section>
-            {isHome && !filters && featureClip && (
+            {!filters && featureClip && (
               <section className="spotlight" aria-label="Featured clips">
                 <button
                   className="feature-image"
-                  onClick={() => open(featureClip.id)}
+                  onClick={() => playClip(featureClip.id)}
                   aria-label={"Play " + featured.title}
                 >
                   <CoverArt key={featureClip.id} clip={featureClip} />
@@ -668,7 +620,7 @@ export default function App() {
                   <div className="feature-bottom">
                     <Button
                       className="watch-button"
-                      onClick={() => open(featureClip.id)}
+                      onClick={() => playClip(featureClip.id)}
                     >
                       <Play size={12} fill="currentColor" /> Watch clip
                     </Button>
@@ -721,8 +673,7 @@ export default function App() {
         <ClipDialog
           key={active.id}
           clip={active}
-          saved={bookmarks.includes(active.id)}
-          toggle={() => save(active.id)}
+          expandPlayer={expandPlayer}
           close={close}
           founder={selectPerson}
         />

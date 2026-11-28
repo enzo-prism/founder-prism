@@ -53,7 +53,7 @@ export default function Agents({ client }: { client?: AgentId }) {
           <ul>
             {[
               ["get_library", "Inspect coverage and get the complete catalog."],
-              ["list_founders", "Find people and their clip counts."],
+              ["list_founders", "Find founders, their companies, dated net-worth estimates, and clip counts."],
               [
                 "search_clips",
                 "Search titles, founders, and transcript text, or filter by platform and the Popular category.",

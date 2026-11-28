@@ -37,6 +37,9 @@ const people = await call("list_founders", { query: "chesky" });
 const chesky = people.items.find((p) => p.name === "Brian Chesky");
 assert.equal(chesky?.company, "Airbnb");
 assert.match(chesky.source, /^https:/);
+assert.equal(chesky.companies[0].company, "Airbnb");
+assert(chesky.netWorth.usd > 0 && chesky.netWorth.asOf && chesky.netWorth.source);
+assert.equal(new URL(scope.founderDirectory).pathname, "/data/founders.json");
 const clips = await call("search_clips", { founder: "Brian Chesky", limit: 1 });
 assert(clips.total > 1 && clips.nextOffset === 1);
 const next = await call("search_clips", {

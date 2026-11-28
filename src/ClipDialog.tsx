@@ -1,32 +1,171 @@
 import { displayTitle } from "./discovery";
-import { clipPortrait } from "./portraitCredits";
-import { useRef, useState } from "react";
-import { Bookmark, Download, FileText, Play } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
+import {
+  ChevronDown,
+  Download,
+  FileText,
+  Maximize,
+  Play,
+  RotateCw,
+} from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { clock, still, type Clip } from "./types";
 
+import { usesMobilePlayer } from "./mobilePlayer";
+
+type SafariVideo = HTMLVideoElement & {
+  webkitEnterFullscreen?: () => void;
+  webkitExitFullscreen?: () => void;
+  webkitDisplayingFullscreen?: boolean;
+};
+
 export function ClipDialog({
   clip,
-  saved,
-  toggle,
   close,
   founder,
+  expandPlayer,
 }: {
   clip: Clip;
-  saved: boolean;
-  toggle: () => void;
   close: () => void;
   founder: (name: string) => void;
+  expandPlayer: Ref<() => void>;
 }) {
   const [source, setSource] = useState(clip.sources[0]);
   const [fallback, setFallback] = useState(false);
-  const video = useRef<HTMLVideoElement>(null);
+  const video = useRef<SafariVideo>(null);
+  const pane = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const trySafariOnLoad = useRef(false);
+  const tappedVideo = useRef(false);
+  const hasExpanded = useRef(false);
+  const [attempt, setAttempt] = useState(0);
+  const [autoStart, setAutoStart] = useState(true);
+  const [slow, setSlow] = useState(false);
+  const waitTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const playback = useRef({
+    playing: true,
+    rate: 1,
+    volume: 1,
+    muted: false,
+    captions: undefined as TextTrackMode | undefined,
+  });
+  const retried = useRef(false);
+
+  function clearWait() {
+    clearTimeout(waitTimer.current);
+    waitTimer.current = undefined;
+    setSlow(false);
+  }
+
+  function startWait() {
+    if (!waitTimer.current)
+      waitTimer.current = setTimeout(() => setSlow(true), 9000);
+  }
+
+  useEffect(() => () => clearTimeout(waitTimer.current), []);
+
+  useEffect(() => {
+    const media = video.current;
+    return () => {
+      // A detached Safari video can retain its decoder and continue fetching.
+      queueMicrotask(() => {
+        if (!media || media.isConnected) return;
+        media.pause();
+        media.removeAttribute("src");
+        media.load();
+      });
+    };
+  }, [source.id, attempt, fallback]);
+
+  function expand() {
+    hasExpanded.current = true;
+    setExpanded(true);
+    const media = video.current;
+    // The viewport-sized player is also usable in browsers that deny native fullscreen.
+    if (
+      document.fullscreenEnabled &&
+      !document.fullscreenElement &&
+      pane.current?.requestFullscreen
+    ) {
+      void pane.current.requestFullscreen().catch(() => {});
+    } else if (media?.webkitEnterFullscreen) {
+      try {
+        media.webkitEnterFullscreen();
+      } catch {
+        trySafariOnLoad.current = media.readyState === 0;
+      }
+    }
+    if (media?.paused) void media.play().catch(() => {});
+  }
+  useImperativeHandle(expandPlayer, () => expand);
+
+  function showDetails() {
+    trySafariOnLoad.current = false;
+    setExpanded(false);
+    if (
+      document.fullscreenElement === pane.current &&
+      document.fullscreenElement
+    )
+      void document.exitFullscreen().catch(() => {});
+    if (video.current?.webkitDisplayingFullscreen)
+      video.current.webkitExitFullscreen?.();
+  }
+
+  useEffect(() => {
+    if (!expanded) return;
+    const media = video.current;
+    const leave = () => {
+      trySafariOnLoad.current = false;
+      setExpanded(false);
+    };
+    const fullscreenChanged = () => {
+      if (!document.fullscreenElement) leave();
+    };
+    document.addEventListener("fullscreenchange", fullscreenChanged);
+    media?.addEventListener("webkitendfullscreen", leave);
+    return () => {
+      document.removeEventListener("fullscreenchange", fullscreenChanged);
+      media?.removeEventListener("webkitendfullscreen", leave);
+    };
+  }, [expanded, source.id, attempt, fallback]);
+
   const initial = Number(new URLSearchParams(location.search).get("t"));
   const position = useRef(Number.isFinite(initial) ? Math.max(0, initial) : 0);
+  function remember(media: HTMLVideoElement | null) {
+    if (!media || media.readyState < 1) return;
+    position.current = media.currentTime;
+    playback.current = {
+      playing: !media.paused && !media.ended,
+      rate: media.playbackRate,
+      volume: media.volume,
+      muted: media.muted,
+      captions: media.textTracks[0]?.mode,
+    };
+  }
+
+  function retry() {
+    remember(video.current);
+    // A manual retry is an explicit play gesture, including after an archive fallback.
+    setAutoStart(true);
+    playback.current.playing = true;
+    clearWait();
+    retried.current = true;
+    setFallback(false);
+    setAttempt((n) => n + 1);
+  }
+
   const [activeCue, setActiveCue] = useState(-1);
   function highlightCue(time: number) {
-    const index = clip.segments.findLastIndex((cue) => cue.t <= time);
+    let index = clip.segments.length - 1;
+    while (index >= 0 && clip.segments[index].t > time) index--;
     setActiveCue(index);
   }
   const transcript = "/transcripts/" + clip.id;
@@ -34,25 +173,36 @@ export function ClipDialog({
     position.current = t;
     highlightCue(t);
     setFallback(false);
+    setAutoStart(true);
+    playback.current.playing = true;
     if (video.current) {
-      video.current.currentTime = t;
+      if (video.current.readyState >= 1) video.current.currentTime = t;
       void video.current.play().catch(() => {});
     }
   }
   const title = displayTitle(clip);
-  const portrait = clipPortrait(clip.people);
-  const poster = portrait?.includeSharedClips
-    ? portrait.image
-    : clip.poster ? still(clip) : undefined;
   return (
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) close();
+        if (!open) {
+          if (expanded) showDetails();
+          else close();
+        }
       }}
     >
-      <DialogContent className="clip-dialog" finalFocus={false}>
-        <div className="player-pane">
+      <DialogContent
+        className={"clip-dialog" + (expanded ? " watch-mode" : "")}
+        aria-label={title}
+        showCloseButton={!expanded}
+        finalFocus={false}
+      >
+        <div className="player-pane" ref={pane}>
+          {expanded && (
+            <button className="watch-details" onClick={showDetails}>
+              <ChevronDown size={18} /> Clip details
+            </button>
+          )}
           {fallback ? (
             <iframe
               key={source.id}
@@ -63,27 +213,79 @@ export function ClipDialog({
             />
           ) : (
             <video
-              key={source.id}
+              key={source.id + "/" + attempt}
               ref={video}
               src={
-                "/api/video?id=" +
+                "/api/video?format=avc&id=" +
                 (source.platform === "TikTok" ? "tt-" : "ig-") +
                 source.id
               }
-              poster={poster}
+              poster={clip.poster ? still(clip) : undefined}
               controls
-              autoPlay
+              autoPlay={autoStart}
               playsInline
-              preload="metadata"
+              preload="auto"
               aria-label={title}
-              onError={() => {
-                setActiveCue(-1);
+              onPointerDown={() => {
+                tappedVideo.current = video.current?.paused ?? false;
+              }}
+              onPlay={() => {
+                if (
+                  tappedVideo.current &&
+                  !hasExpanded.current &&
+                  usesMobilePlayer()
+                )
+                  expand();
+                tappedVideo.current = false;
+                playback.current.playing = true;
+              }}
+              onLoadStart={startWait}
+              onWaiting={(e) => {
+                if (!e.currentTarget.paused) startWait();
+              }}
+              onPlaying={clearWait}
+              onCanPlay={clearWait}
+              onPause={(e) => {
+                if (!e.currentTarget.error) playback.current.playing = false;
+                clearWait();
+              }}
+              onEnded={clearWait}
+              onError={(e) => {
+                const media = e.currentTarget;
+                clearWait();
+                const wasPlaying = playback.current.playing;
+                if (media.readyState >= 1) remember(media);
+                if (media.error?.code === 2 && !retried.current) {
+                  retried.current = true;
+                  setAutoStart(wasPlaying);
+                  setAttempt((n) => n + 1);
+                  return;
+                }
                 setFallback(true);
               }}
-              onTimeUpdate={(event) =>
-                highlightCue(event.currentTarget.currentTime)
-              }
+              onTimeUpdate={(event) => {
+                const media = event.currentTarget;
+                if (media.readyState >= 1 && !media.error) {
+                  position.current = media.currentTime;
+                  highlightCue(media.currentTime);
+                }
+              }}
               onLoadedMetadata={(e) => {
+                if (trySafariOnLoad.current) {
+                  trySafariOnLoad.current = false;
+                  try {
+                    video.current?.webkitEnterFullscreen?.();
+                  } catch {
+                    /* viewport player is open */
+                  }
+                }
+                const media = e.currentTarget;
+                const saved = playback.current;
+                media.playbackRate = saved.rate;
+                if (media.volume !== saved.volume) media.volume = saved.volume;
+                media.muted = saved.muted;
+                if (saved.captions !== undefined && media.textTracks[0])
+                  media.textTracks[0].mode = saved.captions;
                 if (position.current > 0)
                   e.currentTarget.currentTime = Math.min(
                     position.current,
@@ -101,6 +303,14 @@ export function ClipDialog({
               )}
             </video>
           )}
+          {(fallback || slow) && (
+            <div className="playback-recovery">
+              {slow && <span role="status">Taking longer to load</span>}
+              <button type="button" onClick={retry}>
+                <RotateCw size={15} /> Retry video
+              </button>
+            </div>
+          )}
         </div>
         <div className="clip-copy">
           <DialogTitle className="detail-heading">{title}</DialogTitle>
@@ -117,21 +327,22 @@ export function ClipDialog({
             </div>
           )}
           <div className="clip-actions">
+            <button className="phone-expand" onClick={expand}>
+              <Maximize size={15} /> Full screen
+            </button>
             <a href={source.downloadUrl} download>
               <Download size={15} />
               Download video
             </a>
-            <Button variant="outline" onClick={toggle} aria-pressed={saved}>
-              <Bookmark fill={saved ? "currentColor" : "none"} />
-              {saved ? "Saved" : "Save"}
-            </Button>
             {clip.sources.length > 1 && (
               <select
                 aria-label="Video version"
                 value={source.id}
                 onChange={(e) => {
-                  position.current =
-                    video.current?.currentTime ?? position.current;
+                  remember(video.current);
+                  setAutoStart(playback.current.playing);
+                  clearWait();
+                  retried.current = false;
                   setSource(clip.sources.find((s) => s.id === e.target.value)!);
                   setFallback(false);
                 }}

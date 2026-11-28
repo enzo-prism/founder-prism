@@ -90,12 +90,16 @@ export function makeServer(base) {
   );
   tool(
     "list_founders",
-    "Browse named people, including co-founders and interview guests, with clip counts and sourced founding-company credits where available.",
+    "Browse named people, including co-founders and interview guests, with clip counts, companies founded and dated, sourced USD net-worth estimates when available.",
     { query: z.string().max(140).default(""), ...paging },
     ({ query, offset, limit }) =>
       result(
         paginate(
-          people.filter((p) => fold(p.name).includes(fold(query))),
+          people.filter((p) =>
+            fold(
+              [p.name, ...p.companies.map((c) => c.company)].join(" "),
+            ).includes(fold(query)),
+          ),
           offset,
           limit,
         ),

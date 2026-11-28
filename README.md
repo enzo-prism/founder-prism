@@ -16,6 +16,10 @@ The attribution review examined all 126 previously unnamed entries. Reviewed ent
 
 Each public catalog record includes its sources, credits, dates, transcript cues, file sizes, SHA-256 checksums, and download links. The snapshot is versioned. Updating it is a deliberate publication step.
 
+## Founder directory
+
+[/founders](https://founderprism.app/founders) lists everyone credited in the catalog, grouped by whether a founding relationship has a source. Each person’s count includes each credited clip once, including shared interviews and paired cross-platform posts. Company names link to founding evidence. Personal wealth estimates are in USD and link to the dated Forbes profile. Missing values mean no verified estimate is included. The directory is generated from the catalog, founding credits, and [wealth estimates](public/data/net-worth.json) at build time. MCP exposes the same records through `list_founders` and the `founderDirectory` URL in `get_library`.
+
 ## Homepage and mobile playback
 
 The homepage opens with an automatically looping, muted ASCII brain. Below it, 26 founders’ quotes rotate every ten seconds in shuffled order. Every founder appears once per cycle. The cycle boundary avoids consecutive repeats. Tap a founder’s name to watch the source clip at the first spoken word of the excerpt. Focus or hover holds the quote for reading. The next-arrow control advances immediately.
@@ -26,13 +30,13 @@ Everyone is a finite editorial collection. Its [ordered picks](public/data/every
 
 Video previews pair each credited person with one company they founded or co-founded when a source confirms it. Guests and people without a confirmed company appear by name. The [company credits](https://founderprism.app/data/founder-companies.json) include the supporting source for each pairing, also returned by the MCP tool `list_founders`.
 
-The card and spotlight artwork uses a reusable painted portrait for a solo subject with an available reference. Steve Jobs, Elon Musk, and Naval Ravikant use their portrait on every credited clip, including shared interviews, and on the player before playback. Other shared clips blend their original still with an ImageGen dry-brush texture. The MCP `poster` links to the original frame. [Portrait credits](public/data/portraits.json) record each photographic source, creator and applicable license. The images are adaptations. Photo license terms apply separately from the MIT software license. Human-readable credits are available on the About page.
+Everyone uses painted founder portraits. Founder filters, search, Popular, the full archive, featured clips and the player use cropped video frames. Frame selection favors open eyes, a relaxed mouth and a clear view of the speaker. Clips without a usable face retain an archive still. The MCP `poster` links to the source still. The `previewFrameTimes` export maps newly selected frames to seconds in the default video. Older archive stills have no recorded timestamp. [Portrait credits](public/data/portraits.json) record each photographic source, creator and applicable license. The images are adaptations. Photo license terms apply separately from the MIT software license. Human-readable credits are available on the About page.
 
 For new portraits, give ImageGen a named photographic reference and an existing painted cover as the style reference. Preserve the first subject’s facial proportions, age, and distinguishing features. Frame a centered chest-up portrait with headroom, sculptural light, ivory dry-brushed oils, visible bristles, and dark corners for playback controls. Exclude text, logos and borders. Export a 720 × 442 WebP and add the photographic source to the credits.
 
-On phones, the homepage opens directly on the hero. A tap, scroll, or keyboard navigation reveals the menu button. It opens a left-side drawer for Home, Library, Founders, Saved, About, and Agents. Other pages show the button immediately.
+On phones, the homepage opens directly on the hero. A tap, scroll, or keyboard navigation reveals the menu button. It opens a left-side drawer for Home, Library, Founders, About, and Agents. Other pages show the button immediately.
 
-On phones, the player stays visible above the scrolling transcript. Cue buttons seek the video, and clip actions provide saving, downloads, and version selection where applicable. Publication dates, platforms, attribution evidence, and transcript review notes remain available in the public catalog and MCP.
+On phones and devices with a primary touch pointer, the first tap on a clip, quote or featured Play button opens a full-screen player. Returning to details keeps subsequent pauses and resumes inline. Supported browsers enter native fullscreen, with an edge-to-edge viewport player when the browser declines. Clip details returns to the transcript without replacing the playing video. Cue buttons seek the video, and clip actions provide downloads and version selection where applicable. Publication dates, platforms, attribution evidence, and transcript review notes remain available in the public catalog and MCP.
 
 ## Popular clips
 
@@ -55,7 +59,7 @@ In another terminal:
 npm run dev
 ```
 
-Open the Vite URL. The development server proxies the media route and MCP endpoint to the local service on port 4398. If Vite is served on another origin, set `PUBLIC_BASE_URL` to that origin when starting the local MCP service. The production build runs with `npm run build`. Both the build and development server generate transcript exports from the catalog. Run `npm run lint` and `node scripts/check-mcp.mjs` to check the implementation. For the browser smoke test, install Chromium with `npx playwright install chromium` and run `node scripts/check-site.mjs <site-url>`.
+Open the Vite URL. The development server proxies the media route and MCP endpoint to the local service on port 4398. If Vite is served on another origin, set `PUBLIC_BASE_URL` to that origin when starting the local MCP service. The production build runs with `npm run build`. Both the build and development server generate transcript exports from the catalog. Run `npm run lint` and `node scripts/check-mcp.mjs` to check the implementation. Run `npx playwright install chromium firefox webkit` and `node scripts/check-player.mjs <site-url>` for real-media playback, seeking, network recovery, version switching, and mobile rotation checks. For the site smoke test, install Chromium with `npx playwright install chromium` and run `node scripts/check-site.mjs <site-url>`.
 
 ## Agent access
 
@@ -76,9 +80,19 @@ To test a deployment, pass its full MCP URL to `node scripts/check-mcp.mjs`.
 
 ## Implementation and updates
 
-React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Lucide, and the Model Context Protocol SDK. The interface uses the local system font. Bookmarks stay in the visitor's browser.
+React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Lucide, and the Model Context Protocol SDK. The interface uses the local system font.
 
-The UI and MCP server read the same committed `public/data/catalog.json`. Source recordings live in Google Drive. The same-origin video route streams byte ranges from a catalog allowlist so browsers can play and seek. The player automatically falls back to Drive's preview if native playback fails. Video downloads go directly to the original archived bytes. The runtime needs no private account tokens.
+The UI and MCP server read the same committed `public/data/catalog.json`. Source recordings live in Google Drive. The same-origin video route streams byte ranges from a catalog allowlist. The player requests `format=avc` to play H.264 on every device. Fast-start H.264 sources stream directly. An original H.264 file with its index at the end has a lossless fast-start playback copy. HEVC sources have separate fast-start H.264 MP4 playback copies with their original audio and timing. The [playback manifest](public/data/playback-copies.json) records their Drive file IDs and byte lengths. The MCP source record exposes both `playbackUrl` and the original `downloadUrl`. When importing new footage, inspect the video stream with ffprobe and add a playback copy for a format that browsers cannot reliably decode. The November 27 audit verified fast-start H.264 playback for all 1,835 source versions. This includes 953 HEVC transcodes, one lossless MP4 remux, and 881 original fast-start files. The archived originals retain their checksums and download URLs. The player keeps the playhead, play or pause state, playback speed, volume and captions when switching source versions. A prolonged buffer exposes a retry control. Native network errors receive one automatic retry before the player offers Drive’s preview and a manual retry. Video downloads go directly to the original archived bytes. The runtime needs no private account tokens.
+
+For a new HEVC master with AAC audio, a portable FFmpeg command is:
+
+```sh
+ffmpeg -i source.mp4 -map 0:v:0 -map '0:a:0?' \
+  -vf "scale='min(1280,iw)':'min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2" \
+  -c:v libx264 -crf 23 -pix_fmt yuv420p -c:a copy -movflags +faststart playback.mp4
+```
+
+Upload the playback copy to the archive’s web playback folder, record its verified Drive file ID and byte count under the platform-prefixed source ID in the manifest, and confirm that a public byte-range request returns MP4 data. Preserve the original source download and checksum.
 
 To update a clip, preserve its ID, add or correct its source records and timestamped cues in the catalog, and add its poster under `public/stills`. Only publish media already available to the intended audience. The export script validates source identity, share URLs, file sizes, checksums, poster references, and cue structure before building. The default deployment configuration targets Vercel.
 

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { catalog } from "./catalog.mjs";
 
 import {
   matchesSource,
@@ -6,12 +7,18 @@ import {
   popularThreshold,
 } from "../shared/popularity.mjs";
 
-export const clips = JSON.parse(
-  readFileSync(new URL("../public/data/catalog.json", import.meta.url), "utf8"),
-).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+export const clips = [...catalog].sort(
+  (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id),
+);
 const companies = JSON.parse(
   readFileSync(
     new URL("../public/data/founder-companies.json", import.meta.url),
+    "utf8",
+  ),
+);
+const estimates = JSON.parse(
+  readFileSync(
+    new URL("../public/data/net-worth.json", import.meta.url),
     "utf8",
   ),
 );
@@ -25,11 +32,36 @@ const indexed = clips.map((c) => ({
 }));
 const directory = new Map();
 for (const c of clips)
-  for (const person of c.people)
+  for (const person of new Set(c.people))
     directory.set(person, (directory.get(person) ?? 0) + 1);
+const soloPreviews = new Map();
+for (const clip of clips) {
+  if (
+    clip.poster &&
+    clip.people.length === 1 &&
+    !soloPreviews.has(clip.people[0])
+  ) {
+    soloPreviews.set(clip.people[0], clip.id);
+  }
+}
 export const people = [...directory]
   .sort((a, b) => a[0].localeCompare(b[0]))
-  .map(([name, clips]) => ({ name, clips, ...companies[name] }));
+  .map(([name, clips]) => {
+    const credit = companies[name];
+    return {
+      name,
+      clips,
+      previewClipId: soloPreviews.get(name) ?? null,
+      ...(credit && { company: credit.company, source: credit.source }),
+      companies: credit
+        ? [
+            { company: credit.company, source: credit.source },
+            ...(credit.additional ?? []),
+          ]
+        : [],
+      netWorth: estimates[name] ?? null,
+    };
+  });
 export function overview(base) {
   return {
     name: "Founder Prism",
@@ -44,7 +76,9 @@ export function overview(base) {
     unattributedClips: clips.filter((c) => !c.people.length).length,
     timedTranscripts: clips.filter((c) => c.segments.length).length,
     catalog: base + "/data/catalog.json",
+    previewFrameTimes: base + "/data/preview-frames.json",
     portraitCredits: base + "/data/portraits.json",
+    founderDirectory: base + "/data/founders.json",
     founderCompanies: base + "/data/founder-companies.json",
     everyonePicks: base + "/data/everyone.json",
     featuredQuotes: base + "/data/quotes.json",
@@ -72,7 +106,14 @@ export function summary(c, base) {
 export function detail(c, base) {
   return {
     ...summary(c, base),
-    sources: c.sources,
+    sources: c.sources.map((source) => ({
+      ...source,
+      playbackUrl:
+        base +
+        "/api/video?format=avc&id=" +
+        (source.platform === "TikTok" ? "tt-" : "ig-") +
+        source.id,
+    })),
     transcript: {
       text: base + "/transcripts/" + c.id + ".txt",
       json: base + "/transcripts/" + c.id + ".json",

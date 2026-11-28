@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bookmark, House, Info, Library, Menu, Terminal, Users, X } from "lucide-react";
+import { House, Info, Library, Menu, Terminal, Users, X } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import PrismMark from "./PrismMark";
 import "./MobileNavigation.css";
@@ -7,21 +7,19 @@ import "./MobileNavigation.css";
 const items = [
   { id: "home", label: "Home", href: "/", icon: House },
   { id: "library", label: "Library", href: "/#library", icon: Library },
-  { id: "founders", label: "Founders", href: "/?view=founders#library", icon: Users },
-  { id: "saved", label: "Saved", href: "/?view=saved", icon: Bookmark },
+  { id: "founders", label: "Founders", href: "/founders", icon: Users },
   { id: "about", label: "About", href: "/about", icon: Info },
   { id: "agents", label: "Agents", href: "/agents", icon: Terminal },
 ] as const;
 
-export type LibraryDestination = "home" | "library" | "founders" | "saved";
+export type LibraryDestination = "home" | "library";
 type Props = {
   quietHero?: boolean;
   current?: (typeof items)[number]["id"];
-  savedCount?: number;
   onNavigate?: (destination: LibraryDestination) => void;
 };
 
-export function MobileNavigation({ quietHero = false, current, savedCount = 0, onNavigate }: Props) {
+export function MobileNavigation({ quietHero = false, current, onNavigate }: Props) {
   const [open, setOpen] = useState(false);
   const [revealed, setRevealed] = useState(() => window.scrollY > 0);
 
@@ -72,13 +70,12 @@ export function MobileNavigation({ quietHero = false, current, savedCount = 0, o
                 onClick={(event) => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   setOpen(false);
-                  if (onNavigate && id !== "about" && id !== "agents") {
+                  if (onNavigate && (id === "library" || id === "home")) {
                     event.preventDefault();
                     onNavigate(id);
                   }
                 }}>
                 <Icon size={19} aria-hidden="true" />{label}
-                {id === "saved" && savedCount > 0 && <span>{savedCount}</span>}
               </a>
             ))}
           </nav>

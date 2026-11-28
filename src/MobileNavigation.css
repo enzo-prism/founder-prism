@@ -53,7 +53,6 @@
     color: #c3c3c3; font-size: 16px; font-weight: 500;
   }
   .mobile-drawer nav a[aria-current], .mobile-drawer nav a:active { color: white; background: #252525; }
-  .mobile-drawer nav a span { margin-left: auto; font-size: 13px; color: #aaa; }
 }
 @media (prefers-reduced-motion: reduce) {
   .menu-trigger, .mobile-drawer { transition: none; }
