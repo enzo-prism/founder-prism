@@ -1,3 +1,4 @@
+import { clipPortrait } from "./portraitCredits";
 import { useRef, useState } from "react";
 import { Bookmark, Download, FileText, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,10 @@ export function ClipDialog({
       void video.current.play().catch(() => {});
     }
   }
+  const portrait = clipPortrait(clip.people);
+  const poster = portrait?.includeSharedClips
+    ? portrait.image
+    : clip.poster ? still(clip) : undefined;
   return (
     <Dialog
       open
@@ -63,7 +68,7 @@ export function ClipDialog({
                 (source.platform === "TikTok" ? "tt-" : "ig-") +
                 source.id
               }
-              poster={clip.poster ? still(clip) : undefined}
+              poster={poster}
               controls
               autoPlay
               playsInline

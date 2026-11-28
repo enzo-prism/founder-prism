@@ -286,7 +286,8 @@
   "Elon Musk": {
     "image": "/portraits/elon-musk.webp",
     "source": "https://founderprism.app/?clip=ig-18125180446328237",
-    "credit": "Founder Prism archive"
+    "credit": "Founder Prism archive",
+    "includeSharedClips": true
   },
   "Emmett Shear": {
     "image": "/portraits/emmett-shear.webp",
@@ -664,7 +665,8 @@
   "Naval Ravikant": {
     "image": "/portraits/naval-ravikant.webp",
     "source": "https://founderprism.app/?clip=tt-7694065145399545101",
-    "credit": "Founder Prism archive"
+    "credit": "Founder Prism archive",
+    "includeSharedClips": true
   },
   "Nikesh Arora": {
     "image": "/portraits/nikesh-arora.webp",
@@ -852,7 +854,8 @@
   "Steve Jobs": {
     "image": "/portraits/steve-jobs.webp",
     "source": "https://founderprism.app/?clip=tt-7623574972790803725",
-    "credit": "Founder Prism archive"
+    "credit": "Founder Prism archive",
+    "includeSharedClips": true
   },
   "Steve Wozniak": {
     "image": "/portraits/steve-wozniak.webp",

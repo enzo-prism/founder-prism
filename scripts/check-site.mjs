@@ -169,6 +169,34 @@ try {
   await page
     .getByRole("heading", { name: "Founder Prism for agents." })
     .waitFor();
+  const catalog = await (await page.request.get(origin + "/data/catalog.json")).json();
+  for (const [name, slug] of [
+    ["Steve Jobs", "steve-jobs"],
+    ["Elon Musk", "elon-musk"],
+    ["Naval Ravikant", "naval-ravikant"],
+  ]) {
+    const credited = catalog.filter((clip) => clip.people.includes(name));
+    const image = "/portraits/" + slug + ".webp";
+    await page.goto(origin + "/?founder=" + encodeURIComponent(name));
+    const cards = page.locator(".clip-card");
+    await cards.first().waitFor();
+    const more = page.getByRole("button", { name: "Show more clips" });
+    while (await more.isVisible()) await more.click();
+    assert.equal(await cards.count(), credited.length, name);
+    assert.deepEqual(
+      await cards.locator(".cover-art img").evaluateAll((images) =>
+        images.map((img) => img.getAttribute("src")),
+      ),
+      credited.map(() => image),
+    );
+    const shared = credited.find((clip) => clip.people.length > 1);
+    assert(shared);
+    await page.goto(origin + "/?clip=" + shared.id);
+    const player = page.locator("video[controls]");
+    await player.waitFor();
+    assert.equal(await player.getAttribute("poster"), image);
+    assert.equal((await page.request.get(origin + image)).status(), 200);
+  }
   console.log(
     "Verified mobile hero, clipboard, library navigation, downloads, saved clips, Popular filters and agent setup.",
   );

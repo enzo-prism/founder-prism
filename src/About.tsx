@@ -48,8 +48,9 @@ export default function About() {
           <summary>Thumbnail artwork and photo credits</summary>
           <p>
             Founder portraits are AI-assisted black-and-white paintings based on
-            photographs. Shared interviews and clips without a portrait use the
-            original frame with a painted texture.
+            photographs. Steve Jobs, Elon Musk, and Naval Ravikant have a painted cover
+            on every clip that credits them. Shared interviews without a designated
+            portrait use their original frame with a painted texture.
           </p>
           <ul>
             {[...portraitCredits].map(([name, art]) => (
