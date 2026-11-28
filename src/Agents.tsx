@@ -1,3 +1,4 @@
+import { MobileNavigation } from "./MobileNavigation";
 import Mark from "./PrismMark";
 import { AgentLinks } from "./AgentLinks";
 import type { AgentId } from "./agentClients";
@@ -13,7 +14,8 @@ export default function Agents({ client }: { client?: AgentId }) {
   );
   return (
     <>
-      <header>
+      <MobileNavigation current="agents" />
+      <header className="site-header">
         <div className="topbar">
           <a href="/" className="brand">
             <Mark />

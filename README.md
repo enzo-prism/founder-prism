@@ -30,6 +30,8 @@ The card and spotlight artwork uses a reusable painted portrait for a solo subje
 
 For new portraits, give ImageGen a named photographic reference and an existing painted cover as the style reference. Preserve the first subject’s facial proportions, age, and distinguishing features. Frame a centered chest-up portrait with headroom, sculptural light, ivory dry-brushed oils, visible bristles, and dark corners for playback controls. Exclude text, logos and borders. Export a 720 × 442 WebP and add the photographic source to the credits.
 
+On phones, the homepage opens directly on the hero. A tap, scroll, or keyboard navigation reveals the menu button. It opens a left-side drawer for Home, Library, Founders, Saved, About, and Agents. Other pages show the button immediately.
+
 On phones, the player stays visible above the scrolling transcript. Cue buttons seek the video, and clip actions provide saving, downloads, and version selection where applicable. Publication dates, platforms, attribution evidence, and transcript review notes remain available in the public catalog and MCP.
 
 ## Popular clips

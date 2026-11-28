@@ -1,0 +1,60 @@
+.mobile-navigation { display: none; }
+
+@media (max-width: 670px) {
+  .site-header { display: none; }
+  .mobile-navigation { display: block; height: calc(64px + env(safe-area-inset-top)); }
+  .mobile-navigation.over-hero { height: 0; }
+  .menu-trigger, .drawer-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: #eee;
+    border-radius: 50%;
+  }
+  .menu-trigger {
+    position: fixed;
+    z-index: 30;
+    top: calc(10px + env(safe-area-inset-top));
+    left: max(14px, env(safe-area-inset-left));
+    border: 1px solid #383838;
+    background: #111e;
+    backdrop-filter: blur(12px);
+    transition: opacity 160ms ease;
+  }
+  .menu-trigger[data-quiet="true"]:not(:focus-visible) { opacity: 0; pointer-events: none; }
+  .mobile-navigation ~ main #library { scroll-margin-top: calc(64px + env(safe-area-inset-top)); }
+  .mobile-drawer {
+    inset: 0 auto 0 0;
+    translate: none;
+    display: block;
+    width: min(82vw, 320px);
+    height: 100dvh;
+    max-width: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: calc(10px + env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    border-radius: 0 16px 16px 0;
+    border-right: 1px solid #333;
+    background: #101010;
+    animation: none;
+    transition: transform 190ms cubic-bezier(.2,.8,.2,1);
+  }
+  .mobile-drawer[data-starting-style], .mobile-drawer[data-ending-style] { transform: translateX(-100%); }
+  .drawer-heading, .drawer-heading [data-slot="dialog-title"] { display: flex; align-items: center; }
+  .drawer-heading { justify-content: space-between; margin-bottom: 22px; }
+  .drawer-heading [data-slot="dialog-title"] { gap: 8px; font-size: 20px; font-weight: 650; letter-spacing: -.055em; }
+  .drawer-heading .mark { width: 25px; transform: none; margin: 0; }
+  .drawer-close { color: #bbb; }
+  .mobile-drawer nav { display: grid; height: auto; gap: 3px; }
+  .mobile-drawer nav a {
+    display: flex; align-items: center; gap: 14px;
+    min-height: 48px; padding: 0 14px; border-radius: 9px;
+    color: #c3c3c3; font-size: 16px; font-weight: 500;
+  }
+  .mobile-drawer nav a[aria-current], .mobile-drawer nav a:active { color: white; background: #252525; }
+  .mobile-drawer nav a span { margin-left: auto; font-size: 13px; color: #aaa; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-trigger, .mobile-drawer { transition: none; }
+}

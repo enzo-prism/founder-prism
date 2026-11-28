@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Hero from "./Hero";
+import { MobileNavigation } from "./MobileNavigation";
 import QuoteReel from "./QuoteReel";
 import Mark from "./PrismMark";
 import { ClipDialog } from "./ClipDialog";
@@ -136,7 +137,7 @@ export default function App() {
   const [failed, setFailed] = useState(false);
   const [params, setParams] = useState(readParams);
   const [search, setSearch] = useState(params.get("q") ?? "");
-  const [showPeople, setShowPeople] = useState(false);
+  const [showPeople, setShowPeople] = useState(params.get("view") === "founders");
   const [nameFilter, setNameFilter] = useState("");
   const [page, setPage] = useState(1);
   const [slide, setSlide] = useState(0);
@@ -361,7 +362,18 @@ export default function App() {
       <a className="skip" href="#library">
         Skip to library
       </a>
-      <header>
+      <MobileNavigation
+        quietHero={isHome && !failed}
+        current={savedView ? "saved" : showPeople ? "founders" : location.hash === "#library" || filters ? "library" : "home"}
+        savedCount={bookmarks.length}
+        onNavigate={(destination) => {
+          if (destination === "founders") {
+            view("library");
+            directory();
+          } else view(destination);
+        }}
+      />
+      <header className="site-header">
         <div className="topbar">
           <a
             href="/"

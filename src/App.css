@@ -1186,42 +1186,6 @@ nav > a {
   }
 }
 
-@media (max-width: 550px) {
-  .topbar:has(nav) {
-    height: auto;
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .topbar:has(nav) .brand {
-    align-self: flex-start;
-    min-height: 43px;
-    font-size: 20px;
-  }
-  .topbar:has(nav) .mark {
-    width: 23px;
-    height: 23px;
-    margin-right: 7px;
-    transform: none;
-  }
-  .topbar nav {
-    width: 100%;
-    height: 44px;
-    gap: 0;
-    justify-content: space-between;
-  }
-  .topbar nav button,
-  .topbar nav a {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    font-size: 13px;
-  }
-  .topbar nav .nav-about {
-    display: inline-flex;
-  }
-}
 @media (max-width: 670px) {
   .clip-dialog {
     display: flex !important;

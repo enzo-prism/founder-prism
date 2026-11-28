@@ -1,3 +1,4 @@
+import { MobileNavigation } from "./MobileNavigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { portraitCredits } from "./portraitCredits";
 import PrismMark from "./PrismMark";
@@ -5,7 +6,8 @@ import PrismMark from "./PrismMark";
 export default function About() {
   return (
     <>
-      <header>
+      <MobileNavigation current="about" />
+      <header className="site-header">
         <div className="topbar">
           <a className="brand" href="/">
             <PrismMark />

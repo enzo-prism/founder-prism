@@ -12,6 +12,26 @@ try {
     reducedMotion: "reduce",
   });
   await page.goto(origin);
+  const menu = page.getByRole("button", { name: "Open navigation" });
+  const drawer = page.getByRole("dialog", { name: "Founder Prism" });
+  await menu.waitFor({ state: "attached" });
+  assert.equal(await menu.evaluate((el) => getComputedStyle(el).opacity), "0");
+  assert.equal(await page.locator(".site-header").isVisible(), false);
+  await page.getByRole("heading", { name: "Founder Prism", exact: true }).click();
+  await menu.click();
+  await drawer.waitFor();
+  const panel = await drawer.boundingBox();
+  assert(panel && Math.abs(panel.x) < 1 && panel.width < 390 && panel.height >= 840);
+  await page.keyboard.press("Escape");
+  await drawer.waitFor({ state: "hidden" });
+  assert(await menu.evaluate((el) => el === document.activeElement));
+  await page.reload();
+  await page.evaluate(() => window.scrollTo(0, 90));
+  await page.waitForFunction(() => document.querySelector(".menu-trigger")?.dataset.quiet === "false");
+  await menu.click();
+  await drawer.getByRole("link", { name: "Founders" }).click();
+  await page.getByRole("textbox", { name: "Find a person" }).waitFor({ timeout: 3000 });
+  await page.goto(origin);
   await page.locator(".card-open").first().waitFor();
   assert(
     (await page.evaluate(() => document.documentElement.scrollWidth)) <= 390,
@@ -69,7 +89,8 @@ try {
   }
   assert.equal(new Set(shown.slice(0, quotes.length)).size, quotes.length);
   assert.notEqual(shown.at(-1), shown.at(-2));
-  await page
+  await menu.click();
+  await drawer
     .getByRole("navigation")
     .getByRole("link", { name: "About" })
     .click();
@@ -114,14 +135,16 @@ try {
   );
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await page.keyboard.press("Escape");
-  await page
+  await menu.click();
+  await drawer
     .getByRole("navigation")
-    .getByRole("button", { name: /Saved/ })
+    .getByRole("link", { name: /Saved/ })
     .click();
   assert.equal(await page.locator(".clip-card").count(), 1);
-  await page
+  await menu.click();
+  await drawer
     .getByRole("navigation")
-    .getByRole("button", { name: "Library", exact: true })
+    .getByRole("link", { name: "Library", exact: true })
     .click();
   await page.getByRole("button", { name: "Popular", exact: true }).click();
   assert.equal(new URL(page.url()).searchParams.get("category"), "popular");
@@ -141,7 +164,8 @@ try {
     /From the archive|Alternate player|Open video|On-screen credits|Machine transcript|[\d,.]+\s+(?:post )?views/i,
   );
   await page.keyboard.press("Escape");
-  await page.getByRole("link", { name: "Agents", exact: true }).click();
+  await menu.click();
+  await drawer.getByRole("link", { name: "Agents", exact: true }).click();
   await page
     .getByRole("heading", { name: "Founder Prism for agents." })
     .waitFor();
