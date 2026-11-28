@@ -29,12 +29,9 @@ export default function Hero() {
   }
 
   return (
-    <section className="memory-hero" aria-labelledby="memory-title">
+    <section className="memory-hero" aria-label="Founder Prism">
       <div className="memory-copy">
-        <h1 id="memory-title">
-          Founder <span>Prism</span>
-        </h1>
-        <p>The collective memory of founders, in their own words.</p>
+        <p className="hero-statement">A curated library of advice from the world’s best founders, for founders.</p>
         <div className="memory-actions">
           <a
             href="#library"

@@ -17,7 +17,10 @@ try {
   await menu.waitFor({ state: "attached" });
   assert.equal(await menu.evaluate((el) => getComputedStyle(el).opacity), "0");
   assert.equal(await page.locator(".site-header").isVisible(), false);
-  await page.getByRole("heading", { name: "Founder Prism", exact: true }).click();
+  const hero = page.getByRole("region", { name: "Founder Prism", exact: true });
+  const statement = hero.getByText("A curated library of advice from the world’s best founders, for founders.", { exact: true });
+  assert.equal(await hero.locator("h1").count(), 0);
+  await statement.click();
   await menu.click();
   await drawer.waitFor();
   const panel = await drawer.boundingBox();
@@ -36,9 +39,7 @@ try {
   assert(
     (await page.evaluate(() => document.documentElement.scrollWidth)) <= 390,
   );
-  await page
-    .getByRole("heading", { level: 1, name: "Founder Prism", exact: true })
-    .waitFor();
+  await statement.waitFor();
   for (const [slug, name] of Object.entries({
     grok: "Grok Bot",
     muse: "Muse",

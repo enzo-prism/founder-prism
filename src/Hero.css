@@ -13,23 +13,13 @@
   width: min(48%, 615px);
   padding: 64px 0;
 }
-.memory-copy h1 {
-  font: 630 clamp(74px, 7.2vw, 112px)/0.93 var(--font-sans);
-  letter-spacing: -0.063em;
-  margin: 0 0 22px -0.057em;
-  color: #fafafa;
-}
-.memory-copy h1 span {
-  display: block;
-  color: #c5c5c5;
-}
-.memory-copy > p {
-  font-size: clamp(16px, 1.4vw, 20px);
-  color: #b5b5b5;
-  line-height: 1.45;
-  letter-spacing: -0.025em;
+.hero-statement {
+  max-width: 24ch;
   margin: 0;
-  max-width: 29ch;
+  color: #ededed;
+  font: 520 clamp(28px, 3vw, 42px)/1.14 var(--font-sans);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
 }
 .memory-actions {
   display: flex;
@@ -137,17 +127,8 @@ main > .spotlight {
     width: 100%;
     padding: 3px 0 30px;
   }
-  .memory-copy h1 {
-    font-size: clamp(47px, 10.5vw, 76px);
-    margin: 0 0 13px -0.045em;
-  }
-  .memory-copy h1 span {
-    display: inline;
-    margin-left: 0.04em;
-  }
-  .memory-copy > p {
-    font-size: 16px;
-    max-width: 34ch;
+  .hero-statement {
+    font-size: clamp(24px, 5.6vw, 32px);
   }
   .memory-actions {
     margin-top: 19px;
