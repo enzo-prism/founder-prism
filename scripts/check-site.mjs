@@ -71,6 +71,20 @@ try {
       ),
     );
   assert.equal(new Set(startingBylines).size, startingBylines.length);
+  const picks = await (await page.request.get(origin + "/data/everyone.json")).json();
+  await page.getByRole("button", { name: "Show more clips" }).click();
+  assert.deepEqual(await page.locator(".clip-card h3").allTextContents(), picks.map((p) => p.title));
+  assert.equal(await page.getByRole("button", { name: "Show more clips" }).count(), 0);
+  await page.getByRole("link", { name: /Browse all .* clips/ }).click();
+  const fullCatalog = await (await page.request.get(origin + "/data/catalog.json")).json();
+  assert.equal(await page.locator(".archive-count").innerText(), fullCatalog.length.toLocaleString("en-US") + " clips");
+  const offShelf = fullCatalog.find((clip) => !picks.some((pick) => pick.clipId === clip.id));
+  await page.getByRole("button", { name: "Everyone", exact: true }).click();
+  await page.getByRole("textbox", { name: "Search clips by founder, company or transcript" }).fill(offShelf.title);
+  await page.getByRole("heading", { name: offShelf.title, exact: true }).first().waitFor();
+  await page.getByRole("button", { name: "Everyone", exact: true }).click();
+  await page.getByRole("heading", { name: picks[0].title, exact: true }).waitFor();
+  assert.equal(await page.locator(".clip-card h3").first().innerText(), picks[0].title);
   const companies = await (
     await page.request.get(origin + "/data/founder-companies.json")
   ).json();
@@ -100,6 +114,7 @@ try {
   await page.goBack();
   assert.equal(await page.locator(".card-meta").count(), 0);
   const art = page.locator(".memory-loop");
+  await art.scrollIntoViewIfNeeded();
   assert(
     await art.evaluate((v) => v.autoplay && v.muted && v.loop && !v.controls),
   );

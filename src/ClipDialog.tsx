@@ -1,3 +1,4 @@
+import { displayTitle } from "./discovery";
 import { clipPortrait } from "./portraitCredits";
 import { useRef, useState } from "react";
 import { Bookmark, Download, FileText, Play } from "lucide-react";
@@ -38,6 +39,7 @@ export function ClipDialog({
       void video.current.play().catch(() => {});
     }
   }
+  const title = displayTitle(clip);
   const portrait = clipPortrait(clip.people);
   const poster = portrait?.includeSharedClips
     ? portrait.image
@@ -57,7 +59,7 @@ export function ClipDialog({
               src={source.archiveUrl.replace(/\/view$/, "/preview")}
               allow="autoplay; encrypted-media; fullscreen"
               allowFullScreen
-              title={"Archive player for " + clip.title}
+              title={"Archive player for " + title}
             />
           ) : (
             <video
@@ -73,7 +75,7 @@ export function ClipDialog({
               autoPlay
               playsInline
               preload="metadata"
-              aria-label={clip.title}
+              aria-label={title}
               onError={() => {
                 setActiveCue(-1);
                 setFallback(true);
@@ -101,7 +103,7 @@ export function ClipDialog({
           )}
         </div>
         <div className="clip-copy">
-          <DialogTitle className="detail-heading">{clip.title}</DialogTitle>
+          <DialogTitle className="detail-heading">{title}</DialogTitle>
           {(clip.people.length > 0 || clip.tags?.includes("Popular")) && (
             <div className="credits">
               {clip.people.map((name) => (

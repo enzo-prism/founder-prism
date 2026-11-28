@@ -25,7 +25,7 @@ import { ClipDialog } from "./ClipDialog";
 import { CoverArt } from "./CoverArt";
 import { clock, type Clip } from "./types";
 import { matchesSource, mostViewedSource } from "../shared/popularity.mjs";
-import { mixFounders } from "./discovery";
+import { displayTitle, everyoneClips } from "./discovery";
 import { companies } from "./companyCredits";
 import "./App.css";
 
@@ -83,6 +83,7 @@ function Card({
   open: () => void;
   save: () => void;
 }) {
+  const title = displayTitle(c);
   return (
     <article className="clip-card">
       <button className="card-open" onClick={open}>
@@ -100,7 +101,7 @@ function Card({
             <Play size={12} fill="currentColor" />
           </span>
         </div>
-        <h3>{c.title}</h3>
+        <h3>{title}</h3>
         {c.people.length > 0 && (
           <p className="card-person">
             {c.people.map((name) => {
@@ -124,7 +125,7 @@ function Card({
       <button
         className={"save-mini" + (saved ? " active" : "")}
         aria-pressed={saved}
-        aria-label={(saved ? "Unsave " : "Save ") + c.title}
+        aria-label={(saved ? "Unsave " : "Save ") + title}
         onClick={save}
       >
         <Bookmark size={15} fill={saved ? "currentColor" : "none"} />
@@ -224,6 +225,7 @@ export default function App() {
         text: fold(
           [
             c.title,
+            displayTitle(c),
             ...c.people,
             ...c.people.map((n) => companies.get(n)?.company),
             ...c.segments.map((s) => s.text),
@@ -257,13 +259,10 @@ export default function App() {
         ),
     [indexed, savedView, bookmarks, selected, platform, popular, query],
   );
-  const results = useMemo(
-    () =>
-      selected || query || popular || platform || savedView
-        ? filtered
-        : mixFounders(filtered),
-    [filtered, selected, query, popular, platform, savedView],
-  );
+  const allClips = params.get("view") === "all";
+  const curated = !(selected || query || popular || platform || savedView || allClips);
+  const picks = useMemo(() => everyoneClips(data), [data]);
+  const results = curated ? picks : filtered;
   const active = data.find((c) => c.id === params.get("clip"));
   useEffect(() => {
     if (!active && initialFocus.current) {
@@ -442,7 +441,7 @@ export default function App() {
                     {savedView
                       ? "Saved clips"
                       : selected ||
-                        (popular ? "Popular clips" : "Clip library")}
+                        (popular ? "Popular clips" : allClips ? "All clips" : "Clip library")}
                     <span className="heading-period">.</span>
                   </h2>
                   {popular && (
@@ -453,7 +452,7 @@ export default function App() {
                 </div>
                 <span className="archive-count">
                   <Film size={14} />
-                  {number(results.length)} clips
+                  {number(results.length)} {curated ? "picks" : "clips"}
                 </span>
               </div>
               <div className="filter-row">
@@ -555,9 +554,9 @@ export default function App() {
                   aria-label="Browse by founder"
                 >
                   <button
-                    className={!selected ? "chosen" : ""}
-                    aria-pressed={!selected}
-                    onClick={() => selectPerson("")}
+                    className={curated ? "chosen" : ""}
+                    aria-pressed={curated}
+                    onClick={() => view("library")}
                   >
                     Everyone
                   </button>
@@ -613,6 +612,18 @@ export default function App() {
                       Show more clips
                       <ArrowDown size={15} />
                     </Button>
+                  )}
+                  {curated && (
+                    <a className="full-archive-link" href="/?view=all#library"
+                      onClick={(event) => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                        event.preventDefault();
+                        navigate(new URLSearchParams({ view: "all" }), false, "#library");
+                        setPage(1);
+                        scrollToLibrary();
+                      }}>
+                      Browse all {number(data.length)} clips <ArrowRight size={14} />
+                    </a>
                   )}
                 </>
               ) : (

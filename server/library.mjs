@@ -46,6 +46,7 @@ export function overview(base) {
     catalog: base + "/data/catalog.json",
     portraitCredits: base + "/data/portraits.json",
     founderCompanies: base + "/data/founder-companies.json",
+    everyonePicks: base + "/data/everyone.json",
     featuredQuotes: base + "/data/quotes.json",
     agentGuide: base + "/agents",
     mcp: base + "/mcp",

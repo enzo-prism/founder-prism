@@ -31,6 +31,13 @@ for (const [name, portrait] of Object.entries(portraitCredits)) {
   assert.match(portrait.image, /^\/portraits\/[a-z0-9-]+\.webp$/);
   await access(path.join(root, portrait.image.slice(1)));
 }
+const picks = JSON.parse(await readFile(path.join(root, "data/everyone.json"), "utf8"));
+assert(picks.length && new Set(picks.map((pick) => pick.founder)).size === picks.length);
+for (const { clipId, founder, title } of picks) {
+  const clip = catalog.find((entry) => entry.id === clipId);
+  assert(clip && clip.segments.length && title.trim(), clipId);
+  assert.deepEqual(clip.people, [founder], clipId);
+}
 const quotes = JSON.parse(
   await readFile(path.join(root, "data/quotes.json"), "utf8"),
 );
