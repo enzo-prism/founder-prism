@@ -31,7 +31,7 @@ export default function Hero() {
   return (
     <section className="memory-hero" aria-label="Founder Prism">
       <div className="memory-copy">
-        <p className="hero-statement">A curated library of advice from the world’s best founders, for founders.</p>
+        <p className="hero-statement">The best founder advice, handpicked.</p>
         <div className="memory-actions">
           <a
             href="#library"

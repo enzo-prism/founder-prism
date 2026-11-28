@@ -18,7 +18,7 @@ try {
   assert.equal(await menu.evaluate((el) => getComputedStyle(el).opacity), "0");
   assert.equal(await page.locator(".site-header").isVisible(), false);
   const hero = page.getByRole("region", { name: "Founder Prism", exact: true });
-  const statement = hero.getByText("A curated library of advice from the world’s best founders, for founders.", { exact: true });
+  const statement = hero.getByText("The best founder advice, handpicked.", { exact: true });
   assert.equal(await hero.locator("h1").count(), 0);
   await statement.click();
   await menu.click();
