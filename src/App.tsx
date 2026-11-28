@@ -370,10 +370,7 @@ export default function App() {
           <>
             <Hero />
             <QuoteReel modalOpen={params.has("clip")} openClip={playClip} />
-            <AgentSection
-              clips={data.length || 1107}
-              founders={people.filter(([n]) => n !== "Unattributed").length || 230}
-            />
+            <AgentSection />
           </>
         )}
         {failed ? (
