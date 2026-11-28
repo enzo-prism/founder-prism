@@ -168,7 +168,7 @@ nav button span {
   overflow: hidden;
   text-align: left;
 }
-.feature-image > img {
+.feature-image .cover-art img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1419,4 +1419,38 @@ nav > a {
   .clip-dialog .player-pane {
     height: clamp(155px, 34dvh, 345px);
   }
+}
+
+.cover-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  isolation: isolate;
+}
+.archive-paint img {
+  filter: grayscale(1) contrast(1.12) brightness(1.12);
+}
+.archive-paint::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("/art/dry-brush.webp") center / cover;
+  mix-blend-mode: soft-light;
+}
+
+.art-credits {
+  margin: 28px 0;
+}
+.art-credits summary {
+  padding-block: 10px;
+  cursor: pointer;
+  color: #bbb;
+}
+.art-credits ul {
+  padding: 0;
+}
+.art-credits li {
+  overflow-wrap: anywhere;
 }

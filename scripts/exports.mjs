@@ -22,6 +22,15 @@ const safe = (text) =>
     .replaceAll(">", "&gt;")
     .replace(/\s+/g, " ")
     .trim();
+const portraitCredits = JSON.parse(
+  await readFile(path.join(root, "data/portraits.json"), "utf8"),
+);
+const people = new Set(catalog.flatMap((clip) => clip.people));
+for (const [name, portrait] of Object.entries(portraitCredits)) {
+  assert(people.has(name) && portrait.credit && portrait.source, name);
+  assert.match(portrait.image, /^\/portraits\/[a-z0-9-]+\.webp$/);
+  await access(path.join(root, portrait.image.slice(1)));
+}
 const quotes = JSON.parse(
   await readFile(path.join(root, "data/quotes.json"), "utf8"),
 );

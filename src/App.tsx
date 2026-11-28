@@ -21,7 +21,8 @@ import Hero from "./Hero";
 import QuoteReel from "./QuoteReel";
 import Mark from "./PrismMark";
 import { ClipDialog } from "./ClipDialog";
-import { clock, still, type Clip } from "./types";
+import { CoverArt } from "./CoverArt";
+import { clock, type Clip } from "./types";
 import { matchesSource, mostViewedSource } from "../shared/popularity.mjs";
 import { mixFounders } from "./discovery";
 import { companies } from "./companyCredits";
@@ -85,11 +86,7 @@ function Card({
     <article className="clip-card">
       <button className="card-open" onClick={open}>
         <div className="card-image">
-          {c.poster ? (
-            <img loading="lazy" src={still(c)} alt="" />
-          ) : (
-            <Film aria-hidden="true" />
-          )}
+          <CoverArt clip={c} />
           {c.tags?.includes("Popular") && (
             <span className="popular-tag">
               <TrendingUp size={12} /> Popular
@@ -636,10 +633,7 @@ export default function App() {
                   onClick={() => open(featureClip.id)}
                   aria-label={"Play " + featured.title}
                 >
-                  <img
-                    src={still(featureClip)}
-                    alt={"An interview with " + featured.person}
-                  />
+                  <CoverArt key={featureClip.id} clip={featureClip} />
                 </button>
                 <div className="feature-body">
                   <h2>{featured.title}</h2>

@@ -1,0 +1,951 @@
+{
+  "Adam Mosseri": {
+    "image": "/portraits/adam-mosseri.webp",
+    "source": "https://founderprism.app/?clip=tt-7620110592245779725",
+    "credit": "Founder Prism archive"
+  },
+  "Aditya Agarwal": {
+    "image": "/portraits/aditya-agarwal.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Aditya_Agarwal.jpg",
+    "credit": "Ondřej Zbytek",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  "Alex Hormozi": {
+    "image": "/portraits/alex-hormozi.webp",
+    "source": "https://founderprism.app/?clip=tt-7647701917891644685",
+    "credit": "Founder Prism archive"
+  },
+  "Alexandr Wang": {
+    "image": "/portraits/alexandr-wang.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Alexandr_Wang,_Chief_A.I._Officer,_Meta.jpg",
+    "credit": "Meta Platforms, Inc.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "Alfred Lin": {
+    "image": "/portraits/alfred-lin.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:TechCrunch_Disrupt_San_Francisco_2019_-_Day_3_Alfred_Lin_1_cropped.jpg",
+    "credit": "TechCrunch",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Amjad Masad": {
+    "image": "/portraits/amjad-masad.webp",
+    "source": "https://github.com/amasad",
+    "credit": "GitHub Amjad Masad"
+  },
+  "Andrej Karpathy": {
+    "image": "/portraits/andrej-karpathy.webp",
+    "source": "https://founderprism.app/?clip=tt-7649511900065123614",
+    "credit": "Founder Prism archive"
+  },
+  "Andy Elliott": {
+    "image": "/portraits/andy-elliott.webp",
+    "source": "https://founderprism.app/?clip=tt-7646458501526473997",
+    "credit": "Founder Prism archive"
+  },
+  "Andy Frisella": {
+    "image": "/portraits/andy-frisella.webp",
+    "source": "https://www.youtube.com/@AndyFrisella",
+    "credit": "Andy Frisella"
+  },
+  "Andy Grove": {
+    "image": "/portraits/andy-grove.webp",
+    "source": "https://founderprism.app/?clip=ig-17993479649539850",
+    "credit": "Founder Prism archive"
+  },
+  "Andy Miller": {
+    "image": "/portraits/andy-miller.webp",
+    "source": "https://founderprism.app/?clip=ig-18349942762105464",
+    "credit": "Founder Prism archive"
+  },
+  "Angelina Jolie": {
+    "image": "/portraits/angelina-jolie.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Angelina_Jolie-643531_(cropped).jpg",
+    "credit": "Harald Krichel",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "Aravind Srinivas": {
+    "image": "/portraits/aravind-srinivas.webp",
+    "source": "https://founderprism.app/?clip=tt-7652472784697806093",
+    "credit": "Founder Prism archive"
+  },
+  "Baiju Bhatt": {
+    "image": "/portraits/baiju-bhatt.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:TechCrunch_Disrupt_San_Francisco_2018_-_day_2_(43802635144).jpg",
+    "credit": "TechCrunch",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Barack Obama": {
+    "image": "/portraits/barack-obama.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:President_Barack_Obama.jpg",
+    "credit": "Official White House Photo by Pete Souza",
+    "license": "Public domain"
+  },
+  "Ben Horowitz": {
+    "image": "/portraits/ben-horowitz.webp",
+    "source": "https://founderprism.app/?clip=tt-7650833595409386765",
+    "credit": "Founder Prism archive"
+  },
+  "Bill Ackman": {
+    "image": "/portraits/bill-ackman.webp",
+    "source": "https://founderprism.app/?clip=tt-7522112318272998687",
+    "credit": "Founder Prism archive"
+  },
+  "Bill Gates": {
+    "image": "/portraits/bill-gates.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Bill_Gates_at_the_European_Commission_-_P067383-987995_(cropped)_5.jpg",
+    "credit": "Bogdan Hoyaux / European Union",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  "Bill Gurley": {
+    "image": "/portraits/bill-gurley.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Bill_Gurley,_2013.jpg",
+    "credit": "TechCrunch",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Billy Ray Taylor": {
+    "image": "/portraits/billy-ray-taylor.webp",
+    "source": "https://www.billyraytaylor.com/",
+    "credit": "Billy Ray Taylor –Operational Expert"
+  },
+  "Brett Adcock": {
+    "image": "/portraits/brett-adcock.webp",
+    "source": "https://founderprism.app/?clip=tt-7712263680510938381",
+    "credit": "Founder Prism archive"
+  },
+  "Brian Armstrong": {
+    "image": "/portraits/brian-armstrong.webp",
+    "source": "https://founderprism.app/?clip=tt-7533038990895746335",
+    "credit": "Founder Prism archive"
+  },
+  "Brian Chesky": {
+    "image": "/portraits/brian-chesky.webp",
+    "source": "https://founderprism.app/?clip=tt-7657389469657517326",
+    "credit": "Founder Prism archive"
+  },
+  "Brian Tracy": {
+    "image": "/portraits/brian-tracy.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Brian_Tracy_(4005302419)_(cropped).jpg",
+    "credit": "Daniel Wikberg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Casey Neistat": {
+    "image": "/portraits/casey-neistat.webp",
+    "source": "https://founderprism.app/?clip=ig-18042600547673839",
+    "credit": "Founder Prism archive"
+  },
+  "Chamath Palihapitiya": {
+    "image": "/portraits/chamath-palihapitiya.webp",
+    "source": "https://founderprism.app/?clip=ig-17930145878991217",
+    "credit": "Founder Prism archive"
+  },
+  "Charlie Munger": {
+    "image": "/portraits/charlie-munger.webp",
+    "source": "https://founderprism.app/?clip=tt-7524904304193326366",
+    "credit": "Founder Prism archive"
+  },
+  "Chris Williamson": {
+    "image": "/portraits/chris-williamson.webp",
+    "source": "https://www.youtube.com/@ChrisWillx",
+    "credit": "Chris Williamson"
+  },
+  "Dan Fleyshman": {
+    "image": "/portraits/dan-fleyshman.webp",
+    "source": "https://founderprism.app/?clip=ig-18005930129443451",
+    "credit": "Founder Prism archive"
+  },
+  "Dan Martell": {
+    "image": "/portraits/dan-martell.webp",
+    "source": "https://founderprism.app/?clip=ig-17946177440737115",
+    "credit": "Founder Prism archive"
+  },
+  "Dana White": {
+    "image": "/portraits/dana-white.webp",
+    "source": "https://founderprism.app/?clip=tt-7637180681470233870",
+    "credit": "Founder Prism archive"
+  },
+  "Daniel Ek": {
+    "image": "/portraits/daniel-ek.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Daniel_Ek_EC_2025_(cropped).jpg",
+    "credit": "Lukasz Kobus/European Commission",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  "Dara Khosrowshahi": {
+    "image": "/portraits/dara-khosrowshahi.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:CEO_of_Uber_Technologies_Dara_Khosrowshahi_in_New_York_-_2019_(cropped).jpg",
+    "credit": "The Presidential Office of Ukraine.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  "David Cahn": {
+    "image": "/portraits/david-cahn.webp",
+    "source": "https://founderprism.app/?clip=tt-7526344529889250590",
+    "credit": "Founder Prism archive"
+  },
+  "David Goggins": {
+    "image": "/portraits/david-goggins.webp",
+    "source": "https://founderprism.app/?clip=tt-7645694407458426143",
+    "credit": "Founder Prism archive"
+  },
+  "David Heinemeier Hansson": {
+    "image": "/portraits/david-heinemeier-hansson.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:David_Heinemeier_Hansson_Driver_of_Abu_Dhabi_Proton_Racing%27s_Porsche_911_RSR_(27225732035)_(cropped).jpg",
+    "credit": "David Merrett from Daventry, England",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Demis Hassabis": {
+    "image": "/portraits/demis-hassabis.webp",
+    "source": "https://founderprism.app/?clip=ig-17951027622186126",
+    "credit": "Founder Prism archive"
+  },
+  "Dharmesh Shah": {
+    "image": "/portraits/dharmesh-shah.webp",
+    "source": "https://www.hubspot.com/company/management/dharmesh-shah",
+    "credit": "www.hubspot.com"
+  },
+  "Doug Leone": {
+    "image": "/portraits/doug-leone.webp",
+    "source": "https://founderprism.app/?clip=tt-7682499436647369998",
+    "credit": "Founder Prism archive"
+  },
+  "Doug McMillon": {
+    "image": "/portraits/doug-mcmillon.webp",
+    "source": "https://founderprism.app/?clip=ig-18033251437758159",
+    "credit": "Founder Prism archive"
+  },
+  "Dr. Arash": {
+    "image": "/portraits/dr-arash.webp",
+    "source": "https://founderprism.app/?clip=ig-18068293534500864",
+    "credit": "Founder Prism archive"
+  },
+  "Dr. Christopher B. Wong": {
+    "image": "/portraits/dr-christopher-b-wong.webp",
+    "source": "https://www.design-prism.com/case-studies/dr-christopher-wong",
+    "credit": "www.design-prism.com"
+  },
+  "Dr. Karla Soto": {
+    "image": "/portraits/dr-karla-soto.webp",
+    "source": "https://www.leadmastermind.org/our-team/dr-karla-soto/",
+    "credit": "www.leadmastermind.org"
+  },
+  "Dr. Katie Lee": {
+    "image": "/portraits/dr-katie-lee.webp",
+    "source": "https://founderprism.app/?clip=ig-18086903425441155",
+    "credit": "Founder Prism archive"
+  },
+  "Dustin Moskovitz": {
+    "image": "/portraits/dustin-moskovitz.webp",
+    "source": "https://founderprism.app/?clip=ig-18054055639521104",
+    "credit": "Founder Prism archive"
+  },
+  "Dylan Field": {
+    "image": "/portraits/dylan-field.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Dylan_Field_TechCrunch_Disrupt_2022_1435088567_(cropped).jpg",
+    "credit": "TechCrunch",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Dylan Patel": {
+    "image": "/portraits/dylan-patel.webp",
+    "source": "https://semianalysis.com/dylan-patel/",
+    "credit": "SemiAnalysis"
+  },
+  "Ed Mylett": {
+    "image": "/portraits/ed-mylett.webp",
+    "source": "https://www.youtube.com/@EdMylettShow",
+    "credit": "Ed Mylett"
+  },
+  "Edwin Catmull": {
+    "image": "/portraits/edwin-catmull.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Ed_Catmull_at_Web_Summit_2015_(cropped).jpg",
+    "credit": "Web Summit",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Elad Gil": {
+    "image": "/portraits/elad-gil.webp",
+    "source": "https://founderprism.app/?clip=tt-7646891339585441038",
+    "credit": "Founder Prism archive"
+  },
+  "Elan Lee": {
+    "image": "/portraits/elan-lee.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Elan_lee_05_on_white_0592-2.jpg",
+    "credit": "Lpolancowitz",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "Elon Musk": {
+    "image": "/portraits/elon-musk.webp",
+    "source": "https://founderprism.app/?clip=ig-18125180446328237",
+    "credit": "Founder Prism archive"
+  },
+  "Emmett Shear": {
+    "image": "/portraits/emmett-shear.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Web_Summit_2018_-_Contentmakers_-_Day_2,_November_7_SM7_9280_(45715722382)_(cropped).jpg",
+    "credit": "Web Summit",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Enzo Sison": {
+    "image": "/portraits/enzo-sison.webp",
+    "source": "https://founderprism.app/?clip=tt-7532565215259479327",
+    "credit": "Founder Prism archive"
+  },
+  "Eric Jorgenson": {
+    "image": "/portraits/eric-jorgenson.webp",
+    "source": "https://founderprism.app/?clip=tt-7621263381407796511",
+    "credit": "Founder Prism archive"
+  },
+  "Eric Schmidt": {
+    "image": "/portraits/eric-schmidt.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Eric_Schmidt_at_the_37th_G8_Summit_in_Deauville_037_(cropped).jpg",
+    "credit": "Guillaume Paumier",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+  },
+  "Eric Thomas": {
+    "image": "/portraits/eric-thomas.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Dr._Eric_Thomas.png",
+    "credit": "Karl Phillips",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "Evan Spiegel": {
+    "image": "/portraits/evan-spiegel.webp",
+    "source": "https://founderprism.app/?clip=ig-18020246756670755",
+    "credit": "Founder Prism archive"
+  },
+  "Garry Tan": {
+    "image": "/portraits/garry-tan.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Garry_Tan,_Web_Summit_2018,_November_6_SD5_6949_(45700698642)(portrait_4x3_crop).jpg",
+    "credit": "Web Summit",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Gary Vaynerchuk": {
+    "image": "/portraits/gary-vaynerchuk.webp",
+    "source": "https://founderprism.app/?clip=tt-7628028212177653006",
+    "credit": "Founder Prism archive"
+  },
+  "Graham Weaver": {
+    "image": "/portraits/graham-weaver.webp",
+    "source": "https://www.youtube.com/@grahamcweaver",
+    "credit": "Graham Weaver"
+  },
+  "Greg Brockman": {
+    "image": "/portraits/greg-brockman.webp",
+    "source": "https://founderprism.app/?clip=tt-7682190572718755085",
+    "credit": "Founder Prism archive"
+  },
+  "Greg Plitt": {
+    "image": "/portraits/greg-plitt.webp",
+    "source": "https://founderprism.app/?clip=ig-17928787001880631",
+    "credit": "Founder Prism archive"
+  },
+  "Guy Kawasaki": {
+    "image": "/portraits/guy-kawasaki.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Guy_Kawasaki_at_Wikimania_2015_-_2_(cropped).jpg",
+    "credit": "VGrigas (WMF)",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "Israel Adesanya": {
+    "image": "/portraits/israel-adesanya.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Israel_Adesanya_at_UFC_230.jpg",
+    "credit": "MMMAnytt",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+  },
+  "J.K. Rowling": {
+    "image": "/portraits/j-k-rowling.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:J._K._Rowling_2010.jpg",
+    "credit": "Daniel Ogren",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Jack Dorsey": {
+    "image": "/portraits/jack-dorsey.webp",
+    "source": "https://founderprism.app/?clip=ig-17854449702119695",
+    "credit": "Founder Prism archive"
+  },
+  "Jack Ma": {
+    "image": "/portraits/jack-ma.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:20th_Anniversary_Schwab_Foundation_Gala_Dinner_(44887783681)_(cropped).jpg",
+    "credit": "Foundations World Economic Forum",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "James Altucher": {
+    "image": "/portraits/james-altucher.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:James-0144.jpg",
+    "credit": "Chooseyourself-altucher",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "James Dyson": {
+    "image": "/portraits/james-dyson.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Sir_James_Dyson_CBE_FREng_FRS.jpg",
+    "credit": "Royal Society uploader",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "Jamie Dimon": {
+    "image": "/portraits/jamie-dimon.webp",
+    "source": "https://founderprism.app/?clip=tt-7636562769059351821",
+    "credit": "Founder Prism archive"
+  },
+  "Jason Calacanis": {
+    "image": "/portraits/jason-calacanis.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Jason_Calacanis_at_LAUNCH_Festival_2016_(cropped).jpg",
+    "credit": "Preshdineshkumar",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "Jason Fried": {
+    "image": "/portraits/jason-fried.webp",
+    "source": "https://github.com/jasonfried",
+    "credit": "GitHub Jason Fried"
+  },
+  "Jason Lemkin": {
+    "image": "/portraits/jason-lemkin.webp",
+    "source": "https://founderprism.app/?clip=tt-7591186520908827935",
+    "credit": "Founder Prism archive"
+  },
+  "Jeff Bezos": {
+    "image": "/portraits/jeff-bezos.webp",
+    "source": "https://founderprism.app/?clip=tt-7627563368135658765",
+    "credit": "Founder Prism archive"
+  },
+  "Jensen Huang": {
+    "image": "/portraits/jensen-huang.webp",
+    "source": "https://founderprism.app/?clip=ig-18018356174318383",
+    "credit": "Founder Prism archive"
+  },
+  "Jerry Seinfeld": {
+    "image": "/portraits/jerry-seinfeld.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Jerry_Seinfeld_2023.jpg",
+    "credit": "Zafrir Keren - צפריר קרן",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "Jim Carrey": {
+    "image": "/portraits/jim-carrey.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Jim_Carrey_2020_cropped.jpg",
+    "credit": "SHOWTIME",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+  },
+  "Jocko Willink": {
+    "image": "/portraits/jocko-willink.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Jocko-Willink-SEAL.jpg",
+    "credit": "U.S. Navy",
+    "license": "Public domain"
+  },
+  "Joe Rogan": {
+    "image": "/portraits/joe-rogan.webp",
+    "source": "https://founderprism.app/?clip=tt-7652875122319035662",
+    "credit": "Founder Prism archive"
+  },
+  "Jon Jones": {
+    "image": "/portraits/jon-jones.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Jon_Jones_-_Supporting_Brain_Health_Study.jpg",
+    "credit": "Senate Democrats",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Jony Ive": {
+    "image": "/portraits/jony-ive.webp",
+    "source": "https://founderprism.app/?clip=tt-7646210757939580174",
+    "credit": "Founder Prism archive"
+  },
+  "Jordan Belfort": {
+    "image": "/portraits/jordan-belfort.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:JordanBelfort2017.png",
+    "credit": "Tai Lopez",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+  },
+  "Josh Waitzkin": {
+    "image": "/portraits/josh-waitzkin.webp",
+    "source": "https://founderprism.app/?clip=tt-7707378217912454414",
+    "credit": "Founder Prism archive"
+  },
+  "Jule Kim": {
+    "image": "/portraits/jule-kim.webp",
+    "source": "https://founderprism.app/?clip=ig-18061605028523024",
+    "credit": "Founder Prism archive"
+  },
+  "Justin Kan": {
+    "image": "/portraits/justin-kan.webp",
+    "source": "https://founderprism.app/?clip=ig-18042203062642605",
+    "credit": "Founder Prism archive"
+  },
+  "Justin Waller": {
+    "image": "/portraits/justin-waller.webp",
+    "source": "https://founderprism.app/?clip=ig-18008853479387237",
+    "credit": "Founder Prism archive"
+  },
+  "Keith Rabois": {
+    "image": "/portraits/keith-rabois.webp",
+    "source": "https://founderprism.app/?clip=tt-7591211750159027487",
+    "credit": "Founder Prism archive"
+  },
+  "Kevin Conroy": {
+    "image": "/portraits/kevin-conroy.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Kevin_Conroy_(48649649367).jpg",
+    "credit": "Super Festivals from Ft. Lauderdale, USA",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Kevin O’Leary": {
+    "image": "/portraits/kevin-oleary.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Kevin_O%27Leary_2012-crop.jpg",
+    "credit": "Randstad Canada",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Kevin Rose": {
+    "image": "/portraits/kevin-rose.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Kevin_Rose_TC_2025_(cropped).jpg",
+    "credit": "TechCrunch",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  "Kevin Systrom": {
+    "image": "/portraits/kevin-systrom.webp",
+    "source": "https://founderprism.app/?clip=tt-7699151922602773773",
+    "credit": "Founder Prism archive"
+  },
+  "Kobe Bryant": {
+    "image": "/portraits/kobe-bryant.webp",
+    "source": "https://founderprism.app/?clip=ig-18040513420793196",
+    "credit": "Founder Prism archive"
+  },
+  "Larry Ellison": {
+    "image": "/portraits/larry-ellison.webp",
+    "source": "https://founderprism.app/?clip=tt-7553266098209180959",
+    "credit": "Founder Prism archive"
+  },
+  "Larry Page": {
+    "image": "/portraits/larry-page.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Larry_Page_in_the_European_Parliament,_17.06.2009_(cropped_2).jpg",
+    "credit": "Stansfield PL",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "Lee Robinson": {
+    "image": "/portraits/lee-robinson.webp",
+    "source": "https://github.com/leerob",
+    "credit": "GitHub Lee Robinson"
+  },
+  "Lex Fridman": {
+    "image": "/portraits/lex-fridman.webp",
+    "source": "https://founderprism.app/?clip=tt-7527098251191799071",
+    "credit": "Founder Prism archive"
+  },
+  "Luca Ferrari": {
+    "image": "/portraits/luca-ferrari.webp",
+    "source": "https://founderprism.app/?clip=tt-7688065983814192398",
+    "credit": "Founder Prism archive"
+  },
+  "Luke Belmar": {
+    "image": "/portraits/luke-belmar.webp",
+    "source": "https://founderprism.app/?clip=tt-7656647516699577613",
+    "credit": "Founder Prism archive"
+  },
+  "Marc Andreessen": {
+    "image": "/portraits/marc-andreessen.webp",
+    "source": "https://founderprism.app/?clip=tt-7649582448522628365",
+    "credit": "Founder Prism archive"
+  },
+  "Marc Benioff": {
+    "image": "/portraits/marc-benioff.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Marc_Benioff.jpg",
+    "credit": "Salesforce.",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "Marc Randolph": {
+    "image": "/portraits/marc-randolph.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Marc_Randolph_by_Gage_Skidmore.jpg",
+    "credit": "Gage Skidmore",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "Mark Pincus": {
+    "image": "/portraits/mark-pincus.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Mark_Pincus_(1)_2025.jpg",
+    "credit": "Katt0428",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "Mark Zuckerberg": {
+    "image": "/portraits/mark-zuckerberg.webp",
+    "source": "https://founderprism.app/?clip=tt-7685530038531280142",
+    "credit": "Founder Prism archive"
+  },
+  "Matt Abrahams": {
+    "image": "/portraits/matt-abrahams.webp",
+    "source": "https://www.gsb.stanford.edu/faculty-research/faculty/matt-forrest-abrahams",
+    "credit": "www.gsb.stanford.edu"
+  },
+  "Matt Gray": {
+    "image": "/portraits/matt-gray.webp",
+    "source": "https://www.youtube.com/@realmattgray",
+    "credit": "Matt Gray"
+  },
+  "Max Levchin": {
+    "image": "/portraits/max-levchin.webp",
+    "source": "https://founderprism.app/?clip=tt-7654884701252963597",
+    "credit": "Founder Prism archive"
+  },
+  "Mel Robbins": {
+    "image": "/portraits/mel-robbins.webp",
+    "source": "https://founderprism.app/?clip=tt-7644355159182675213",
+    "credit": "Founder Prism archive"
+  },
+  "Melanie Perkins": {
+    "image": "/portraits/melanie-perkins.webp",
+    "source": "https://founderprism.app/?clip=ig-18125603554376853",
+    "credit": "Founder Prism archive"
+  },
+  "Michael Bloomberg": {
+    "image": "/portraits/michael-bloomberg.webp",
+    "source": "https://founderprism.app/?clip=tt-7650895779623652622",
+    "credit": "Founder Prism archive"
+  },
+  "Michael Chandler": {
+    "image": "/portraits/michael-chandler.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:MichaelChandler0523_(cropped).jpg",
+    "credit": "Gage Skidmore",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "Michael Dell": {
+    "image": "/portraits/michael-dell.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Michael_Dell_(52548152888)_(cropped).jpg",
+    "credit": "Village Global",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Michael Rubin": {
+    "image": "/portraits/michael-rubin.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Michael_Rubin_2023.jpg",
+    "credit": "Alex Subers",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "Mike Krieger": {
+    "image": "/portraits/mike-krieger.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Mike_Krieger_in_2018_(cropped).jpg",
+    "credit": "Christopher Michel",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "Mohnish Pabrai": {
+    "image": "/portraits/mohnish-pabrai.webp",
+    "source": "https://www.youtube.com/@MohnishPabrai",
+    "credit": "Mohnish Pabrai"
+  },
+  "MrBeast": {
+    "image": "/portraits/mrbeast.webp",
+    "source": "https://founderprism.app/?clip=ig-18281415646201257",
+    "credit": "Founder Prism archive"
+  },
+  "Naval Ravikant": {
+    "image": "/portraits/naval-ravikant.webp",
+    "source": "https://founderprism.app/?clip=tt-7694065145399545101",
+    "credit": "Founder Prism archive"
+  },
+  "Nikesh Arora": {
+    "image": "/portraits/nikesh-arora.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Nikesh_Arora_TechCrunch_Disrupt_2015.jpg",
+    "credit": "TechCrunch",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Niklas Gustavsson": {
+    "image": "/portraits/niklas-gustavsson.webp",
+    "source": "https://founderprism.app/?clip=tt-7660235036918025486",
+    "credit": "Founder Prism archive"
+  },
+  "Noah Kagan": {
+    "image": "/portraits/noah-kagan.webp",
+    "source": "https://founderprism.app/?clip=ig-18065249797538444",
+    "credit": "Founder Prism archive"
+  },
+  "Palmer Luckey": {
+    "image": "/portraits/palmer-luckey.webp",
+    "source": "https://founderprism.app/?clip=tt-7642499899207978254",
+    "credit": "Founder Prism archive"
+  },
+  "Pat Grady": {
+    "image": "/portraits/pat-grady.webp",
+    "source": "https://founderprism.app/?clip=ig-18055572092325784",
+    "credit": "Founder Prism archive"
+  },
+  "Patrick Bet-David": {
+    "image": "/portraits/patrick-bet-david.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Patrick_Bet-David_(54234423976)_(cropped).jpg",
+    "credit": "Gage Skidmore from Surprise, AZ, United States of America",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "Patrick Collison": {
+    "image": "/portraits/patrick-collison.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Patrick_Collison_(cropped).jpg",
+    "credit": "JD Lasica",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Paul Graham": {
+    "image": "/portraits/paul-graham.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Paulgraham_240x320.jpg",
+    "credit": "Crédit photo: Sarah Harlin",
+    "license": "Public domain"
+  },
+  "Peter Rahal": {
+    "image": "/portraits/peter-rahal.webp",
+    "source": "https://founderprism.app/?clip=tt-7689921398726298893",
+    "credit": "Founder Prism archive"
+  },
+  "Peter Thiel": {
+    "image": "/portraits/peter-thiel.webp",
+    "source": "https://founderprism.app/?clip=tt-7609040317219720461",
+    "credit": "Founder Prism archive"
+  },
+  "Pierre Omidyar": {
+    "image": "/portraits/pierre-omidyar.webp",
+    "source": "https://founderprism.app/?clip=ig-17973621239741375",
+    "credit": "Founder Prism archive"
+  },
+  "Raoul Pal": {
+    "image": "/portraits/raoul-pal.webp",
+    "source": "https://www.realvision.com/contributor/raoul-pal",
+    "credit": "www.realvision.com"
+  },
+  "Reed Hastings": {
+    "image": "/portraits/reed-hastings.webp",
+    "source": "https://founderprism.app/?clip=tt-7657760551262522637",
+    "credit": "Founder Prism archive"
+  },
+  "Reid Hoffman": {
+    "image": "/portraits/reid-hoffman.webp",
+    "source": "https://founderprism.app/?clip=tt-7638788719763361038",
+    "credit": "Founder Prism archive"
+  },
+  "Richard Branson": {
+    "image": "/portraits/richard-branson.webp",
+    "source": "https://founderprism.app/?clip=tt-7617266129739861261",
+    "credit": "Founder Prism archive"
+  },
+  "Rick Rubin": {
+    "image": "/portraits/rick-rubin.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:RickRubinSept09.jpg",
+    "credit": "jasontheexploder at https://www.flickr.com/photos/26251139@N00/",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+  },
+  "Rob Reid": {
+    "image": "/portraits/rob-reid.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:RobReid.jpg",
+    "credit": "https://www.flickr.com/photos/76140484@N06/",
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5"
+  },
+  "Robert Kiyosaki": {
+    "image": "/portraits/robert-kiyosaki.webp",
+    "source": "https://founderprism.app/?clip=tt-7656214886959058190",
+    "credit": "Founder Prism archive"
+  },
+  "Roelof Botha": {
+    "image": "/portraits/roelof-botha.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Roelof_Botha_TechCrunch_Disrupt_2025_(cropped).jpg",
+    "credit": "TechCrunch",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  "Roland Frasier": {
+    "image": "/portraits/roland-frasier.webp",
+    "source": "https://founderprism.app/?clip=ig-17847786306294327",
+    "credit": "Founder Prism archive"
+  },
+  "Ron Johnson": {
+    "image": "/portraits/ron-johnson.webp",
+    "source": "https://founderprism.app/?clip=ig-18351324781111807",
+    "credit": "Founder Prism archive"
+  },
+  "Ryan Serhant": {
+    "image": "/portraits/ryan-serhant.webp",
+    "source": "https://founderprism.app/?clip=tt-7699260352105680141",
+    "credit": "Founder Prism archive"
+  },
+  "Sam Altman": {
+    "image": "/portraits/sam-altman.webp",
+    "source": "https://founderprism.app/?clip=tt-7655070252904041742",
+    "credit": "Founder Prism archive"
+  },
+  "Sam Parr": {
+    "image": "/portraits/sam-parr.webp",
+    "source": "https://founderprism.app/?clip=tt-7658812256355962125",
+    "credit": "Founder Prism archive"
+  },
+  "Satya Nadella": {
+    "image": "/portraits/satya-nadella.webp",
+    "source": "https://founderprism.app/?clip=tt-7648092814525402381",
+    "credit": "Founder Prism archive"
+  },
+  "Scott Galloway": {
+    "image": "/portraits/scott-galloway.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Scott_Galloway_(51933097365)_(cropped).jpg",
+    "credit": "Phil Whitehouse from London, United Kingdom",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Scott Wu": {
+    "image": "/portraits/scott-wu.webp",
+    "source": "https://founderprism.app/?clip=tt-7712696465956637966",
+    "credit": "Founder Prism archive"
+  },
+  "Sergey Brin": {
+    "image": "/portraits/sergey-brin.webp",
+    "source": "https://founderprism.app/?clip=tt-7654915663508622605",
+    "credit": "Founder Prism archive"
+  },
+  "Seth Godin": {
+    "image": "/portraits/seth-godin.webp",
+    "source": "https://founderprism.app/?clip=ig-18421721956005181",
+    "credit": "Founder Prism archive"
+  },
+  "Shaan Puri": {
+    "image": "/portraits/shaan-puri.webp",
+    "source": "https://www.shaanpuri.com/",
+    "credit": "www.shaanpuri.com"
+  },
+  "Sheryl Sandberg": {
+    "image": "/portraits/sheryl-sandberg.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Sheryl_Sandberg_WEF_2013_(crop_by_James_Tamim).jpg",
+    "credit": "World Economic Forum from Cologny, Switzerland",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "Simon Sinek": {
+    "image": "/portraits/simon-sinek.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Simon_Sinek_speaks_to_I_MIG_Marines_(2)_(cropped).jpg",
+    "credit": "Lance Cpl. Brendan Mullin",
+    "license": "Public domain"
+  },
+  "Simon Squibb": {
+    "image": "/portraits/simon-squibb.webp",
+    "source": "https://www.youtube.com/@SimonSquibb",
+    "credit": "Simon Squibb"
+  },
+  "Steve Jobs": {
+    "image": "/portraits/steve-jobs.webp",
+    "source": "https://founderprism.app/?clip=tt-7623574972790803725",
+    "credit": "Founder Prism archive"
+  },
+  "Steve Wozniak": {
+    "image": "/portraits/steve-wozniak.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Steve_Wozniak_by_Gage_Skidmore_3_(cropped).jpg",
+    "credit": "Gage Skidmore",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "T. Harv Eker": {
+    "image": "/portraits/t-harv-eker.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:T._Harv_Eker_at_MMI_Burlingame_2009-05-09_2.JPG",
+    "credit": "BrokenSphere",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "Teddy Atlas": {
+    "image": "/portraits/teddy-atlas.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Teddy_Atlas.jpg",
+    "credit": "Mike L Photo's",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Tim Cook": {
+    "image": "/portraits/tim-cook.webp",
+    "source": "https://founderprism.app/?clip=tt-7655781689267850510",
+    "credit": "Founder Prism archive"
+  },
+  "Tim Ferriss": {
+    "image": "/portraits/tim-ferriss.webp",
+    "source": "https://founderprism.app/?clip=ig-18025631458942796",
+    "credit": "Founder Prism archive"
+  },
+  "Tim Grover": {
+    "image": "/portraits/tim-grover.webp",
+    "source": "https://founderprism.app/?clip=ig-18120395854351576",
+    "credit": "Founder Prism archive"
+  },
+  "Tobi Lütke": {
+    "image": "/portraits/tobi-lutke.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:NYC-Commerce-Tobi-L%C3%BCtki-561.jpg",
+    "credit": "Benjamin Forrest",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "Tom Bilyeu": {
+    "image": "/portraits/tom-bilyeu.webp",
+    "source": "https://www.youtube.com/@TomBilyeu",
+    "credit": "Tom Bilyeu"
+  },
+  "Tom Platz": {
+    "image": "/portraits/tom-platz.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:13_Maggio_1995_Paolo_Tassetto_con_Tom_Platz,_Mr._Universo_(cropped).JPG",
+    "credit": "Ciuffo",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "Tony Fadell": {
+    "image": "/portraits/tony-fadell.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Tony_Fadell_at_Web_Summit_2022_(cropped).jpg",
+    "credit": "Web Summit",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "Tony Xu": {
+    "image": "/portraits/tony-xu.webp",
+    "source": "https://founderprism.app/?clip=tt-7650494250588605709",
+    "credit": "Founder Prism archive"
+  },
+  "Travis Kalanick": {
+    "image": "/portraits/travis-kalanick.webp",
+    "source": "https://founderprism.app/?clip=ig-17852950725206504",
+    "credit": "Founder Prism archive"
+  },
+  "Varun Mohan": {
+    "image": "/portraits/varun-mohan.webp",
+    "source": "https://founderprism.app/?clip=ig-18045371126127658",
+    "credit": "Founder Prism archive"
+  },
+  "Vinod Khosla": {
+    "image": "/portraits/vinod-khosla.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:2024-03-14_SXSW_Vinod-Khosla_08741.jpg",
+    "credit": "Jay Dixit",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  "Vlad Tenev": {
+    "image": "/portraits/vlad-tenev.webp",
+    "source": "https://founderprism.app/?clip=tt-7711893011021516046",
+    "credit": "Founder Prism archive"
+  },
+  "Warren Buffett": {
+    "image": "/portraits/warren-buffett.webp",
+    "source": "https://founderprism.app/?clip=tt-7627656912489680142",
+    "credit": "Founder Prism archive"
+  }
+}

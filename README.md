@@ -26,6 +26,10 @@ Everyone introduces different people in successive rounds, taking the newest eli
 
 Video previews pair each credited person with one company they founded or co-founded when a source confirms it. Guests and people without a confirmed company appear by name. The [company credits](https://founderprism.app/data/founder-companies.json) include the supporting source for each pairing, also returned by the MCP tool `list_founders`.
 
+The card and spotlight artwork uses a reusable painted portrait for a solo subject with an available reference. Other clips blend their original still with an ImageGen dry-brush texture. The video player and MCP `poster` use the original frame. [Portrait credits](public/data/portraits.json) record each photographic source, creator and applicable license. The images are adaptations. Photo license terms apply separately from the MIT software license. Human-readable credits are available on the About page.
+
+For new portraits, give ImageGen a named photographic reference and an existing painted cover as the style reference. Preserve the first subject’s facial proportions, age, and distinguishing features. Frame a centered chest-up portrait with headroom, sculptural light, ivory dry-brushed oils, visible bristles, and dark corners for playback controls. Exclude text, logos and borders. Export a 720 × 442 WebP and add the photographic source to the credits.
+
 On phones, the player stays visible above the scrolling transcript. Cue buttons seek the video, and clip actions provide saving, downloads, and version selection where applicable. Publication dates, platforms, attribution evidence, and transcript review notes remain available in the public catalog and MCP.
 
 ## Popular clips

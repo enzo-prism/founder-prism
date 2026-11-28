@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { portraitCredits } from "./portraitCredits";
 import PrismMark from "./PrismMark";
 
 export default function About() {
@@ -41,6 +42,30 @@ export default function About() {
             Connect your agent <ArrowUpRight size={15} />
           </a>
         </div>
+        <details className="art-credits">
+          <summary>Thumbnail artwork and photo credits</summary>
+          <p>
+            Founder portraits are AI-assisted black-and-white paintings based on
+            photographs. Shared interviews and clips without a portrait use the
+            original frame with a painted texture.
+          </p>
+          <ul>
+            {[...portraitCredits].map(([name, art]) => (
+              <li key={name}>
+                <a href={art.source}>{name}</a> · {art.credit}
+                {art.license &&
+                  (art.licenseUrl ? (
+                    <>
+                      {" "}
+                      · <a href={art.licenseUrl}>{art.license}</a>
+                    </>
+                  ) : (
+                    <> · {art.license}</>
+                  ))}
+              </li>
+            ))}
+          </ul>
+        </details>
         <section
           className="about-sources"
           aria-label="Prism and the original accounts"
