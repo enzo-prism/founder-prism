@@ -1,0 +1,42 @@
+{
+  "version": "1.0",
+  "protocolVersion": "2025-06-18",
+  "serverInfo": {
+    "name": "founder-prism",
+    "title": "Founder Prism",
+    "version": "2.0.0"
+  },
+  "description": "Search what great founders said: plain-language advice, exact timestamped quotes, transcripts, founder profiles and video downloads from 1,364 clips.",
+  "documentationUrl": "https://founderprism.app/agents",
+  "iconUrl": "https://founderprism.app/prism-favicon.png",
+  "transport": {
+    "type": "streamable-http",
+    "endpoint": "https://founderprism.app/mcp"
+  },
+  "authentication": {
+    "required": false
+  },
+  "capabilities": {
+    "tools": {},
+    "resources": {},
+    "prompts": {},
+    "completions": {}
+  },
+  "tools": [
+    "find_advice",
+    "search_passages",
+    "search_clips",
+    "browse",
+    "get_founder",
+    "list_founders",
+    "get_clip",
+    "get_transcript",
+    "get_library"
+  ],
+  "prompts": [
+    "ask_the_founders",
+    "founder_playbook",
+    "compare_founders",
+    "research_lessons"
+  ]
+}

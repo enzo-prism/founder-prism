@@ -1120,6 +1120,52 @@ nav > a {
   align-items: center;
   font-size: 13px;
 }
+.client-list li {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 0;
+}
+.client-list .code-box {
+  margin: 0;
+  padding: 11px 13px;
+}
+.client-list .code-box pre {
+  flex: 1;
+}
+.client-name {
+  color: #eee;
+  font-weight: 560;
+}
+.client-steps {
+  color: #aaa;
+  line-height: 1.55;
+}
+.agents-page .install-link {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #3a3a3a;
+  border-radius: 8px;
+  background: #141414;
+  color: #f2f2f2;
+  font-weight: 560;
+  text-decoration: none;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.agents-page .install-link:hover {
+  border-color: #8b7bd0;
+  background: #1a1820;
+}
+@media (max-width: 670px) {
+  .client-list li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .agents-page .agent-marks {
   padding: 0;
 }

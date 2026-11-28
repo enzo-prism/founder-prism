@@ -1,14 +1,21 @@
 # Founder Prism
 
-Public video library of founder advice published by @the_design_prism. Use the Streamable HTTP MCP endpoint at /mcp. No key is required.
+> Public video library of founder advice published by @the_design_prism: 1,364 short clips of founders and investors with timestamped transcripts, a written lesson per clip and 13 topics. Agents connect to the read-only MCP server at https://founderprism.app/mcp (Streamable HTTP, no key).
 
-- [About Prism and the original accounts](/about)
-- [Agent connection guide](/agents) with instructions for [Grok Bot](/agents/grok), [Muse](/agents/muse), [Claude](/agents/claude), and [Codex](/agents/codex).
+- [Agent connection guide](/agents) with one-click Cursor and VS Code installs, Claude Code, Codex and Gemini CLI commands, and guides for [Grok Bot](/agents/grok), [Muse](/agents/muse), [Claude](/agents/claude) and [Codex](/agents/codex)
+- [MCP server card](/.well-known/mcp/server-card.json)
 - [Full catalog, including transcripts and video downloads](/data/catalog.json)
+- [Topics, usefulness scores and lesson headlines](/data/topics.json)
+- [Featured founder quotes](/data/quotes.json)
+- [About Prism and the original accounts](/about)
 - [Source code](https://github.com/enzo-prism/founder-prism)
 
-Use list_founders to resolve a name and search_passages to locate evidence. Read context with get_transcript. get_clip returns all media versions, original source URLs, file sizes, and SHA-256 hashes. Preserve the attribution and transcript review fields. Cite a clip with /?clip={id}&t={seconds}. Downloads are available at /transcripts/{id}.txt, .json, and .vtt.
+## Using the MCP server
 
-Pass category="popular" to search_clips or search_passages for clips with at least 50,000 views on one Instagram or TikTok post. Add platform to require that platform to meet the threshold. Each measured source includes views and viewsAsOf.
+Call find_advice first for any founder or startup question in plain language. It returns the strongest clips from different founders, each with its lesson, the passage that answers and a watchAt link to that second. search_passages gathers more evidence (exact: true finds a known quote). search_clips and browse list clips by founder, topic, popularity, length or date. get_founder profiles one person. get_transcript returns a whole clip as timestamped text. get_clip returns every media version, original source URLs, file sizes and SHA-256 hashes.
 
-[Featured founder quotes](/data/quotes.json) contains verbatim excerpts. Resolve each url against the site origin to watch the exact excerpt. at and end are word-aligned playback times in seconds for the default video. cueAt identifies the original transcript cue.
+Cite a moment with /?clip={id}&t={seconds}. Transcript downloads are at /transcripts/{id}.txt, .json and .vtt. Lines marked "Speaker A (unidentified)" were not matched to a person, so write "in a clip credited to X" rather than "X said". The lesson field is an editorial summary, not a quote. Preserve the credit and review fields.
+
+Pass category="popular" for clips with at least 50,000 views on one Instagram or TikTok post. Add platform to require that platform to meet the threshold. Each measured source includes views and viewsAsOf.
+
+In quotes.json, resolve each url against the site origin to watch the exact excerpt. at and end are word-aligned playback times in seconds for the default video. cueAt identifies the original transcript cue.

@@ -4,86 +4,151 @@ import {
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
 const endpoint = new URL(process.argv[2] || "http://127.0.0.1:4398/mcp");
-const client = new Client({ name: "founder-prism-verifier", version: "1.0.0" });
+const client = new Client({ name: "founder-prism-verifier", version: "2.0.0" });
 await client.connect(new StreamableHTTPClientTransport(endpoint));
+
+const expected = [
+  "find_advice",
+  "search_passages",
+  "search_clips",
+  "browse",
+  "list_founders",
+  "get_founder",
+  "get_clip",
+  "get_transcript",
+  "get_library",
+];
 const { tools } = await client.listTools();
-assert.equal(tools.length, 6);
+assert.deepEqual(tools.map((t) => t.name).sort(), [...expected].sort());
+for (const t of tools) {
+  assert(t.title && t.description, t.name + " needs a title and description");
+  assert.equal(t.annotations?.readOnlyHint, true, t.name + " must be read-only");
+}
+assert.match(client.getInstructions() ?? "", /find_advice/);
+
 const call = async (name, args = {}) => {
   const r = await client.callTool({ name, arguments: args });
-  assert(!r.isError, JSON.stringify(r.content));
+  assert(!r.isError, name + ": " + JSON.stringify(r.content));
   return r.structuredContent ?? JSON.parse(r.content[0].text);
 };
+
+// Overview
 const scope = await call("get_library");
 assert.equal(new URL(scope.featuredQuotes).pathname, "/data/quotes.json");
 assert.equal(scope.popularThreshold, 50_000);
+assert.equal(scope.topics.length, 13);
+assert(scope.topics.every((t) => t.clips > 0));
+
+// Plain-language questions return relevant founders, each with a cited passage.
+const hiring = await call("find_advice", { question: "how do I hire my first engineers?" });
+assert.equal(hiring.items.length, 5);
+assert(hiring.interpretedAs.topics.includes("hiring"));
+assert(hiring.items.every((i) => i.passage && i.watchAt.includes("&t=") && i.lesson));
+assert.equal(new Set(hiring.items.map((i) => i.people[0])).size, 5, "one clip per founder");
+assert(hiring.items.filter((i) => i.topics.includes("hiring")).length >= 3);
+for (const question of ["fundraising advice", "dealing with failure", "competing with a much bigger company"]) {
+  const r = await call("find_advice", { question, limit: 3 });
+  assert.equal(r.items.length, 3, question);
+}
+const scoped = await call("find_advice", { question: "design", founder: "chesky", limit: 3 });
+assert(scoped.items.length && scoped.items.every((i) => i.people.includes("Brian Chesky")));
+const typo = await client.callTool({ name: "find_advice", arguments: { question: "hiring", founder: "Nobody Atall" } });
+assert(typo.isError && /list_founders/.test(typo.content[0].text));
+
+// Passages: ranked by default, exact phrase on request.
+const ranked = await call("search_passages", { query: "fundraising advice", limit: 5 });
+assert(ranked.total > 5 && ranked.items[0].passage);
+const exact = await call("search_passages", {
+  founder: "Brian Chesky",
+  query: "hundred people",
+  exact: true,
+  limit: 3,
+});
+assert(exact.items.length && exact.items.every((i) => i.passage.toLowerCase().includes("hundred people")));
+assert(exact.items[0].watchAt.includes("&t="));
+const { id } = exact.items[0];
+
+// Clips, popularity and paging
 const popular = await call("search_clips", { category: "popular", limit: 1 });
 assert.equal(popular.total, scope.popularClips);
 for (const platform of ["Instagram", "TikTok"]) {
-  const ranked = await call("search_clips", {
-    category: "popular",
-    platform,
-    limit: 2,
-  });
-  assert(ranked.items.length);
-  for (const item of ranked.items) {
+  const top = await call("search_clips", { category: "popular", platform, limit: 2 });
+  assert(top.items.length);
+  for (const item of top.items) {
     assert(item.tags.includes("Popular"));
     const clip = await call("get_clip", { id: item.id });
-    assert(
-      clip.sources.some((s) => s.platform === platform && s.views >= 50_000),
-    );
+    assert(clip.sources.some((s) => s.platform === platform && s.views >= 50_000));
   }
 }
+const chesky = await call("search_clips", { founder: "Brian Chesky", limit: 1 });
+assert(chesky.total > 1 && chesky.nextOffset === 1);
+const next = await call("search_clips", { founder: "Brian Chesky", limit: 1, offset: 1 });
+assert.notEqual(next.items[0].id, chesky.items[0].id);
+const topical = await call("search_clips", { topic: "fundraising", sort: "usefulness", limit: 5 });
+assert(topical.items.every((i) => i.topics.includes("fundraising")));
+const short = await call("search_clips", { maxSeconds: 30, limit: 5 });
+assert(short.items.every((i) => i.seconds <= 30));
+
+// Collections
+for (const collection of ["handpicked", "popular", "recent", "short", "top_rated", "quotes"]) {
+  const page = await call("browse", { collection, limit: 3 });
+  assert(page.items.length === 3, collection);
+}
+const quotes = await call("browse", { collection: "quotes", limit: 2 });
+assert(quotes.items[0].text && quotes.items[0].watchAt.includes("&t="));
+
+// People
 const people = await call("list_founders", { query: "chesky" });
-const chesky = people.items.find((p) => p.name === "Brian Chesky");
-assert.equal(chesky?.company, "Airbnb");
-assert.match(chesky.source, /^https:/);
-assert.equal(chesky.companies[0].company, "Airbnb");
-assert(chesky.netWorth.usd > 0 && chesky.netWorth.asOf && chesky.netWorth.source);
+const person = people.items.find((p) => p.name === "Brian Chesky");
+assert.equal(person?.company, "Airbnb");
+assert.match(person.source, /^https:/);
+assert(person.netWorth.usd > 0 && person.netWorth.asOf && person.netWorth.source);
+const busiest = await call("list_founders", { sort: "clips", limit: 2 });
+assert(busiest.items[0].clips >= busiest.items[1].clips);
+const profile = await call("get_founder", { name: "chesky" });
+assert.equal(profile.name, "Brian Chesky");
+assert(profile.bestClips.length && profile.topics.length && profile.portrait?.image);
 assert.equal(new URL(scope.founderDirectory).pathname, "/data/founders.json");
-const clips = await call("search_clips", { founder: "Brian Chesky", limit: 1 });
-assert(clips.total > 1 && clips.nextOffset === 1);
-const next = await call("search_clips", {
-  founder: "Brian Chesky",
-  limit: 1,
-  offset: 1,
-});
-assert.notEqual(next.items[0].id, clips.items[0].id);
-const hits = await call("search_passages", {
-  founder: "Brian Chesky",
-  query: "hundred people",
-  limit: 3,
-});
-assert(hits.items[0].watchAt.includes("&t="));
-const { id } = hits.items[0];
+
+// Clip detail and transcript
 const clip = await call("get_clip", { id });
 assert.match(clip.sources[0].sha256, /^[a-f0-9]{64}$/);
 assert(clip.sources[0].downloadUrl && clip.transcript.text);
-const transcript = await call("get_transcript", { id, limit: 1 });
-assert(transcript.items.length === 1 && transcript.total > 1);
-const result = await client.callTool({
-  name: "get_clip",
-  arguments: { id: "missing" },
-});
-assert(result.isError);
-assert(
-  (await client.listResources()).resources.some(
-    (r) => r.uri === "founder-prism://archive/overview",
-  ),
+const text = await call("get_transcript", { id });
+assert(text.text.startsWith("[0:") && text.cues > 1);
+const cues = await call("get_transcript", { id, format: "cues", limit: 1 });
+assert(cues.items.length === 1 && cues.total === text.cues);
+const missing = await client.callTool({ name: "get_clip", arguments: { id: "missing" } });
+assert(missing.isError);
+
+// Resources and prompts
+const { resources } = await client.listResources();
+assert(resources.some((r) => r.uri === "founder-prism://archive/overview"));
+assert(resources.some((r) => r.uri === "founder-prism://topics/hiring"));
+assert((await client.listResourceTemplates()).resourceTemplates.length >= 3);
+const transcript = await client.readResource({ uri: "founder-prism://clips/" + id + "/transcript" });
+assert.equal(JSON.parse(transcript.contents[0].text).segments.length, text.cues);
+const topicResource = await client.readResource({ uri: "founder-prism://topics/hiring" });
+assert(JSON.parse(topicResource.contents[0].text).bestClips.length);
+const founderResource = await client.readResource({ uri: "founder-prism://founders/Brian%20Chesky" });
+assert.equal(JSON.parse(founderResource.contents[0].text).name, "Brian Chesky");
+const { prompts } = await client.listPrompts();
+assert.deepEqual(
+  prompts.map((p) => p.name).sort(),
+  ["ask_the_founders", "compare_founders", "founder_playbook", "research_lessons"],
 );
-assert((await client.listResourceTemplates()).resourceTemplates.length);
-const resource = await client.readResource({
-  uri: "founder-prism://clips/" + id + "/transcript",
-});
-assert(
-  JSON.parse(resource.contents[0].text).segments.length === transcript.total,
-);
-const prompt = await client.getPrompt({
-  name: "research_lessons",
-  arguments: { topic: "customer focus" },
-});
+const prompt = await client.getPrompt({ name: "research_lessons", arguments: { topic: "customer focus" } });
 assert(prompt.messages[0].content.text.includes("customer focus"));
+const completion = await client.complete({
+  ref: { type: "ref/prompt", name: "founder_playbook" },
+  argument: { name: "founder", value: "ches" },
+});
+assert(completion.completion.values.includes("Brian Chesky"));
+
 console.log(
-  "Remote MCP passed tools, search, pagination, downloads, transcript resources and the research prompt for",
+  "Remote MCP passed",
+  tools.length,
+  "tools, plain-language advice, ranked and exact passages, filters, collections, founder profiles, transcripts, resources, prompts and completions for",
   scope.clips,
   "clips.",
 );

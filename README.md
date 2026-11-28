@@ -71,18 +71,37 @@ Open the Vite URL. The development server proxies the media route and MCP endpoi
 
 ## Agent access
 
-Choose [Grok Bot](https://founderprism.app/agents/grok), [Muse](https://founderprism.app/agents/muse), [Claude](https://founderprism.app/agents/claude), or [Codex](https://founderprism.app/agents/codex) on the homepage for client-specific setup and a full-access check. The Agents page also provides generic client configuration. Use a Streamable HTTP MCP client and the site's `/mcp` path. Access is public and read-only. The official MCP SDK negotiates current and legacy stateless HTTP clients.
+Founder Prism is a public, read-only MCP server at `https://founderprism.app/mcp` (Streamable HTTP, no key). Choose [Grok Bot](https://founderprism.app/agents/grok), [Muse](https://founderprism.app/agents/muse), [Claude](https://founderprism.app/agents/claude), or [Codex](https://founderprism.app/agents/codex) on the homepage for client-specific setup and a full-access check. The [Agents page](https://founderprism.app/agents) adds one-click installs for Cursor and VS Code and commands for Claude Code and Gemini CLI:
 
-| Tool              | What the agent can retrieve                                                         |
-| ----------------- | ----------------------------------------------------------------------------------- |
-| `get_library`     | Snapshot scope, credit guidance, and bulk catalog                                   |
-| `list_founders`   | Searchable directory with clip counts                                               |
-| `search_clips`    | Paginated clip metadata filtered by terms, person, platform, or Popular category    |
-| `search_passages` | Verbatim transcript passages and timestamped citations                              |
-| `get_clip`        | Every source version, watch and download links, file checksums, and transcript URLs |
-| `get_transcript`  | Paginated cues and complete TXT, JSON, and WebVTT exports                           |
+```sh
+claude mcp add --transport http founder-prism https://founderprism.app/mcp
+```
 
-`research_lessons` is a research prompt for comparing advice across clips. The resource `founder-prism://archive/overview` describes coverage. The URI template `founder-prism://clips/{id}/transcript` returns the complete transcript with attribution. The bulk export is available at `/data/catalog.json`. Use `/?clip={id}&t={seconds}` to cite a moment.
+```sh
+codex mcp add founder-prism --url https://founderprism.app/mcp
+```
+
+```sh
+gemini mcp add --transport http founder-prism https://founderprism.app/mcp
+```
+
+The official MCP SDK serves both the current protocol and legacy stateless HTTP clients.
+
+| Tool              | What the agent gets                                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `find_advice`     | A plain-language question answered by the best clips from different founders, each with the passage and a link |
+| `search_passages` | Ranked transcript passages with context and speaker labels, or `exact: true` to locate a quote                  |
+| `search_clips`    | Clips by words, founder, topic, length, platform or Popular, sorted by relevance, views, date or usefulness     |
+| `browse`          | Handpicked, popular, recent, short, top rated and featured quote collections                                    |
+| `get_founder`     | One person's companies, net worth, topics, handpicked clip, featured quote, portrait and best clips             |
+| `list_founders`   | Searchable directory with clip counts, companies and dated net-worth estimates                                  |
+| `get_clip`        | Every source version, watch and download links, file checksums and transcript URLs                              |
+| `get_transcript`  | A whole clip as timestamped text, or paged cues, plus TXT, JSON and WebVTT exports                              |
+| `get_library`     | Snapshot scope, the 13 topics with counts, usage and credit guidance, and bulk data links                       |
+
+Search is ranked, so agents can ask the way people talk. [server/search.mjs](server/search.mjs) folds and stems words, drops filler, and expands founder vocabulary (hiring also searches recruiting and talent; fundraising also searches investors and valuation). It infers the library topic a question points to and ranks with BM25 over each clip's lesson, title, speakers, topics and transcript. Passages are windows of consecutive cues long enough to hold a complete thought. Usefulness scores and reach from [topics.json](public/data/topics.json) and the catalog nudge the ranking. `find_advice` keeps one clip per founder by default, so answers show several perspectives.
+
+Server instructions tell agents to call `find_advice` first, to cite each quote with its `watchAt` link, and to avoid putting words from an unidentified speaker in the credited founder's mouth. The prompts `ask_the_founders`, `founder_playbook`, `compare_founders` and `research_lessons` package common research flows, and founder names autocomplete. Resources: `founder-prism://archive/overview`, `founder-prism://topics/{topic}` (listed), `founder-prism://founders/{name}` and `founder-prism://clips/{id}/transcript`. The bulk export is available at `/data/catalog.json`. Use `/?clip={id}&t={seconds}` to cite a moment. Discovery files live at [/llms.txt](public/llms.txt) and [/.well-known/mcp/server-card.json](public/.well-known/mcp/server-card.json), and [server.json](server.json) is ready for the official MCP Registry.
 
 To test a deployment, pass its full MCP URL to `node scripts/check-mcp.mjs`.
 

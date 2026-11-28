@@ -7,7 +7,7 @@ const guides = {
     steps: [
       "In Grok Bot on desktop, open Connect apps and choose Add a custom connector.",
       "Select a remote MCP server, name it Founder Prism, and paste the server URL below. Leave authentication empty.",
-      "Enable the connector for your bot and keep all six Founder Prism tools available in its MCP settings.",
+      "Enable the connector for your bot and keep all Founder Prism tools available in its MCP settings.",
     ],
     docs: "https://docs.x.ai/grok-bot/computer-and-apps",
   },
@@ -22,7 +22,7 @@ const guides = {
     steps: [
       "In Claude, open Customize → Connectors. Choose Add, then Add custom connector. In a managed workspace, an owner can add a custom web connector in Organization settings.",
       "Name it Founder Prism, enter the server URL below, and select No sign in when prompted for authentication.",
-      "Enable Founder Prism in your conversation and allow its six read tools when Claude requests them.",
+      "Enable Founder Prism in your conversation and allow its read-only tools when Claude requests them.",
     ],
     docs: "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
   },
@@ -47,12 +47,12 @@ export function AgentSetup({ id }: { id: AgentId }) {
       : id === "muse"
         ? "Create a read-only Founder Prism connector using the Streamable HTTP MCP server at " +
           endpoint +
-          ". Discover all six tools and call get_library. If this Muse session cannot use remote MCP, fetch the complete public catalog at " +
+          ". Discover all of its tools and call get_library. If this Muse session cannot use remote MCP, fetch the complete public catalog at " +
           catalog +
           " and use the source and transcript links in its records."
         : endpoint;
   const verify =
-    "Use Founder Prism to report the clip count from get_library. Find a founder with list_founders, search their clips with search_clips, and find a quote with search_passages. Use get_clip and get_transcript to verify the wording and speaker credit. Return the timestamped citation, video download, and transcript link.";
+    "Use Founder Prism to answer: how do I hire my first engineers? Call find_advice, then check one quote with get_transcript. Give three founders' advice, each with a short quote and the link to the exact moment, and report the archive's clip count from get_library.";
   return (
     <main className="agents-page client-setup">
       <div className="guide-heading">
