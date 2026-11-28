@@ -26,7 +26,7 @@ import {
   transcriptText,
 } from "./library.mjs";
 
-export const version = "2.0.0";
+export const version = "2.0.1";
 
 // ---------- Shared parameters ----------
 const paging = (fallback = 12, max = 50) => ({
