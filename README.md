@@ -137,7 +137,7 @@ To update a clip, preserve its ID, add or correct its source records and timesta
 - `VITE_GA_MEASUREMENT_ID`: the Founder Prism Web stream (`G-26Z41QH9GJ`, property `565742411`)
 - `VITE_HOTJAR_ID`: the Founder Prism site in the Prism organization (`6856196`)
 
-Both tags wait for an explicit opt-in. Global Privacy Control disables them. A visitor can reopen Privacy choices and withdraw consent, which unloads the recorder. Advertising storage stays denied. Hotjar uses manual URL tracking and suppresses keystrokes. The app skips recording on landings with free-text search or unrecognized parameters.
+Analytics starts automatically, and the footer’s Privacy choices panel opens on request. First-time visitors in the EEA, UK, Switzerland, or an unknown location get cookieless GA4 until they opt in. Elsewhere GA4 and Hotjar start by default. Vercel supplies the country for this decision. A saved opt-out or Global Privacy Control disables both tags. Withdrawing consent unloads the recorder. Advertising storage stays denied. Hotjar uses manual URL tracking and suppresses keystrokes. The app skips recording on landings with free-text search or unrecognized parameters.
 
 The app sends one page view per page or clip change. The GA4 stream has automatic browser-history page views, form interactions and site search disabled. Search events report result counts and MCP playground events distinguish preset and custom questions.
 

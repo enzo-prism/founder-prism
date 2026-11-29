@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import {
-  hasConsentChoice,
   analyticsEnabled,
   requestConsentChoice,
   onConsentRequest,
@@ -9,7 +8,7 @@ import {
 import "./ConsentBanner.css";
 
 export function ConsentBanner() {
-  const [open, setOpen] = useState(() => analyticsEnabled && !hasConsentChoice());
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     const show = () => setOpen(true);
@@ -31,15 +30,15 @@ export function ConsentBanner() {
   return (
     <section className="consent" role="region" aria-label="Privacy choices">
       <p>
-        Allow Google Analytics to measure clip activity and Hotjar to record how
-        you use Founder Prism? You can change your choice in the footer.
+        Google Analytics measures clip activity. Hotjar records how visitors use the site.
+        You can turn both off here.
       </p>
       <div className="consent-actions">
         <button type="button" onClick={() => choose("denied")}>
-          Decline
+          Turn off analytics
         </button>
         <button type="button" className="consent-accept" onClick={() => choose("granted")}>
-          Accept
+          Allow analytics
         </button>
       </div>
     </section>

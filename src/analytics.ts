@@ -1,5 +1,6 @@
 type Params = Record<string, string | number | boolean | undefined>;
 type Choice = "granted" | "denied";
+type Mode = "off" | "cookieless" | "full";
 
 declare global {
   interface Window {
@@ -27,10 +28,12 @@ const enabled =
 
 function storedChoice(): Choice | null {
   try {
+    if (document.cookie.split("; ").includes("fp-analytics-off=1")) return "denied";
     const value = localStorage.getItem(CHOICE_KEY);
     return value === "granted" || value === "denied" ? value : null;
   } catch {
-    return null;
+    // Keep tracking off if the browser blocks access to saved preferences.
+    return "denied";
   }
 }
 
@@ -42,9 +45,6 @@ export function onConsentRequest(listener: () => void) {
 }
 export function requestConsentChoice() {
   listeners.forEach((listener) => listener());
-}
-export function hasConsentChoice() {
-  return storedChoice() !== null;
 }
 export const analyticsEnabled = enabled;
 
@@ -74,6 +74,9 @@ function whenIdle(task: () => void) {
 }
 
 let active = false;
+let fullMeasurement = false;
+let regionalDefault: Mode | undefined;
+let choice = storedChoice();
 function safeRecordingUrl() {
   // Hotjar reads the initial URL itself. Keep free-text searches and unknown
   // parameters out of recordings while allowing public clips and campaigns.
@@ -119,8 +122,18 @@ function pageView() {
   gtag("event", "page_view", { page_title: document.title });
 }
 
-function start() {
-  if (active || !enabled) return;
+function start(full: boolean) {
+  if (!enabled) return;
+  if (active) {
+    if (full && !fullMeasurement) {
+      fullMeasurement = true;
+      window.gtag?.("consent", "update", { analytics_storage: "granted" });
+      loadHotjar();
+      if (pageKey) window.hj?.("stateChange", pageKey);
+    }
+    return;
+  }
+  fullMeasurement = full;
   active = true;
   if (GA_ID) {
     window.gtag = gtag;
@@ -128,7 +141,7 @@ function start() {
       ad_storage: "denied",
       ad_user_data: "denied",
       ad_personalization: "denied",
-      analytics_storage: "granted",
+      analytics_storage: full ? "granted" : "denied",
       functionality_storage: "granted",
       security_storage: "granted",
     });
@@ -152,18 +165,39 @@ function start() {
     });
     whenIdle(() => loadScript(`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`));
   }
-  loadHotjar();
+  if (full) loadHotjar();
   pageView();
 }
 
-/** Install listeners once. Third-party code starts only after an opt-in. */
+function applyChoice() {
+  if (!regionalDefault) return;
+  const off = regionalDefault === "off" || choice === "denied";
+  const full = choice === "granted" || regionalDefault === "full";
+  if (active && (off || (fullMeasurement && !full))) stop();
+  else if (!off) start(full);
+}
+
+async function loadRegionalDefault() {
+  try {
+    const response = await fetch("/api/analytics-default", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(2500),
+    });
+    const mode = response.ok ? (await response.json()).mode : null;
+    regionalDefault = mode === "off" || mode === "full" ? mode : "cookieless";
+  } catch {
+    regionalDefault = "cookieless";
+  }
+  applyChoice();
+}
+
 export function initAnalytics() {
   if (!enabled) return;
-  if (storedChoice() === "granted") start();
+  void loadRegionalDefault();
   addEventListener("storage", (event) => {
     if (event.key !== CHOICE_KEY && event.key !== null) return;
-    if (storedChoice() !== "granted" && active) stop();
-    else if (storedChoice() === "granted") start();
+    choice = storedChoice();
+    applyChoice();
   });
   // The library announces every URL change with popstate.
   addEventListener("popstate", () => pageView());
@@ -204,15 +238,21 @@ function stop() {
 }
 
 /** Records the visitor's answer to the consent banner. */
-export function setConsent(choice: Choice) {
+export function setConsent(next: Choice) {
+  choice = next;
   try {
     localStorage.setItem(CHOICE_KEY, choice);
+    if (document.cookie.split("; ").includes("fp-analytics-off=1")) {
+      document.cookie = "fp-analytics-off=; Max-Age=0; Path=/; SameSite=Lax; Secure";
+    }
   } catch {
-    /* private mode: the choice lasts for this page */
+    // An opt-out must survive the reload that unloads an active recording,
+    // including when local storage is full.
+    if (choice === "denied") {
+      document.cookie = "fp-analytics-off=1; Max-Age=31536000; Path=/; SameSite=Lax; Secure";
+    }
   }
-  if (!enabled) return;
-  if (choice === "granted") start();
-  else if (active) stop();
+  applyChoice();
 }
 
 /** Sends one event to GA4 and tags the Hotjar session with its name. */
