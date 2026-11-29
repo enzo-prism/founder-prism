@@ -54,7 +54,7 @@ const fold = (s: string) =>
 const highlights = [
   {
     id: "tt-7543693187366341919",
-    title: "Build for the first hundred.",
+    title: "Winning your first customers",
     person: "Brian Chesky",
     company: "Co-founder of Airbnb",
     quote:
@@ -62,7 +62,7 @@ const highlights = [
   },
   {
     id: "tt-7697776333501336845",
-    title: "What to look for in people.",
+    title: "Hiring for integrity",
     person: "Naval Ravikant",
     company: "Co-founder of AngelList",
     quote:
@@ -70,7 +70,7 @@ const highlights = [
   },
   {
     id: "tt-7656152788715572494",
-    title: "Five people can change a company.",
+    title: "Leading small teams",
     person: "Steve Jobs",
     company: "Co-founder of Apple",
     quote: "",
@@ -1009,6 +1009,7 @@ export default function App() {
                           key={c.id}
                           c={c}
                           curated={curated}
+                          compact={curated}
                           hit={hit}
                           open={() => playClip(c.id, hit?.t)}
                         />

@@ -2,161 +2,193 @@
   {
     "clipId": "tt-7700064137501560078",
     "founder": "Brian Chesky",
-    "title": "Get the experience right for one customer before scaling it"
+    "title": "Get the experience right for one customer before scaling it",
+    "topicLabel": "Designing for one customer"
   },
   {
     "clipId": "tt-7607151257421090079",
     "founder": "Tony Xu",
-    "title": "Why DoorDash started outside city centers"
+    "title": "Why DoorDash started outside city centers",
+    "topicLabel": "Choosing an entry market"
   },
   {
     "clipId": "tt-7652813338795183374",
     "founder": "Steve Jobs",
-    "title": "The call for spare parts that got Jobs a summer job"
+    "title": "The call for spare parts that got Jobs a summer job",
+    "topicLabel": "Asking for opportunities"
   },
   {
     "clipId": "tt-7550951119816527134",
     "founder": "Sam Altman",
-    "title": "Look at the few users who keep coming back"
+    "title": "Look at the few users who keep coming back",
+    "topicLabel": "Finding loyal users"
   },
   {
     "clipId": "ig-18039092993197994",
     "founder": "Jony Ive",
-    "title": "Test your focus by naming a good idea you turned down"
+    "title": "Test your focus by naming a good idea you turned down",
+    "topicLabel": "Choosing what to cut"
   },
   {
     "clipId": "ig-18462105397017268",
     "founder": "Vinod Khosla",
-    "title": "Give your first hires enough equity to attract the next ones"
+    "title": "Give your first hires enough equity to attract the next ones",
+    "topicLabel": "Equity for early hires"
   },
   {
     "clipId": "ig-18125603554376853",
     "founder": "Melanie Perkins",
-    "title": "The note Canva’s founder wrote after another investor said no"
+    "title": "The note Canva’s founder wrote after another investor said no",
+    "topicLabel": "Handling investor rejection"
   },
   {
     "clipId": "tt-7656956598723677453",
     "founder": "Jeff Bezos",
-    "title": "Make reversible decisions faster"
+    "title": "Make reversible decisions faster",
+    "topicLabel": "Reversible decisions"
   },
   {
     "clipId": "tt-7700635933015657741",
     "founder": "Jason Fried",
-    "title": "Teach your customers something worth coming back for"
+    "title": "Teach your customers something worth coming back for",
+    "topicLabel": "Teaching your customers"
   },
   {
     "clipId": "tt-7654669032276200718",
     "founder": "Naval Ravikant",
-    "title": "Change something between attempts so practice becomes learning"
+    "title": "Change something between attempts so practice becomes learning",
+    "topicLabel": "Learning through practice"
   },
   {
     "clipId": "tt-7657760551262522637",
     "founder": "Reed Hastings",
-    "title": "Ask managers who they would fight to keep"
+    "title": "Ask managers who they would fight to keep",
+    "topicLabel": "Retaining great managers"
   },
   {
     "clipId": "tt-7701007532629822734",
     "founder": "Kevin Rose",
-    "title": "Keep a diary of your day to find product ideas"
+    "title": "Keep a diary of your day to find product ideas",
+    "topicLabel": "Spotting product ideas"
   },
   {
     "clipId": "tt-7699523151025163534",
     "founder": "Seth Godin",
-    "title": "Give customers a reason to pick you that they can retell"
+    "title": "Give customers a reason to pick you that they can retell",
+    "topicLabel": "Word-of-mouth marketing"
   },
   {
     "clipId": "tt-7652626903706209550",
     "founder": "Aravind Srinivas",
-    "title": "Use your own product before deciding what to fix"
+    "title": "Use your own product before deciding what to fix",
+    "topicLabel": "Using your own product"
   },
   {
     "clipId": "tt-7657018361947229454",
     "founder": "Tim Ferriss",
-    "title": "Price the worst case in time and money before taking the leap"
+    "title": "Price the worst case in time and money before taking the leap",
+    "topicLabel": "Weighing downside risk"
   },
   {
     "clipId": "tt-7699569789194341645",
     "founder": "Ryan Serhant",
-    "title": "Use news alerts to keep in touch before you need a sale"
+    "title": "Use news alerts to keep in touch before you need a sale",
+    "topicLabel": "Keeping sales relationships warm"
   },
   {
     "clipId": "tt-7638788719763361038",
     "founder": "Reid Hoffman",
-    "title": "Tell the board what you tried, what failed, and what changes next"
+    "title": "Tell the board what you tried, what failed, and what changes next",
+    "topicLabel": "Reporting setbacks to the board"
   },
   {
     "clipId": "tt-7701177517322915086",
     "founder": "Steve Wozniak",
-    "title": "Build a device you would want even if nobody bought it"
+    "title": "Build a device you would want even if nobody bought it",
+    "topicLabel": "Building for yourself"
   },
   {
     "clipId": "tt-7674459206715460877",
     "founder": "Alex Hormozi",
-    "title": "Check whether the work is worth doing before automating it"
+    "title": "Check whether the work is worth doing before automating it",
+    "topicLabel": "Choosing what to automate"
   },
   {
     "clipId": "tt-7543091787435461919",
     "founder": "Jensen Huang",
-    "title": "Picture the contribution you want to make and work backward"
+    "title": "Picture the contribution you want to make and work backward",
+    "topicLabel": "Working backward from impact"
   },
   {
     "clipId": "tt-7701548596985924878",
     "founder": "Peter Thiel",
-    "title": "Start with a market small enough to win"
+    "title": "Start with a market small enough to win",
+    "topicLabel": "Winning a small market"
   },
   {
     "clipId": "tt-7699151922602773773",
     "founder": "Kevin Systrom",
-    "title": "Build enough of the idea for better builders to join you"
+    "title": "Build enough of the idea for better builders to join you",
+    "topicLabel": "Recruiting early builders"
   },
   {
     "clipId": "tt-7654884701252963597",
     "founder": "Max Levchin",
-    "title": "Watch for managers who hire to protect their own standing"
+    "title": "Watch for managers who hire to protect their own standing",
+    "topicLabel": "Spotting defensive hiring"
   },
   {
     "clipId": "tt-7653462625803685133",
     "founder": "Brian Armstrong",
-    "title": "Ship the experiment that will tell you what to build next"
+    "title": "Ship the experiment that will tell you what to build next",
+    "topicLabel": "Running product experiments"
   },
   {
     "clipId": "tt-7700806022742445326",
     "founder": "Elon Musk",
-    "title": "Ask friends for their sharpest criticism of your work"
+    "title": "Ask friends for their sharpest criticism of your work",
+    "topicLabel": "Asking for candid feedback"
   },
   {
     "clipId": "tt-7690292708417473805",
     "founder": "Peter Rahal",
-    "title": "Choose what your brand stands for before writing the marketing"
+    "title": "Choose what your brand stands for before writing the marketing",
+    "topicLabel": "Defining a brand"
   },
   {
     "clipId": "tt-7516338354951032106",
     "founder": "Emmett Shear",
-    "title": "Before product-market fit, be careful who you hire"
+    "title": "Before product-market fit, be careful who you hire",
+    "topicLabel": "Hiring before product-market fit"
   },
   {
     "clipId": "ig-18035538332702297",
     "founder": "Elad Gil",
-    "title": "Ask what customers will pay for before growing the payroll"
+    "title": "Ask what customers will pay for before growing the payroll",
+    "topicLabel": "Testing willingness to pay"
   },
   {
     "clipId": "tt-7617266129739861261",
     "founder": "Richard Branson",
-    "title": "Listen for what your team does well and tell them"
+    "title": "Listen for what your team does well and tell them",
+    "topicLabel": "Recognizing good work"
   },
   {
     "clipId": "tt-7534438702706199838",
     "founder": "Mark Zuckerberg",
-    "title": "What a small Facebook team could do without layers of management"
+    "title": "What a small Facebook team could do without layers of management",
+    "topicLabel": "Small teams and autonomy"
   },
   {
     "clipId": "tt-7705105310528130317",
     "founder": "Garry Tan",
-    "title": "What a hotel choice told Palantir’s prospective customers"
+    "title": "What a hotel choice told Palantir’s prospective customers",
+    "topicLabel": "Earning customer trust"
   },
   {
     "clipId": "tt-7700265287077088526",
     "founder": "Daniel Ek",
-    "title": "Question a process whose only defense is its age"
+    "title": "Question a process whose only defense is its age",
+    "topicLabel": "Rethinking old processes"
   }
 ]

@@ -22,6 +22,8 @@ export type Clip = {
   id: string;
   title: string;
   people: string[];
+  topicLabel?: string;
+  companyCredits?: Record<string, string>;
   tags?: string[];
   credit: string;
   creditSources?: string[];

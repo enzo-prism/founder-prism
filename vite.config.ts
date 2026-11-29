@@ -161,8 +161,24 @@ function buildHomeShelves(allClips: RawClip[]) {
 // the server, so cues, checksums and credit links stay out of the first load.
 // home-shelves.json holds only the subset needed for first paint of the shelves.
 function libraryData(): Plugin {
-  const buildAll = () =>
-    JSON.parse(readFileSync("public/data/catalog.json", "utf8")).map(libraryClip) as RawClip[];
+  const buildAll = () => {
+    const readData = (file: string) => JSON.parse(readFileSync("public/data/" + file + ".json", "utf8"));
+    const topics = readData("topics") as { topics: { id: string; label: string }[]; clips: Record<string, { t: string[] }> };
+    const companies = readData("founder-companies") as Record<string, { company: string }>;
+    const picks = readData("everyone") as { clipId: string; topicLabel: string }[];
+    const editorial = new Map(picks.map(pick => [pick.clipId, pick.topicLabel]));
+    const labels = new Map(topics.topics.map(topic => [topic.id, topic.label]));
+    const clips = readData("catalog").map(libraryClip) as RawClip[];
+    return clips.map(clip => {
+      const subjects = topics.clips[clip.id]?.t.slice(0, 2).map(id => labels.get(id)).filter(Boolean);
+      const credits = clip.people.flatMap(name => companies[name] ? [[name, companies[name].company]] : []);
+      return {
+        ...clip,
+        topicLabel: editorial.get(clip.id) || subjects?.join(" · ") || undefined,
+        companyCredits: credits.length ? Object.fromEntries(credits) : undefined,
+      };
+    });
+  };
   return {
     name: "library-data",
     configureServer(server) {

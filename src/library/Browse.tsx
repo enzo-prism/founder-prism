@@ -177,7 +177,7 @@ function BrowseRows({
       >
         {picks.map((clip) => (
           <li key={clip.id}>
-            <Card c={clip} curated open={() => play(clip.id)} />
+            <Card compact c={clip} curated open={() => play(clip.id)} />
           </li>
         ))}
       </Row>
@@ -191,6 +191,7 @@ function BrowseRows({
             return (
               <li key={clip.id}>
                 <Card
+                  compact
                   c={clip}
                   curated={false}
                   progress={prog}
@@ -225,8 +226,8 @@ function BrowseRows({
                 </span>
                 <blockquote>“{m.text}”</blockquote>
                 <span className="saved-moment-meta">
-                  <strong>{m.founder || "Founder Prism"}</strong>
-                  <small>{m.title}</small>
+                  <strong>{m.founder || "Founder Prism"}{companies.has(m.founder) && " · " + companies.get(m.founder)?.company}</strong>
+                  <small>{data.find(clip => clip.id === m.clipId)?.topicLabel}</small>
                 </span>
               </button>
             </li>
@@ -246,7 +247,7 @@ function BrowseRows({
               <span className="rank-number" aria-hidden="true">
                 {index + 1}
               </span>
-              <Card c={clip} curated={false} open={() => play(clip.id)} />
+              <Card compact c={clip} curated={false} open={() => play(clip.id)} />
             </li>
           ))}
         </Row>
@@ -291,7 +292,7 @@ function BrowseRows({
               <Row key={key} title="Under 45 seconds" note="Sharp lessons for a short break">
                 {shelves.quick.map((clip) => (
                   <li key={clip.id}>
-                    <Card c={clip} curated={false} open={() => play(clip.id)} />
+                    <Card compact c={clip} curated={false} open={() => play(clip.id)} />
                   </li>
                 ))}
               </Row>
@@ -317,7 +318,7 @@ function BrowseRows({
           >
             {shelf.clips.map((clip) => (
               <li key={clip.id}>
-                <Card c={clip} curated={false} open={() => play(clip.id)} />
+                <Card compact c={clip} curated={false} open={() => play(clip.id)} />
               </li>
             ))}
             {shelf.size > shelf.clips.length && (
@@ -338,7 +339,7 @@ function BrowseRows({
       <Row title="Recently added" note="The newest clips in the archive">
         {shelves.recent.map((clip) => (
           <li key={clip.id}>
-            <Card c={clip} curated={false} open={() => play(clip.id)} />
+            <Card compact c={clip} curated={false} open={() => play(clip.id)} />
           </li>
         ))}
       </Row>

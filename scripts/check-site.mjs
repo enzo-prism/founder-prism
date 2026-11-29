@@ -96,7 +96,7 @@ try {
     );
   assert.equal(new Set(startingBylines).size, startingBylines.length);
   const picks = await (await page.request.get(origin + "/data/everyone.json")).json();
-  assert.deepEqual(await handpicked.locator(".clip-card h3").allTextContents(), picks.map((p) => p.title));
+  assert.deepEqual(await handpicked.locator(".clip-card h3").allTextContents(), picks.map((p) => p.topicLabel));
   assert.equal(await handpicked.locator('.clip-card img[src^="/portraits/"]').count(), picks.length);
   const topicData = await (await page.request.get(origin + "/data/topics.json")).json();
   const shelfTitles = await page.locator(".shelf h3[id]").allTextContents();
@@ -119,8 +119,8 @@ try {
   const offShelfHeading = offShelfMeta.s >= 1 ? offShelfMeta.h : offShelf.title;
   await page.getByRole("heading", { name: offShelfHeading, exact: true }).first().waitFor();
   await page.getByRole("button", { name: "All", exact: true }).click();
-  await page.getByRole("heading", { name: picks[0].title, exact: true }).waitFor();
-  assert.equal(await page.locator(".clip-card h3").first().innerText(), picks[0].title);
+  await page.getByRole("heading", { name: picks[0].topicLabel, exact: true }).waitFor();
+  assert.equal(await page.locator(".clip-card h3").first().innerText(), picks[0].topicLabel);
   const companies = await (
     await page.request.get(origin + "/data/founder-companies.json")
   ).json();

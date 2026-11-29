@@ -8,22 +8,24 @@ import { clock, type Clip } from "../types";
 export function Card({
   c,
   curated,
+  compact = false,
   hit,
   progress,
   open,
 }: {
   c: Clip;
   curated: boolean;
+  compact?: boolean;
   hit?: { t?: number; passage?: string };
   progress?: number;
   open: () => void;
 }) {
-  const title = displayTitle(c);
+  const title = compact ? c.topicLabel ?? "Founder advice" : displayTitle(c);
   const source = c.sources[0];
   return (
     <article className="clip-card">
       <button
-        className="card-open" onClick={open} data-glow
+        className="card-open" data-compact={compact || undefined} onClick={open} data-glow
         data-prime-clip={source.standbyBytes ? c.id : undefined}
         data-prime-bytes={source.standbyBytes}
         onPointerEnter={() => preparePlayback(source)} onFocus={() => preparePlayback(source)}
@@ -59,15 +61,15 @@ export function Card({
         {c.people.length > 0 && (
           <p className="card-person">
             {c.people.map((name) => {
-              const credit = companies.get(name);
+              const company = c.companyCredits?.[name] ?? companies.get(name)?.company;
               return (
                 <span className="card-byline" key={name}>
                   {name}
-                  {credit && (
+                  {company && (
                     <>
                       <span aria-hidden="true"> · </span>
-                      <span className="sr-only">, founder of </span>
-                      {credit.company}
+                      <span className="sr-only">, </span>
+                      <span className="card-company">{company}</span>
                     </>
                   )}
                 </span>

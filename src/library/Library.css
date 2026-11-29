@@ -144,6 +144,14 @@ body {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.card-open[data-compact] .card-byline {
+  white-space: normal;
+  overflow: visible;
+  line-height: 1.45;
+}
+.card-open[data-compact] .card-company {
+  color: var(--ink);
+}
 /* The Top 10 row already says what is popular. */
 .shelf .popular-tag {
   display: none;
