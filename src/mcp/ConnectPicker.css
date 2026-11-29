@@ -1,0 +1,132 @@
+.connect {
+  display: grid;
+  gap: 18px;
+}
+.connect-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.connect-group legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: #8f8f8f;
+  font-size: 13px;
+}
+.connect-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.connect-chips button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #2c2c2c;
+  border-radius: 999px;
+  background: #0d0d0d;
+  color: #c4c4c4;
+  font: 550 13.5px/1 var(--font-sans);
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    background-color 0.2s;
+}
+.connect-chips button:hover {
+  border-color: #6f62a8;
+  color: #fff;
+}
+.connect-chips button[aria-pressed="true"] {
+  border-color: #ededed;
+  background: #ededed;
+  color: #080808;
+}
+.connect-panel {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid #262626;
+  border-radius: 16px;
+  background: #0b0b0b;
+}
+.agents-page .connect-panel h3 {
+  margin: 0;
+  color: #f2f2f2;
+  font-size: 18px;
+  font-weight: 650;
+}
+.agents-page .connect-panel h4 {
+  margin: 10px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid #1f1f1f;
+  color: #eee;
+  font-size: 15px;
+  font-weight: 600;
+}
+.connect-panel .code-box {
+  margin: 0;
+}
+.agents-page .connect-install {
+  min-height: 44px;
+  padding: 0 18px;
+  border-color: #ededed;
+  background: #ededed;
+  color: #080808;
+}
+.agents-page .connect-install:hover {
+  border-color: #fff;
+  background: #fff;
+}
+.agents-page .connect-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  color: #c8c8c8;
+  line-height: 1.55;
+}
+.agents-page .connect-note {
+  margin: 0;
+  color: #9a9a9a;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.connect-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+.agents-page .connect-links a,
+.connect-links button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  color: #e6e6e6;
+  font-size: 14px;
+  text-decoration: none;
+}
+.agents-page .connect-links a:hover,
+.connect-links button:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+@media (max-width: 670px) {
+  .connect-panel {
+    padding: 16px;
+  }
+  .connect-chips button {
+    min-height: 40px;
+  }
+  .connect-links a,
+  .connect-links button {
+    min-height: 44px;
+  }
+}
+
+/* Clear the sticky header when a link jumps to #connect or #skill. */
+#connect,
+#skill {
+  scroll-margin-top: 88px;
+}

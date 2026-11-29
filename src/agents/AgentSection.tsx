@@ -6,7 +6,8 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { Plug } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { agentNames, type AgentId } from "../agentClients";
 import { companies } from "../companyCredits";
 import { CopyAgentLink } from "../CopyAgentLink";
@@ -521,10 +522,14 @@ export default function AgentSection() {
       </div>
 
       <div className="agent-actions">
-        <CopyAgentLink className="agent-copy-button" />
-        <a className="agent-guides" href="/agents">
-          Setup guides <ArrowUpRight size={14} />
+        <a
+          className={buttonVariants({ size: "lg", className: "agent-copy-button" })}
+          href="/mcp#connect"
+          data-glow
+        >
+          <Plug size={16} /> Connect your AI
         </a>
+        <CopyAgentLink quiet className="agent-guides" />
       </div>
     </section>
   );

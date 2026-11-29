@@ -17,6 +17,9 @@ const expected = [
   "get_clip",
   "get_transcript",
   "get_library",
+  "search",
+  "fetch",
+  "show_clip",
 ];
 const { tools } = await client.listTools();
 assert.deepEqual(tools.map((t) => t.name).sort(), [...expected].sort());
@@ -144,6 +147,25 @@ const completion = await client.complete({
   argument: { name: "founder", value: "ches" },
 });
 assert(completion.completion.values.includes("Brian Chesky"));
+
+// Standard search and fetch (ChatGPT deep research and company knowledge)
+const found = await call("search", { query: "hiring my first engineers" });
+assert(found.results.length >= 5);
+assert(found.results.every((r) => r.id && r.title && new URL(r.url).searchParams.get("clip") === r.id));
+const doc = await call("fetch", { id: found.results[0].id });
+assert.equal(doc.id, found.results[0].id);
+assert(doc.text.startsWith("# ") && doc.text.includes("## Transcript") && doc.url.includes(doc.id));
+assert.equal(typeof doc.metadata.founders, "string");
+// Clip player (MCP App): the tool points at a ui:// resource served as an MCP App.
+const show = tools.find((t) => t.name === "show_clip");
+assert.equal(show._meta?.ui?.resourceUri, "ui://founder-prism/clip-player.html");
+const shown = await call("show_clip", { id: hiring.items[0].id, at: hiring.items[0].secondsIntoClip });
+assert(shown.video.includes("/api/video?format=avc&id=") && shown.cues.length && shown.watchAt.includes("&t="));
+const player = await client.readResource({ uri: "ui://founder-prism/clip-player.html" });
+assert.equal(player.contents[0].mimeType, "text/html;profile=mcp-app");
+assert(player.contents[0].text.includes("ui/initialize"));
+assert.deepEqual(player.contents[0]._meta.ui.csp.resourceDomains, [endpoint.origin]);
+assert.equal(tools.find((t) => t.name === "find_advice")._meta?.["anthropic/alwaysLoad"], true);
 
 console.log(
   "Remote MCP passed",

@@ -19,6 +19,8 @@ import {
   X,
 } from "lucide-react";
 import { CoverArt } from "./CoverArt";
+import { AskAi } from "./AskAi";
+import { ROUTE_META } from "../shared/seo.mjs";
 import { companies } from "./companyCredits";
 import { portraitCredits } from "./portraitCredits";
 import { track } from "./analytics";
@@ -253,6 +255,13 @@ export function ClipDialog({
     }
   }
   const title = displayTitle(clip);
+  // The tab and history show the open clip; closing it restores the page title.
+  useEffect(() => {
+    document.title = title + " — Founder Prism";
+    return () => {
+      document.title = ROUTE_META["/"].title;
+    };
+  }, [title]);
   // GA4's video fields, so clips report like any other video.
   const videoInfo = (media?: HTMLVideoElement | null) => ({
     video_title: title,
@@ -557,6 +566,16 @@ export function ClipDialog({
               {shareNote ? <Check size={16} /> : <Share size={16} />}
               <span aria-live="polite">{shareNote || "Share"}</span>
             </button>
+            <AskAi
+              clip={clip}
+              title={title}
+              cues={segments}
+              currentTime={() =>
+                video.current && video.current.readyState >= 1
+                  ? video.current.currentTime
+                  : position.current
+              }
+            />
             <button className="phone-expand" onClick={expand}>
               <Maximize size={16} /> Full screen
             </button>

@@ -17,6 +17,24 @@
   ],
   "rewrites": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "clip"
+        }
+      ],
+      "destination": "/api/clip"
+    },
+    {
+      "source": "/",
+      "destination": "/home-page/index.html"
+    },
+    {
+      "source": "/clips/:file",
+      "destination": "/api/clip?file=:file"
+    },
+    {
       "source": "/mcp",
       "has": [
         {

@@ -4,6 +4,7 @@ import { pipeline } from "node:stream/promises";
 import api from "../api/mcp.mjs";
 import video from "../api/video.mjs";
 import search from "../api/search.mjs";
+import clip from "../api/clip.mjs";
 const port = Number(process.env.PORT || 4398);
 const siteOrigin = process.env.PUBLIC_BASE_URL || "http://localhost:5173";
 createServer(async (req, res) => {
@@ -18,10 +19,19 @@ createServer(async (req, res) => {
         ? {}
         : { body: req, duplex: "half" }),
     });
-    const route = new URL(input.url).pathname;
+    const url = new URL(input.url);
+    const route = url.pathname;
+    // As in vercel.json: /clips/<file> reaches api/clip.
+    if (route.startsWith("/clips/")) url.searchParams.set("file", route.slice(7));
     const out = await (
-      route === "/api/video" ? video : route === "/api/search" ? search : api
-    ).fetch(input);
+      route === "/api/video"
+        ? video
+        : route === "/api/search"
+          ? search
+          : route === "/api/clip" || route.startsWith("/clips/")
+            ? clip
+            : api
+    ).fetch(route.startsWith("/clips/") ? new Request(url, input) : input);
     res.writeHead(out.status, Object.fromEntries(out.headers));
     if (out.body) await pipeline(Readable.fromWeb(out.body), res);
     else res.end();

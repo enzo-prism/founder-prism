@@ -8,7 +8,7 @@
     "url": "https://github.com/enzo-prism/founder-prism",
     "source": "github"
   },
-  "version": "2.0.1",
+  "version": "2.1.0",
   "remotes": [
     {
       "type": "streamable-http",

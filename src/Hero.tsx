@@ -36,7 +36,7 @@ export default function Hero() {
           >
             Browse the library <ArrowDown size={16} />
           </a>
-          <a className="hero-agents-link" href="#agents">
+          <a className="hero-agents-link" href="/mcp#connect">
             Connect your agent
           </a>
         </div>

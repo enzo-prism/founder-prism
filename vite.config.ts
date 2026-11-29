@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { crc32 } from "node:zlib";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -25,14 +26,29 @@ function routeMetaHtml(): Plugin {
           applyMetaToHtml(baseHtml, meta),
         );
       }
-      // Every page, for search engines; clips share the home page's canonical.
+      // The home page moves out of the root so "/" is not a file: Vercel
+      // checks files before rewrites, and /?clip=<id> must reach api/clip,
+      // which puts the clip's words in the HTML. "/" is rewritten here.
+      await mkdir(path.join(outDir, "home-page"), { recursive: true });
+      await writeFile(path.join(outDir, "home-page", "index.html"), baseHtml);
+      await rm(path.join(outDir, "index.html"));
+      // The Founder Prism agent skill, zipped for Claude's skill upload.
+      await writeFile(
+        path.join(outDir, "skills", "founder-prism.zip"),
+        zipOne("founder-prism/SKILL.md", readFileSync("public/skills/founder-prism/SKILL.md")),
+      );
+      // Every page and clip, for search engines.
       const today = new Date().toISOString().slice(0, 10);
-      const urls = Object.values(ROUTE_META)
-        .map(
+      const clips = (
+        JSON.parse(readFileSync("public/data/catalog.json", "utf8")) as { id: string }[]
+      ).map((clip) => `${SITE_ORIGIN}/?clip=${clip.id}`);
+      const urls = [
+        ...Object.values(ROUTE_META).map(
           (meta) =>
             `  <url><loc>${meta.canonical}</loc><lastmod>${today}</lastmod><priority>${meta.path === "/" ? "1.0" : "0.7"}</priority></url>`,
-        )
-        .join("\n");
+        ),
+        ...clips.map((loc) => `  <url><loc>${loc.replaceAll("&", "&amp;")}</loc><priority>0.5</priority></url>`),
+      ].join("\n");
       await writeFile(
         path.join(outDir, "sitemap.xml"),
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
@@ -43,6 +59,38 @@ function routeMetaHtml(): Plugin {
       );
     },
   };
+}
+
+// A one-file zip (stored, not compressed) with the entry inside a folder, the
+// layout Claude's skill upload expects: founder-prism/SKILL.md.
+function zipOne(name: string, data: Buffer) {
+  const file = Buffer.from(name);
+  const crc = crc32(data);
+  const local = Buffer.alloc(30);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(20, 4);
+  local.writeUInt16LE(0x0800, 6); // UTF-8 names
+  local.writeUInt32LE(crc, 14);
+  local.writeUInt32LE(data.length, 18);
+  local.writeUInt32LE(data.length, 22);
+  local.writeUInt16LE(file.length, 26);
+  const central = Buffer.alloc(46);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(20, 4);
+  central.writeUInt16LE(20, 6);
+  central.writeUInt16LE(0x0800, 8);
+  central.writeUInt32LE(crc, 16);
+  central.writeUInt32LE(data.length, 20);
+  central.writeUInt32LE(data.length, 24);
+  central.writeUInt16LE(file.length, 28);
+  central.writeUInt32LE((0o100644 << 16) >>> 0, 38);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(central.length + file.length, 12);
+  end.writeUInt32LE(local.length + file.length + data.length, 16);
+  return Buffer.concat([local, file, data, central, file, end]);
 }
 
 // The site loads a light catalog: transcripts load per clip and search runs on
@@ -90,6 +138,8 @@ export default defineConfig({
       },
       "/api/video": "http://127.0.0.1:4398",
       "/api/search": "http://127.0.0.1:4398",
+      "/api/clip": "http://127.0.0.1:4398",
+      "/clips": "http://127.0.0.1:4398",
     },
   },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },

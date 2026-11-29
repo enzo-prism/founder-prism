@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowUpRight, CornerDownLeft, LoaderCircle, Play } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CornerDownLeft, Download, LoaderCircle, Play } from "lucide-react";
 import { MobileNavigation } from "../MobileNavigation";
 import PrismMark from "../PrismMark";
 import { CopyBlock } from "../CopyBlock";
 import { portraitCredits } from "../portraitCredits";
-import { ClientInstalls } from "./ClientInstalls";
+import { ConnectPicker } from "./ConnectPicker";
 import { rpc, type Advice, type PromptInfo, type RpcExchange, type ToolInfo } from "./rpc";
 import { track } from "../analytics";
 import "./McpPage.css";
@@ -20,6 +20,7 @@ const RESOURCES = [
   ["founder-prism://topics/{topic}", "Each of the 13 topics with its most useful clips"],
   ["founder-prism://founders/{name}", "One founder's profile and best clips"],
   ["founder-prism://clips/{id}/transcript", "A clip's full timestamped transcript"],
+  ["ui://founder-prism/clip-player.html", "The show_clip player: video from the cited second with its transcript, for apps that render MCP Apps"],
 ];
 
 // Transcript cues carry speaker labels; the card shows who is speaking separately.
@@ -28,6 +29,9 @@ function spoken(text: string, people: string[]) {
   for (const person of people) out = out.replaceAll(person + ": ", "");
   return out.trim();
 }
+
+const skillCommand = (folder: string) =>
+  `mkdir -p ${folder}/founder-prism && curl -fsSL ${location.origin}/skills/founder-prism/SKILL.md -o ${folder}/founder-prism/SKILL.md`;
 
 type Status = { state: "checking" } | { state: "live"; version: string; tools: number } | { state: "down" };
 
@@ -132,6 +136,46 @@ export default function McpPage() {
           </ul>
         </section>
 
+        <section id="connect" aria-labelledby="mcp-install">
+          <h2 id="mcp-install">Connect your AI</h2>
+          <ConnectPicker endpoint={endpoint} />
+        </section>
+
+        <section id="skill" aria-labelledby="mcp-skill">
+          <h2 id="mcp-skill">Make your agent an expert</h2>
+          <p>
+            The Founder Prism skill teaches your agent when to reach for the
+            archive, how to gather views from several founders and quote them
+            accurately, and how to turn what they said into next steps for you.
+            Use it alongside the server.
+          </p>
+          <ul className="client-list">
+            <li>
+              <span className="client-name">Claude</span>
+              <span className="client-install">
+                <a className="install-link" href="/skills/founder-prism.zip" download>
+                  Download skill <Download size={14} />
+                </a>
+                <small>
+                  Upload the zip in Customize → Skills. Skills need a paid plan
+                  with code execution turned on.
+                </small>
+              </span>
+            </li>
+            <li>
+              <span className="client-name">Claude Code</span>
+              <CopyBlock text={skillCommand("~/.claude/skills")} label="Claude Code skill command" />
+            </li>
+            <li>
+              <span className="client-name">Codex</span>
+              <CopyBlock text={skillCommand("~/.agents/skills")} label="Codex skill command" />
+            </li>
+          </ul>
+          <p className="mcp-hint">
+            <a href="/skills/founder-prism/SKILL.md">Read SKILL.md</a>
+          </p>
+        </section>
+
         <section aria-labelledby="mcp-try" data-hj-suppress>
           <h2 id="mcp-try">Try it live</h2>
           <p>This calls <code>find_advice</code> on the real server, exactly as your agent would.</p>
@@ -200,18 +244,6 @@ export default function McpPage() {
           )}
         </section>
 
-        <section aria-labelledby="mcp-install">
-          <h2 id="mcp-install">Install</h2>
-          <ClientInstalls endpoint={endpoint} />
-          <details>
-            <summary>JSON configuration</summary>
-            <CopyBlock
-              text={JSON.stringify({ mcpServers: { "founder-prism": { type: "http", url: endpoint } } }, null, 2)}
-              label="JSON configuration"
-            />
-          </details>
-        </section>
-
         <section aria-labelledby="mcp-tools">
           <h2 id="mcp-tools">Tools</h2>
           <p>Read live from the server. Every tool is read-only.</p>
@@ -277,6 +309,7 @@ export default function McpPage() {
           <div className="guide-links">
             <a href="/.well-known/mcp/server-card.json">Server card</a>
             <a href="/llms.txt">llms.txt</a>
+            <a href="/skills/founder-prism/SKILL.md">Agent skill</a>
             <a href="/data/catalog.json" download>Full catalog (JSON)</a>
             <a href="https://github.com/enzo-prism/founder-prism/blob/main/server.json">
               server.json <ArrowUpRight size={13} />

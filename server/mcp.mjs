@@ -24,9 +24,18 @@ import {
   topicIds,
   topicList,
   transcriptText,
+  lessonOf,
 } from "./library.mjs";
+import { readFileSync } from "node:fs";
+import { clipMarkdown, clipUrl, clock, markdownUrl, speakerLines } from "../shared/clipMarkdown.mjs";
+import { APP_MIME_TYPE, CLIP_PLAYER_URI, clipPlayerHtml } from "./clipPlayer.mjs";
 
-export const version = "2.0.1";
+const companies = JSON.parse(
+  readFileSync(new URL("../public/data/founder-companies.json", import.meta.url), "utf8"),
+);
+const companyOf = (name) => companies[name]?.company;
+
+export const version = "2.1.0";
 
 // ---------- Shared parameters ----------
 const paging = (fallback = 12, max = 50) => ({
@@ -81,18 +90,19 @@ const missing = () => ({
   content: [{ type: "text", text: "Unknown clip ID. Find clip IDs with find_advice, search_clips or browse." }],
 });
 
-const INSTRUCTIONS = `Founder Prism is a public archive of ${clips.length.toLocaleString("en-US")} short clips of founders and investors (Steve Jobs, Jensen Huang, Brian Chesky, Naval Ravikant and ${people.length - 4} others) with timestamped transcripts, a written lesson for each clip and 13 topics. Snapshot ${snapshot}. Read-only, no key.
+const INSTRUCTIONS = `Founder Prism: what ${people.length}+ great founders and investors actually said (Steve Jobs, Jensen Huang, Brian Chesky, Naval Ravikant…), from ${clips.length.toLocaleString("en-US")} short video clips with timestamped transcripts. Use it for any startup, founder, leadership, hiring, fundraising, product, sales or career question. Call find_advice first; quote only returned words and cite each quote with its watchAt link. Read-only, no key. Snapshot ${snapshot}.
 
-How to use it:
-- For any founder or startup question, call find_advice first. It returns the strongest clips from different founders, each with the passage that answers and a link to that second of the video.
-- search_passages finds every passage on a subject (exact: true locates a known quote). search_clips lists clips by words, founder, topic, popularity or date. browse opens curated collections (handpicked, popular, recent, short, top_rated, quotes).
-- get_founder profiles one person. get_transcript returns a whole clip as timestamped text when you need full context.
+Helping your user:
+- Understand their situation first (stage, team, constraint) if it changes the answer; pass the core question to find_advice.
+- Gather 3–5 views from different founders, then search_passages with other wordings for more evidence or a known quote (exact: true). get_transcript reads a whole clip when context matters.
+- Synthesize: group the advice into principles, note where founders disagree and why their contexts differ, then turn it into concrete next steps for the user.
+- When the user wants to watch a moment, call show_clip with the clip id and the second (at). Apps that render MCP Apps show the video in the chat; others get a link.
+- get_founder profiles one person; search_clips and browse list clips by founder, topic, popularity or date. search and fetch return the same clips in the standard search/fetch shape for research tools.
 
-Rules for answers:
-- Quote only text that appears in a passage or transcript, and cite each quote with its watchAt link and at timestamp.
-- Lines marked "Speaker A (unidentified)" or "Unassigned speaker" were not matched to a person: say "in a clip credited to X" rather than "X said". Keep the credit and review fields in mind.
-- The lesson field is an editorial summary, not a quote.
-- Clips are short excerpts, so present them as one view, not a person's full position.`;
+Accuracy rules:
+- Quote only text that appears in a passage or transcript; give the at time and watchAt link.
+- "Speaker A (unidentified)" and "Unassigned speaker" lines were not matched to a person: write "in a clip credited to X", never "X said".
+- The lesson field is an editorial summary, not a quote. Clips are short excerpts: present them as one view, not someone's full position.`;
 
 export function makeServer(base) {
   const server = new McpServer(
@@ -106,7 +116,7 @@ export function makeServer(base) {
     },
     { instructions: INSTRUCTIONS },
   );
-  const tool = (name, title, description, schema, fn) =>
+  const tool = (name, title, description, schema, fn, extra = {}) =>
     server.registerTool(
       name,
       {
@@ -120,6 +130,7 @@ export function makeServer(base) {
           idempotentHint: true,
           openWorldHint: false,
         },
+        ...extra,
       },
       fn,
     );
@@ -137,6 +148,8 @@ export function makeServer(base) {
       context,
     },
     (args) => result(findAdvice(args, base)),
+    // Claude Code defers most tools behind tool search; this one is the entry point.
+    { _meta: { "anthropic/alwaysLoad": true } },
   );
   tool(
     "search_passages",
@@ -249,6 +262,148 @@ export function makeServer(base) {
     "Get archive coverage and counts, the 13 topics with clip counts, the collections, usage and attribution guidance, and links to the complete downloadable JSON data.",
     {},
     () => result(overview(base)),
+  );
+
+  // ---------- Standard search and fetch ----------
+  // ChatGPT deep research and company knowledge call tools with exactly these
+  // names and shapes; other clients can use them too.
+  const searchResult = z.object({
+    results: z.array(z.object({ id: z.string(), title: z.string(), url: z.string() })),
+  });
+  server.registerTool(
+    "search",
+    {
+      title: "Search founder clips",
+      description:
+        "Use this to find founder video clips about any startup or career subject. Returns clip ids, titles (the lesson and who is credited) and links to the moment that answers. Pass an id to fetch for the full transcript. For a direct answer with quotes, prefer find_advice.",
+      inputSchema: z.object({ query: z.string().trim().min(1).max(400).describe("What to look for, in plain language.") }),
+      outputSchema: searchResult,
+      annotations: { title: "Search founder clips", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    ({ query }) => {
+      const found = findAdvice({ question: query, limit: 10, perFounder: 2, context: 0 }, base);
+      const results = (found.items ?? []).map((item) => ({
+        id: item.id,
+        title: item.lesson + (item.people.length ? " — " + item.people.join(", ") : ""),
+        url: item.watchAt ?? item.url,
+      }));
+      return { content: [{ type: "text", text: JSON.stringify({ results }) }], structuredContent: { results } };
+    },
+  );
+  const fetched = z.object({
+    id: z.string(),
+    title: z.string(),
+    text: z.string(),
+    url: z.string(),
+    metadata: z.record(z.string(), z.string()).optional(),
+  });
+  server.registerTool(
+    "fetch",
+    {
+      title: "Fetch a clip",
+      description:
+        "Use this to read one clip found with search (or any clip id): its lesson, credited founders, date, links and the full timestamped transcript as Markdown.",
+      inputSchema: z.object({ id }),
+      outputSchema: fetched,
+      annotations: { title: "Fetch a clip", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    ({ id }) => {
+      const c = byId.get(id);
+      if (!c) return missing();
+      const title = lessonOf(c) ?? c.title;
+      const doc = {
+        id: c.id,
+        title,
+        text: clipMarkdown({ clip: c, title, cues: c.segments, base, companyOf }),
+        url: clipUrl(base, c.id),
+        metadata: {
+          founders: c.people.join(", ") || "Unattributed",
+          date: c.date,
+          length: clock(c.seconds),
+          credit: c.credit,
+          markdown: markdownUrl(base, c.id),
+        },
+      };
+      return { content: [{ type: "text", text: JSON.stringify(doc) }], structuredContent: doc };
+    },
+  );
+
+  // ---------- Clip player (MCP App) ----------
+  tool(
+    "show_clip",
+    "Show a clip",
+    "Use this when the user wants to watch a clip or see where a quote comes from. Shows the video in the chat starting at the given second, with its transcript, in apps that render MCP Apps (Claude, ChatGPT, VS Code and others); elsewhere it returns the link to that moment. Call it after find_advice or search_passages with the clip id and the passage's secondsIntoClip.",
+    {
+      id,
+      at: z.number().min(0).max(3600).default(0).describe("Second to start from, such as secondsIntoClip from a passage."),
+    },
+    ({ id, at }) => {
+      const c = byId.get(id);
+      if (!c) return missing();
+      const title = lessonOf(c) ?? c.title;
+      const source = c.sources[0];
+      const key = (source.platform === "TikTok" ? "tt-" : "ig-") + source.id;
+      const start = Math.min(at, Math.max(0, (c.seconds || at) - 1));
+      const view = {
+        id: c.id,
+        title,
+        people: c.people.join(", "),
+        date: c.date,
+        length: c.seconds > 0 ? clock(c.seconds) : "",
+        at: start,
+        url: clipUrl(base, c.id),
+        watchAt: clipUrl(base, c.id, start),
+        video: base + "/api/video?format=avc&id=" + key,
+        poster: c.poster ? base + "/stills/" + c.id + ".webp" : null,
+        source: source.url ?? null,
+        credit: c.credit,
+        cues: speakerLines(c.segments, (name) => c.people.includes(name) || !!companyOf(name)).map(
+          ({ t, text, label }) => ({ t, text, ...(label && { label }) }),
+        ),
+      };
+      return {
+        content: [
+          {
+            type: "text",
+            text:
+              "Showing \"" + title + "\"" + (view.people ? " (" + view.people + ")" : "") +
+              (start > 0 ? " from " + clock(start) : "") + ". Watch: " + view.watchAt,
+          },
+        ],
+        structuredContent: view,
+      };
+    },
+    {
+      _meta: {
+        ui: { resourceUri: CLIP_PLAYER_URI },
+        "ui/resourceUri": CLIP_PLAYER_URI,
+        "openai/outputTemplate": CLIP_PLAYER_URI,
+      },
+    },
+  );
+  server.registerResource(
+    "clip-player",
+    CLIP_PLAYER_URI,
+    {
+      title: "Clip player",
+      description: "Plays a Founder Prism clip from a given second with its transcript.",
+      mimeType: APP_MIME_TYPE,
+    },
+    (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: APP_MIME_TYPE,
+          text: clipPlayerHtml,
+          _meta: {
+            ui: {
+              csp: { resourceDomains: [base], connectDomains: [base] },
+              prefersBorder: true,
+            },
+          },
+        },
+      ],
+    }),
   );
 
   // ---------- Resources ----------

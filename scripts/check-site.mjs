@@ -156,8 +156,8 @@ try {
   );
   assert(await art.evaluate((c) => c.width > 0 && c.height > 0));
   assert.equal(await page.locator(".memory-art button").count(), 0);
-  await page.getByRole("button", { name: "Copy AI agent link" }).click();
-  await page.getByRole("button", { name: "Agent link copied" }).waitFor();
+  await page.getByRole("button", { name: "Copy server URL" }).click();
+  await page.getByRole("button", { name: "Server URL copied" }).waitFor();
   assert.equal(
     await page.evaluate(() => navigator.clipboard.readText()),
     origin + "/mcp",

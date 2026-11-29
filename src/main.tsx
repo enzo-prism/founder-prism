@@ -41,7 +41,9 @@ if (!path && legacy.searchParams.get("view") === "saved") {
   legacy.hash = "library";
   history.replaceState(null, "", legacy);
 }
-syncDocumentMeta(path || "/");
+// A clip link's page arrives with that clip's title and canonical from the
+// server (api/clip), so keep them.
+if (path || !legacy.searchParams.has("clip")) syncDocumentMeta(path || "/");
 // After the title is set, so the first page view carries it.
 initAnalytics();
 const agentPage = path === "/agents" || agentId !== undefined;

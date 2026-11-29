@@ -5,7 +5,7 @@ import { track } from "./analytics";
 
 // Copies the MCP endpoint. Where the clipboard is unavailable it reveals a
 // selected field so the link can be copied by hand.
-export function CopyAgentLink({ className }: { className?: string }) {
+export function CopyAgentLink({ className, quiet = false }: { className?: string; quiet?: boolean }) {
   const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
   const field = useRef<HTMLInputElement>(null);
   const endpoint = new URL("/mcp", window.location.origin).href;
@@ -30,6 +30,13 @@ export function CopyAgentLink({ className }: { className?: string }) {
     }
   }
 
+  if (quiet)
+    return (
+      <button type="button" className={className} onClick={copyLink}>
+        {status === "copied" ? <Check size={14} /> : <Copy size={14} />}
+        <span aria-live="polite">{status === "copied" ? "Server URL copied" : "Copy server URL"}</span>
+      </button>
+    );
   return (
     <>
       <Button

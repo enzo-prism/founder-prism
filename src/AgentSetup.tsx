@@ -1,6 +1,8 @@
 import { ArrowUpRight, Download } from "lucide-react";
 import { agentNames, type AgentId } from "./agentClients";
 import { CopyBlock } from "./CopyBlock";
+import { claudeConnectorUrl } from "./claudeConnect";
+import { track } from "./analytics";
 
 const guides = {
   grok: {
@@ -69,7 +71,28 @@ export function AgentSetup({ id }: { id: AgentId }) {
         original recording, and metadata record. The archive is public and
         requires no API key.
       </p>
-      <h2>Set up the connection</h2>
+      {id === "claude" && (
+        <>
+          <h2>Add it in one click</h2>
+          <p className="client-install">
+            <a
+              className="install-link"
+              href={claudeConnectorUrl(endpoint)}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => track("mcp_install", { client: "Claude" })}
+            >
+              Add to Claude <ArrowUpRight size={14} />
+            </a>
+            <small>
+              Claude opens Customize → Connectors with Founder Prism filled in.
+              Review it and choose Add. It then works in Claude on the web,
+              desktop and phone.
+            </small>
+          </p>
+        </>
+      )}
+      <h2>{id === "claude" ? "Or set it up by hand" : "Set up the connection"}</h2>
       <ol>
         {steps.map((step, index) => (
           <li key={step}>

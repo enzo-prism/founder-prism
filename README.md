@@ -71,10 +71,10 @@ Open the Vite URL. The development server proxies the media route and MCP endpoi
 
 ## Agent access
 
-Founder Prism is a public, read-only MCP server at `https://founderprism.app/mcp` (Streamable HTTP, no key). Choose [Grok Bot](https://founderprism.app/agents/grok), [Muse](https://founderprism.app/agents/muse), [Claude](https://founderprism.app/agents/claude), or [Codex](https://founderprism.app/agents/codex) on the homepage for client-specific setup and a full-access check. The [Agents page](https://founderprism.app/agents) adds one-click installs for Cursor and VS Code and commands for Claude Code and Gemini CLI:
+Founder Prism is a public, read-only MCP server at `https://founderprism.app/mcp` (Streamable HTTP, no key). [/mcp#connect](https://founderprism.app/mcp#connect) has a picker for 14 apps, defined in [src/mcp/clients.ts](src/mcp/clients.ts). It offers one-click installs for Claude (the documented custom-connector deep link), Cursor, VS Code, Kiro, Goose and LM Studio. Claude Code, Codex and Gemini CLI get commands, and ChatGPT, Grok, Perplexity and Le Chat get written steps. Each choice also gets a test prompt. The picker remembers the visitor's choice, and `?client=<id>` preselects one. Client guides with a full-access check remain at [/agents](https://founderprism.app/agents) ([Grok Bot](https://founderprism.app/agents/grok), [Muse](https://founderprism.app/agents/muse), [Claude](https://founderprism.app/agents/claude), [Codex](https://founderprism.app/agents/codex)).
 
 ```sh
-claude mcp add --transport http founder-prism https://founderprism.app/mcp
+claude mcp add --transport http --scope user founder-prism https://founderprism.app/mcp
 ```
 
 ```sh
@@ -82,7 +82,7 @@ codex mcp add founder-prism --url https://founderprism.app/mcp
 ```
 
 ```sh
-gemini mcp add --transport http founder-prism https://founderprism.app/mcp
+gemini mcp add --transport http -s user founder-prism https://founderprism.app/mcp
 ```
 
 The official MCP SDK serves both the current protocol and legacy stateless HTTP clients.
@@ -98,10 +98,20 @@ The official MCP SDK serves both the current protocol and legacy stateless HTTP 
 | `get_clip`        | Every source version, watch and download links, file checksums and transcript URLs                              |
 | `get_transcript`  | A whole clip as timestamped text, or paged cues, plus TXT, JSON and WebVTT exports                              |
 | `get_library`     | Snapshot scope, the 13 topics with counts, usage and credit guidance, and bulk data links                       |
+| `show_clip`       | Plays a clip from a given second with its transcript, inside apps that render MCP Apps                          |
+| `search`, `fetch` | The standard shapes ChatGPT deep research and company knowledge expect; `fetch` returns the clip as Markdown    |
 
 Search is ranked, so agents can ask the way people talk. [server/search.mjs](server/search.mjs) folds and stems words, drops filler, and expands founder vocabulary (hiring also searches recruiting and talent; fundraising also searches investors and valuation). It infers the library topic a question points to and ranks with BM25 over each clip's lesson, title, speakers, topics and transcript. Passages are windows of consecutive cues long enough to hold a complete thought. Usefulness scores and reach from [topics.json](public/data/topics.json) and the catalog nudge the ranking. `find_advice` keeps one clip per founder by default, so answers show several perspectives.
 
-Server instructions tell agents to call `find_advice` first, to cite each quote with its `watchAt` link, and to avoid putting words from an unidentified speaker in the credited founder's mouth. The prompts `ask_the_founders`, `founder_playbook`, `compare_founders` and `research_lessons` package common research flows, and founder names autocomplete. Resources: `founder-prism://archive/overview`, `founder-prism://topics/{topic}` (listed), `founder-prism://founders/{name}` and `founder-prism://clips/{id}/transcript`. The bulk export is available at `/data/catalog.json`. Use `/?clip={id}&t={seconds}` to cite a moment. Discovery files live at [/llms.txt](public/llms.txt) and [/.well-known/mcp/server-card.json](public/.well-known/mcp/server-card.json), and the server is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=app.founderprism) as `app.founderprism/founder-prism` from [server.json](server.json).
+Server instructions put the essentials in the first 512 characters, because some clients truncate them. They tell agents to call `find_advice` first, to cite each quote with its `watchAt` link, and to avoid putting words from an unidentified speaker in the credited founder's mouth. The prompts `ask_the_founders`, `founder_playbook`, `compare_founders` and `research_lessons` package common research flows, and founder names autocomplete. Resources: `founder-prism://archive/overview`, `founder-prism://topics/{topic}` (listed), `founder-prism://founders/{name}` and `founder-prism://clips/{id}/transcript`. The bulk export is available at `/data/catalog.json`. Use `/?clip={id}&t={seconds}` to cite a moment. Discovery files live at [/llms.txt](public/llms.txt) and [/.well-known/mcp/server-card.json](public/.well-known/mcp/server-card.json), and the server is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=app.founderprism) as `app.founderprism/founder-prism` from [server.json](server.json).
+
+`show_clip` is an [MCP App](https://modelcontextprotocol.io/extensions/apps/overview). Its result points to `ui://founder-prism/clip-player.html` ([server/clipPlayer.mjs](server/clipPlayer.mjs)), a single hand-written HTML file served with `text/html;profile=mcp-app`. Its CSP allows media and fetches from the site origin only. The host loads the player in a sandboxed iframe. The player then receives the tool result over postMessage, seeks to `at` and highlights the active cue. Its links open through the host. Hosts without MCP Apps get the text result and a `watchAt` link. `find_advice` carries `anthropic/alwaysLoad`, so Claude Code keeps it loaded when it defers tools.
+
+The [Founder Prism agent skill](public/skills/founder-prism/SKILL.md) teaches an agent when to use the archive, how to quote accurately and how to turn advice into next steps. The build also packs it as `/skills/founder-prism.zip` for upload to Claude. [/mcp#skill](https://founderprism.app/mcp#skill) has the download and the `curl` commands for Claude Code (`~/.claude/skills`) and Codex (`~/.agents/skills`).
+
+### Clip pages for agents and crawlers
+
+`/?clip={id}` is rendered by [api/clip.mjs](api/clip.mjs). It takes the built home shell from `/home-page/index.html` (the build moves `index.html` there, so the `/` rewrites in [vercel.json](vercel.json) apply). It adds the clip's title, description, canonical URL, Open Graph image, VideoObject JSON-LD and a link to the Markdown version. It then puts the title, credits and full transcript in the HTML, which the app replaces on load. `/clips/{id}.md` returns the same clip as Markdown ([shared/clipMarkdown.mjs](shared/clipMarkdown.mjs), shared with the browser), and `?t={seconds}` marks a moment. In the clip view, **Ask AI** copies that Markdown for an assistant. It can also open Claude, ChatGPT, Perplexity or Grok with a prompt that links it, starting at the current playback time. The sitemap lists every clip URL.
 
 To publish a new version to the registry, raise `version` in `server.json` (and `version` in [server/mcp.mjs](server/mcp.mjs)), deploy, then sign in with the founderprism.app domain proof and publish. The registry checks `/.well-known/mcp-registry-auth` against an Ed25519 key kept outside the repo (on the maintainer's Mac at `~/.config/mcp-registry/founderprism.app.hex`). A replacement key needs a new public key in that file.
 
@@ -153,14 +163,17 @@ Events:
 | `clip_tab`, `transcript_seek`, `select_up_next` | the clip view is used | `tab`, `clip_id`, `from_clip` |
 | `select_founder`, `select_topic`, `select_popular` | library filters are used | `founder`, `topic` |
 | `copy_setup` | an MCP URL, command or config is copied | `item` |
-| `mcp_install` | Add to Cursor or Add to VS Code is clicked | `client` |
+| `mcp_install` | an Add to … install link is clicked | `client` |
+| `connect_client` | an app is chosen in the Connect picker | `client` |
+| `copy_for_ai` | Copy for AI is used in the clip view | `clip_id` |
+| `open_in_ai` | a clip or test prompt is opened in an assistant | `target`, `clip_id` or `item` |
 | `mcp_try` | a question is asked on the /mcp playground | `sample` |
 
-GA4 has these event-scoped custom dimensions: `clip_id`, `founder`, `topic`, `tab`, `item`, `client`, `sample` and `from`. The key events are `copy_setup`, `mcp_install` and `share`. Hotjar sessions are tagged with the same event names, so recordings can be filtered by them.
+GA4 has these event-scoped custom dimensions: `clip_id`, `founder`, `topic`, `tab`, `item`, `client`, `sample` and `from`. Register `target` as one too, to break down `open_in_ai`. The key events are `copy_setup`, `mcp_install` and `share`. Hotjar sessions are tagged with the same event names, so recordings can be filtered by them.
 
 Add `?analytics_debug` to a URL to see its events in GA4 DebugView.
 
-The build writes `sitemap.xml` (every route in `shared/seo.mjs`) and `robots.txt`. Search Console uses a Domain property for founderprism.app, verified by a TXT record in Vercel DNS, with `https://founderprism.app/sitemap.xml` submitted.
+The build writes `sitemap.xml` (every route in `shared/seo.mjs` plus every clip URL) and `robots.txt`. Search Console uses a Domain property for founderprism.app, verified by a TXT record in Vercel DNS, with `https://founderprism.app/sitemap.xml` submitted.
 
 ## Brand assets
 

@@ -4,14 +4,10 @@ import { AgentLinks } from "./AgentLinks";
 import type { AgentId } from "./agentClients";
 import { AgentSetup } from "./AgentSetup";
 import { CopyBlock } from "./CopyBlock";
+import { ConnectPicker } from "./mcp/ConnectPicker";
 import { ArrowLeft, ArrowRight, ArrowUpRight, FileJson, Plug } from "lucide-react";
 export default function Agents({ client }: { client?: AgentId }) {
   const endpoint = location.origin + "/mcp";
-  const config = JSON.stringify(
-    { mcpServers: { "founder-prism": { type: "http", url: endpoint } } },
-    null,
-    2,
-  );
   return (
     <>
       <MobileNavigation current="agents" />
@@ -39,12 +35,9 @@ export default function Agents({ client }: { client?: AgentId }) {
           </p>
           <AgentLinks />
           <h2>Connect your agent</h2>
-          <p>Add this URL as a Streamable HTTP MCP server in your client.</p>
-          <CopyBlock text={endpoint} label="server URL" />
-          <details>
-            <summary>JSON configuration</summary>
-            <CopyBlock text={config} label="JSON configuration" />
-          </details>
+          <div id="connect">
+            <ConnectPicker endpoint={endpoint} />
+          </div>
           <h2>Try asking</h2>
           {[
             "Ask the founders: how do I hire my first engineers? Quote each founder and link the exact moment.",
@@ -57,9 +50,8 @@ export default function Agents({ client }: { client?: AgentId }) {
             <Plug size={18} aria-hidden="true" />
             <span>
               <strong>MCP server</strong>
-              One-click installs for Cursor and VS Code, commands for Claude
-              Code, Codex and Gemini CLI, every tool and prompt, and a live
-              playground.
+              Every tool, prompt and resource the server offers, and a live
+              playground to try it.
             </span>
             <ArrowRight size={16} aria-hidden="true" />
           </a>

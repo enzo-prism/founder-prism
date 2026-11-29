@@ -10,7 +10,6 @@ import {
   Film,
   Library,
   Plug,
-  Terminal,
   TrendingUp,
   Play,
   Search,
@@ -556,14 +555,6 @@ export default function App() {
             <button className="current" onClick={() => view("library")}>
               Library
             </button>
-            <a href="/founders">Founders</a>
-            <a className="nav-about" href="/about">
-              About
-            </a>
-            <a className="agent-link" href="/agents">
-              <Terminal size={15} />
-              Agents
-            </a>
             <a className="agent-link" href="/mcp">
               <Plug size={15} />
               MCP
@@ -952,6 +943,8 @@ export default function App() {
           Founder Prism
         </span>
         <div>
+          <a href="/founders">Founders</a>
+          <a href="/agents">Agents</a>
           <a href="/about">About</a>
           <a href="https://www.instagram.com/the_design_prism/">
             Instagram <ArrowUpRight />

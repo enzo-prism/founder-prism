@@ -1108,6 +1108,18 @@ nav > a {
   color: #aaa;
   line-height: 1.55;
 }
+.client-install {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.client-install small {
+  flex: 1 1 220px;
+  color: #9a9a9a;
+  font-size: 13px;
+  line-height: 1.45;
+}
 .agents-page .install-link {
   justify-self: start;
   display: inline-flex;
