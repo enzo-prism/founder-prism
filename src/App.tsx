@@ -23,8 +23,9 @@ import QuoteReel from "./QuoteReel";
 import AgentSection from "./agents/AgentSection";
 import Mark from "./PrismMark";
 import { claimPrepared } from "./preparePlayback";
+import { useSafariStandby } from "./useSafariStandby";
 import { usesMobilePlayer } from "./mobilePlayer";
-import { ClipDialog, type PlaybackIntent } from "./ClipDialog";
+import { ClipDialog, type PlaybackIntent, type PreparedOpen } from "./ClipDialog";
 import { CoverArt } from "./CoverArt";
 import { Card } from "./library/Card";
 import { Browse } from "./library/Browse";
@@ -79,6 +80,7 @@ function navigate(
   replace = false,
   hash = "",
   fromCard = false,
+  announce = true,
 ) {
   const s = params.toString();
   window.history[replace ? "replaceState" : "pushState"](
@@ -86,7 +88,7 @@ function navigate(
     "",
     window.location.pathname + (s ? "?" + s : "") + hash,
   );
-  window.dispatchEvent(new Event("popstate"));
+  if (announce) window.dispatchEvent(new Event("popstate"));
 }
 // On touch screens the founder filter opens the platform's own picker (the
 // iOS wheel, Android's list) instead of a panel that summons the keyboard.
@@ -115,7 +117,7 @@ export default function App() {
   const [page, setPage] = useState(1);
   const [slide, setSlide] = useState(0);
   const initialFocus = useRef<HTMLElement | null>(null);
-  const expandPlayer = useRef<(() => void) | null>(null);
+  const expandPlayer = useRef<((prepared?: PreparedOpen) => boolean) | null>(null);
   const openerScroll = useRef(0);
   const section = useRef<HTMLElement>(null);
   const swipe = useRef<{ x: number; y: number; moved: boolean } | null>(null);
@@ -336,11 +338,13 @@ export default function App() {
       : filtered;
   const browsing = curated && !!topicData?.topics.length;
   const clipId = params.get("clip");
+  const standby = useSafariStandby(!clipId && data.length > 0);
   const active = data.find((c) => c.id === clipId) ?? (initialClip?.id === clipId ? initialClip : null);
+  const playerClip = active ?? (!clipId && standby ? data.find(c => c.id === standby) : undefined);
   // More from the same founder, then the clip's main topic.
   const related = useMemo(() => {
-    if (!active) return [];
-    const seen = new Set([active.id]);
+    if (!playerClip) return [];
+    const seen = new Set([playerClip.id]);
     const out: Clip[] = [];
     const add = (list: Clip[]) => {
       for (const c of list) {
@@ -351,9 +355,9 @@ export default function App() {
         }
       }
     };
-    const lead = active.people[0];
+    const lead = playerClip.people[0];
     if (lead) add(rank(data.filter((c) => c.people.includes(lead))));
-    const main = topicsFor(active.id)?.t[0];
+    const main = topicsFor(playerClip.id)?.t[0];
     if (main)
       add(
         rank(
@@ -364,7 +368,7 @@ export default function App() {
     return out;
     // Topic scores arrive separately from the catalog.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, data, topicData]);
+  }, [playerClip, data, topicData]);
   useEffect(() => {
     if (!active && initialFocus.current) {
       const opener = initialFocus.current;
@@ -438,18 +442,31 @@ export default function App() {
       window.scrollTo(0, 0);
     }
   }
-  function open(id: string, at?: number) {
+  function open(id: string, at?: number, announce = true) {
     initialFocus.current = document.activeElement as HTMLElement;
     openerScroll.current = window.scrollY;
     const p = readParams();
     p.set("clip", id);
     if (at === undefined) p.delete("t");
     else p.set("t", String(at));
-    navigate(p, false, "", true);
+    navigate(p, false, "", true, announce);
   }
   function playClip(id: string, at?: number) {
     const start = performance.now();
     const url = data.find(clip => clip.id === id)?.sources[0].playbackUrl;
+    if (id === standby && !at && expandPlayer.current?.({
+      start,
+      commit: () => {
+        if (readParams().get("clip") !== id) return;
+        setPlayIntent({ id, start, at: 0, from: "library", standby: true });
+        rememberWatched(id);
+        window.dispatchEvent(new Event("popstate"));
+      },
+    })) {
+      // Back and close work immediately. The library can repaint after the player.
+      open(id, at, false);
+      return;
+    }
     setPlayIntent({ id, start, at: at ?? 0, from: "library", prepared: claimPrepared(url) });
     rememberWatched(id);
     if (!usesMobilePlayer()) return open(id, at);
@@ -768,6 +785,7 @@ export default function App() {
               {browsing ? (
                 <>
                   <Browse
+                    coveredByPlayer={Boolean(active)}
                     data={data}
                     picks={picks}
                     topics={topicData!.topics}
@@ -978,11 +996,12 @@ export default function App() {
           )}
         </div>
       </footer>
-      {active && (
+      {playerClip && (
         <ClipDialog
-          key={active.id}
-          clip={active}
-          intent={playIntent?.id === active.id ? playIntent : null}
+          key={playerClip.id + (active && Number(params.get("t")) > 0 ? "/at" : "")}
+          clip={playerClip}
+          standby={!active}
+          intent={playIntent?.id === playerClip.id ? playIntent : null}
           expandPlayer={expandPlayer}
           close={close}
           founder={selectPerson}

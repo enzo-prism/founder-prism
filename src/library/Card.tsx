@@ -22,6 +22,8 @@ export function Card({
     <article className="clip-card">
       <button
         className="card-open" onClick={open} data-glow
+        data-prime-clip={source.standbyBytes ? c.id : undefined}
+        data-prime-bytes={source.standbyBytes}
         onPointerEnter={() => preparePlayback(source)} onFocus={() => preparePlayback(source)}
         onPointerLeave={() => cancelPreparation(source.playbackUrl)} onBlur={() => cancelPreparation(source.playbackUrl)}
       >

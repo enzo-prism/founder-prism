@@ -20,7 +20,11 @@ export function libraryClip({ segments, creditSources: _credits, sources, ...cli
     sources: sources.map(({ sha256: _sha, viewsPostId: _post, ...source }) => {
       const playbackUrl = playbackSource(source);
       const bytes = copies[sourceKey(source)]?.bytes ?? source.bytes;
-      return { ...source, playbackUrl, preloadBytes: playbackUrl && bytes <= 512 * 1024 ? bytes : undefined };
+      return {
+        ...source, playbackUrl,
+        standbyBytes: playbackUrl && bytes <= 2 * 1024 * 1024 ? bytes : undefined,
+        preloadBytes: playbackUrl && bytes <= 512 * 1024 ? bytes : undefined,
+      };
     }),
   };
 }
