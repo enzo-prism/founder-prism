@@ -11,12 +11,12 @@ const agentClients = {
 export const ROUTE_META = {
   "/": {
     path: "/",
-    title: "Founder Prism — Real Founder Advice, Searchable",
+    title: "Founder Prism — History’s Greatest Founders, Organized",
     description:
-      "Search 1,300+ handpicked founder video clips and transcripts from 180+ builders. Watch exact moments or connect your AI agent free via MCP.",
-    ogTitle: "Founder Prism — Real founder advice, searchable.",
+      "1,300+ short clips of firsthand advice from history’s greatest founders — with full transcripts and a free public MCP server for your AI agent.",
+    ogTitle: "Founder Prism — History’s greatest founders, organized.",
     ogDescription:
-      "1,300+ handpicked clips from 180+ founders, with full transcripts and a free public MCP server for your AI agent.",
+      "1,300+ short clips of firsthand advice, full transcripts, and a free public MCP server for your AI agent.",
     canonical: SITE_ORIGIN + "/",
   },
   "/about": {

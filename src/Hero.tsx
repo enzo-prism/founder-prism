@@ -4,7 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import HeroCortex from "./cortex/HeroCortex";
 import "./Hero.css";
 
-const statement = ["Real", "founder", "advice,", "searchable."];
+const statement = ["History’s", "greatest", "founders,", "organized."];
 
 export default function Hero() {
   return (
@@ -26,8 +26,8 @@ export default function Hero() {
           ))}
         </h1>
         <p className="hero-sub">
-          1,300+ handpicked clips from 180+ builders — with full transcripts for
-          you and your AI agent.
+          1,300+ short clips of firsthand advice, full transcripts, and a public
+          MCP server for your AI agent.
         </p>
         <div className="memory-actions">
           <a

@@ -26,14 +26,14 @@ try {
   const hero = page.getByRole("region", { name: "Founder Prism", exact: true });
   const statement = hero.getByRole("heading", {
     level: 1,
-    name: "Real founder advice, searchable.",
+    name: "History’s greatest founders, organized.",
     exact: true,
   });
   assert.equal(await hero.locator("h1").count(), 1);
-  assert.equal(await page.title(), "Founder Prism — Real Founder Advice, Searchable");
+  assert.equal(await page.title(), "Founder Prism — History’s Greatest Founders, Organized");
   assert.equal(
     await page.locator('meta[name="description"]').getAttribute("content"),
-    "Search 1,300+ handpicked founder video clips and transcripts from 180+ builders. Watch exact moments or connect your AI agent free via MCP.",
+    "1,300+ short clips of firsthand advice from history’s greatest founders — with full transcripts and a free public MCP server for your AI agent.",
   );
   await statement.click();
   await menu.click();
