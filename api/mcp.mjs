@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { handler } from "../server/mcp.mjs";
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -12,11 +13,23 @@ export default {
     if (request.method === "OPTIONS")
       return new Response(null, { status: 204, headers: cors });
     const origin = new URL(request.url).origin;
-    if (
-      request.method === "GET" &&
-      request.headers.get("accept")?.includes("text/html")
-    )
-      return Response.redirect(origin + "/agents", 302);
+    const accept = request.headers.get("accept")?.trim() || "*/*";
+    if (["GET", "HEAD"].includes(request.method) &&
+        (accept === "*/*" || accept.includes("text/html")) &&
+        !accept.includes("text/event-stream") &&
+        !request.headers.has("mcp-session-id") && !request.headers.has("mcp-protocol-version")) {
+      // Generic document readers often request */*. MCP streams explicitly
+      // request text/event-stream. Keep their responses out of the document cache.
+      try {
+        const html = await readFile(new URL("../server/data/mcp-page.html", import.meta.url));
+        return new Response(request.method === "HEAD" ? null : html, { headers: {
+          ...cors, "content-type": "text/html; charset=utf-8", "cache-control": "no-store", vary: "Accept",
+        } });
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+        return Response.redirect(origin + "/agents", 302);
+      }
+    }
     const response = await handler(origin).fetch(request);
     const headers = new Headers(response.headers);
     for (const [name, value] of Object.entries(cors)) headers.set(name, value);

@@ -113,7 +113,7 @@ The [Founder Prism agent skill](public/skills/founder-prism/SKILL.md) teaches an
 
 ### Clip pages for agents and crawlers
 
-`/?clip={id}` is rendered by [api/clip.mjs](api/clip.mjs). It takes the built home shell from `/home-page/index.html` (the build moves `index.html` there, so the `/` rewrites in [vercel.json](vercel.json) apply). It adds the clip's title, description, canonical URL, Open Graph image, VideoObject JSON-LD and a link to the Markdown version. It then puts the title, credits and full transcript in the HTML, which the app replaces on load. `/clips/{id}.md` returns the same clip as Markdown ([shared/clipMarkdown.mjs](shared/clipMarkdown.mjs), shared with the browser), and `?t={seconds}` marks a moment. In the clip view, **Ask AI** copies that Markdown for an assistant. It can also open Claude, ChatGPT, Perplexity or Grok with a prompt that links it, starting at the current playback time. The sitemap lists every clip URL.
+`/?clip={id}` is rendered by [api/clip.mjs](api/clip.mjs). The build bundles the matching app shell with the function so the clip response includes this deployment’s hashed JavaScript even on a protected preview. Local development can fetch the Vite shell. It adds the clip's title, description, canonical URL, Open Graph image, VideoObject JSON-LD and a link to the Markdown version. Its initial HTML contains a native video with a CDN source and poster, the title, original and attribution links, review status and timestamped transcript. The player works with JavaScript disabled. React replaces it with the interactive player on load. Timestamp variants point to the same production canonical URL. Unknown IDs return HTTP 404. `/clips/{id}.md` returns the same clip as Markdown ([shared/clipMarkdown.mjs](shared/clipMarkdown.mjs), shared with the browser), and `?t={seconds}` marks a moment. In the clip view, **Ask AI** copies that Markdown for an assistant. It can also open Claude, ChatGPT, Perplexity or Grok with a prompt that links it, starting at the current playback time. The sitemap lists every clip URL.
 
 To publish a new version to the registry, raise `version` in `server.json` (and `version` in [server/mcp.mjs](server/mcp.mjs)), deploy, then sign in with the founderprism.app domain proof and publish. The registry checks `/.well-known/mcp-registry-auth` against an Ed25519 key kept outside the repo (on the maintainer's Mac at `~/.config/mcp-registry/founderprism.app.hex`). A replacement key needs a new public key in that file.
 
@@ -181,7 +181,23 @@ GA4 has these event-scoped custom dimensions: `clip_id`, `founder`, `topic`, `ta
 
 Add `?analytics_debug` to a URL to see its events in GA4 DebugView.
 
-The build writes `sitemap.xml` (every route in `shared/seo.mjs` plus every clip URL) and `robots.txt`. Search Console uses a Domain property for founderprism.app, verified by a TXT record in Vercel DNS, with `https://founderprism.app/sitemap.xml` submitted.
+### Search and AI discovery
+
+The release build renders readable HTML for the public routes. The homepage links to the handpicked lessons. The existing founder directory links to every watch page under its credited people, including a group for unattributed clips. These are ordinary HTML anchors served to browsers and crawlers alike. Agents can follow `/llms.txt` to `/llms-topics.txt` and fetch one primary-topic Markdown index at a time. Each entry links to the canonical watch page and its timestamped Markdown transcript. Editorial lesson titles, source credits and transcript cues come from the same records used by the app.
+
+[The build generator](scripts/discovery.mjs) writes the video extension into the existing [production sitemap](https://founderprism.app/sitemap.xml). Each clip with a poster gets its title, description, thumbnail, media URL and duration. The watch page uses the same rendition in its VideoObject. Videos at least 30 seconds long expose the existing `&t={seconds}` format through SeekToAction. Upload dates use the catalog’s precision. Sitemap entries omit modification dates because a build does not establish when a page’s content changed.
+
+A plain GET or HEAD on `/mcp` also serves the setup document when a reader sends the generic `*/*` Accept header. Protocol POSTs and event-stream requests still reach the MCP handler.
+
+The wildcard robots group permits public watch pages, topic resources, thumbnails and the playback proxy. The rest of `/api/` stays excluded from crawling. The CDN serves public MP4 byte ranges. Search Console uses the DNS-verified `sc-domain:founderprism.app` property and the sitemap URL above.
+
+After deploying search changes:
+
+1. Run `python3 scripts/check-discovery.py https://founderprism.app` from this checkout. It validates every watch URL against the catalog, directory and topic indexes, then checks sample HTML, video metadata, timestamp links, Markdown and missing clips.
+2. For a sitemap change, submit the existing URL in Search Console. Check its last download, discovered web and video counts, then inspect representative watch URLs. Track video indexing and search impressions separately from sitemap submissions. AI referrals can be reviewed in GA4 by session source.
+3. To notify IndexNow of changed documents, supply the production `INDEXNOW_KEY` environment variable and pipe one affected canonical URL per line to `node scripts/notify-indexnow.mjs`. The production build serves the corresponding verification file. The command checks the live file before submitting. Routine deployments with identical content need no submission.
+
+Provider references: [Google AI search guidance](https://developers.google.com/search/docs/appearance/ai-features), [video sitemaps](https://developers.google.com/search/docs/crawling-indexing/sitemaps/video-sitemaps), [video and key-moment markup](https://developers.google.com/search/docs/appearance/structured-data/video), [OpenAI search crawlers](https://developers.openai.com/api/docs/bots), and [IndexNow submissions](https://www.indexnow.org/documentation).
 
 ## Brand assets
 

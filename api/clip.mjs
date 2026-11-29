@@ -1,4 +1,5 @@
-import { libraryClip, playbackUrls } from "../server/playback.mjs";
+import { libraryClip } from "../server/playback.mjs";
+import { videoDetails } from "../server/videoDiscovery.mjs";
 import { readFileSync } from "node:fs";
 import { byId, lessonOf } from "../server/library.mjs";
 import { applyMetaToHtml, SITE_ORIGIN } from "../shared/seo.mjs";
@@ -43,11 +44,22 @@ const minimalShell = `<!doctype html>
   </body>
 </html>`;
 
-// The app's own page, fetched once per instance from this deployment.
+// The release build packages the unmodified app shell alongside the function.
+function bundledShell() {
+  try {
+    return readFileSync(new URL("../server/data/clip-shell.html", import.meta.url), "utf8");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    return undefined;
+  }
+}
+// Local dev can also run directly against Vite without a release build.
 let shell;
 function appShell(origin) {
-  shell ??= fetch(origin + "/home-page/index.html")
+  shell ??= (process.env.VERCEL && bundledShell()) || fetch(origin + "/home-page/index.html")
     .then((response) => (response.ok ? response.text() : Promise.reject(response.status)))
+    .then(html => html.replace(/<!--route-discovery-->[\s\S]*?<!--\/route-discovery-->/, "")
+      .replace(/<script id="site-identity"[^>]*>[\s\S]*?<\/script>/, ""))
     .then((html) => (html.includes('<div id="root"></div>') ? html : Promise.reject("no root")))
     .catch(() => {
       shell = undefined;
@@ -59,7 +71,7 @@ function appShell(origin) {
 const isoDuration = (seconds) => "PT" + Math.floor(seconds / 60) + "M" + Math.round(seconds % 60) + "S";
 const brief = (text, size) => (text.length > size ? text.slice(0, size - 1).replace(/\s+\S*$/, "") + "…" : text);
 
-function article(clip, title, base, at) {
+function article(clip, title, base, at, video) {
   const lines = speakerLines(clip.segments, (name) => clip.people.includes(name) || !!companyOf(name));
   const moment = momentOf(lines, at);
   const who = clip.people
@@ -73,6 +85,9 @@ function article(clip, title, base, at) {
     `Markdown for AI: <a href="${escape(markdownUrl(base, clip.id, at))}">${escape(markdownUrl(base, clip.id, at))}</a>`,
     ...clip.sources.filter((s) => s.url).map((s) => `Original (${escape(s.platform)}): <a href="${escape(s.url)}">${escape(s.url)}</a>`),
     clip.credit && "Credit: " + escape(clip.credit),
+    ...new Set((clip.creditSources ?? []).filter(url => /^https?:\/\//.test(url)).map(url =>
+      `Attribution source: <a href="${escape(url)}">${escape(url)}</a>`)),
+    clip.review && "Review: " + escape(clip.review),
   ].filter(Boolean);
   const cue = (line, label) =>
     `<p><a href="${escape(clipUrl(base, clip.id, line.t))}">${clock(line.t)}</a> ${
@@ -80,41 +95,35 @@ function article(clip, title, base, at) {
     }${escape(line.text)}</p>`;
   return `<article class="prerendered-clip">
 <h1>${escape(title)}</h1>
+<video controls playsinline preload="none" style="max-width:100%;max-height:65vh" aria-label="${escape(title)}"${video.thumbnailUrl ? ` poster="${escape(video.thumbnailUrl)}"` : ""} src="${escape(video.contentUrl + (at > 0 ? "#t=" + Math.min(at, clip.seconds) : ""))}">${lines.length ? `<track kind="captions" srclang="en" label="English" src="/transcripts/${escape(clip.id)}.vtt">` : ""}</video>
 <ul>${facts.map((fact) => "<li>" + fact + "</li>").join("")}</ul>
 ${moment ? `<h2>At ${clock(at)}</h2><blockquote>${moment.map((line) => cue(line, line.speaker)).join("")}</blockquote>` : ""}
 <h2>Transcript</h2>
+${lines.some(line => /^(Speaker [A-Z]|Unknown speaker)$/.test(line.speaker ?? "")) ? "<p>The transcript contains an unidentified voice. A clip credit alone does not identify who spoke each line.</p>" : ""}
 ${lines.length ? lines.map((line) => cue(line, line.label)).join("\n") : "<p>This clip has no spoken words.</p>"}
 <p>From <a href="${base}/">Founder Prism</a>, a free archive of founder video clips. AI agents can search every clip through the MCP server at <a href="${base}/mcp">${base}/mcp</a>.</p>
 </article>`;
 }
 
-function page(html, clip, title, base, at) {
+function page(html, clip, title, at) {
+  const base = SITE_ORIGIN;
   const people = clip.people.join(", ");
   const spoken = clip.segments.map((cue) => cue.text).join(" ");
-  // Not a quote: transcript lines may belong to an interviewer.
-  const description = brief(
-    title +
-      ". A " +
-      (clip.seconds > 0 ? clock(clip.seconds) + " " : "") +
-      "clip" +
-      (people ? " credited to " + people : "") +
-      ", with a full timestamped transcript.",
-    200,
-  );
-  const canonical = clipUrl(base, clip.id);
+  const details = videoDetails(clip, title);
+  const { description, url: canonical, thumbnailUrl: image } = details;
   const pageTitle = brief(title, 70) + (people ? " — " + brief(people, 40) : "") + " | Founder Prism";
-  const image = clip.poster ? base + "/stills/" + clip.id + ".webp" : null;
   const video = {
     "@context": "https://schema.org",
     "@type": "VideoObject",
-    name: title,
-    description,
+    ...details,
+    "@id": canonical + "#video",
     uploadDate: clip.date,
     ...(clip.seconds > 0 && { duration: isoDuration(clip.seconds) }),
-    ...(image && { thumbnailUrl: image }),
-    contentUrl:
-      playbackUrls(clip.sources[0], base).video,
-    url: canonical,
+    ...(clip.seconds >= 30 && { potentialAction: {
+      "@type": "SeekToAction",
+      target: canonical + "&t={seek_to_second_number}",
+      "startOffset-input": "required name=seek_to_second_number",
+    } }),
     ...(spoken && { transcript: spoken }),
   };
   let out = applyMetaToHtml(html, {
@@ -130,19 +139,18 @@ function page(html, clip, title, base, at) {
       .replace(/<meta\s+name="twitter:image(:[a-z]+)?"\s+content="[^"]*"\s*\/>\s*/g, "")
       .replace(
         "</head>",
-        `    <meta property="og:image" content="${escape(image)}" />\n    <meta property="og:image:alt" content="${escape(title)}" />\n    <meta name="twitter:image" content="${escape(image)}" />\n  </head>`,
+        () => `    <meta property="og:image" content="${escape(image)}" />\n    <meta property="og:image:alt" content="${escape(title)}" />\n    <meta name="twitter:image" content="${escape(image)}" />\n  </head>`,
       );
   out = out
     .replace('<meta property="og:type" content="website" />', '<meta property="og:type" content="video.other" />')
     .replace(
       "</head>",
-      `    <link rel="alternate" type="text/markdown" href="${escape(markdownUrl(base, clip.id))}" title="Transcript as Markdown" />\n` +
+      () => `    <link rel="alternate" type="text/markdown" href="${escape(markdownUrl(base, clip.id))}" title="Transcript as Markdown" />\n` +
         `    <script type="application/ld+json">${JSON.stringify(video).replaceAll("<", "\\u003c")}</script>\n` +
         `    <script id="initial-clip" type="application/json">${JSON.stringify(libraryClip(clip)).replaceAll("<", "\\u003c")}</script>\n` +
-        // Readable without scripts; visually hidden until the app replaces it.
-        `    <style>.prerendered-clip{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}</style>\n  </head>`,
+        `  </head>`,
     )
-    .replace('<div id="root"></div>', `<div id="root">${article(clip, title, base, at)}</div>`);
+    .replace('<div id="root"></div>', () => `<div id="root">${article(clip, title, base, at, details)}</div>`);
   return out;
 }
 
@@ -161,29 +169,36 @@ export default {
     const markdown = file?.endsWith(".md") || params.get("format") === "md";
     const id = file ? file.replace(/\.md$/, "") : params.get("clip") ?? params.get("id") ?? "";
     const clip = byId.get(id);
-    const at = Math.max(0, Number(params.get("t")) || 0);
+    const seconds = Number(params.get("t"));
+    const at = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
     if (file && !markdown && clip)
       return Response.redirect(clipUrl(base, clip.id, at), 308);
     if (markdown) {
       if (!clip) return new Response("Unknown clip.\n", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
-      const body = clipMarkdown({ clip, title: lessonOf(clip) ?? clip.title, cues: clip.segments, base, at, companyOf });
+      const body = clipMarkdown({ clip, title: lessonOf(clip) ?? clip.title, cues: clip.segments, base: SITE_ORIGIN, at, companyOf });
       return new Response(request.method === "HEAD" ? null : body, {
         headers: {
           "content-type": "text/markdown; charset=utf-8",
           "cache-control": cache,
           "access-control-allow-origin": "*",
-          link: `<${clipUrl(base, clip.id)}>; rel="canonical"`,
+          link: `<${clipUrl(SITE_ORIGIN, clip.id)}>; rel="canonical"`,
           "x-robots-tag": "noindex",
         },
       });
     }
+    if (!clip) {
+      return new Response(request.method === "HEAD" ? null :
+        '<!doctype html><html lang="en"><meta charset="utf-8"><title>Clip not found — Founder Prism</title><main><h1>Clip not found</h1><a href="/">Browse Founder Prism</a></main></html>', {
+        status: 404, headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" },
+      });
+    }
     const html = await appShell(base);
-    const body = clip ? page(html, clip, lessonOf(clip) ?? clip.title, base, at) : html;
+    const body = page(html, clip, lessonOf(clip) ?? clip.title, at);
     return new Response(request.method === "HEAD" ? null : body, {
       headers: {
         "content-type": "text/html; charset=utf-8",
         "cache-control": cache,
-        ...(clip && { link: `<${markdownUrl(base, clip.id)}>; rel="alternate"; type="text/markdown"` }),
+        link: `<${markdownUrl(SITE_ORIGIN, clip.id)}>; rel="alternate"; type="text/markdown"`,
       },
     });
   },

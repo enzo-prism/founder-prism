@@ -6,6 +6,7 @@
 - [Founder Prism agent skill](/skills/founder-prism/SKILL.md) ([zip for Claude](/skills/founder-prism.zip)): when and how to use the archive, quote accurately and turn advice into next steps
 - [Agent guides](/agents) for [Grok Bot](/agents/grok), [Muse](/agents/muse), [Claude](/agents/claude) and [Codex](/agents/codex)
 - [MCP server card](/.well-known/mcp/server-card.json)
+- [Browse clips by topic](https://founderprism.app/llms-topics.txt): small indexes of watch pages and Markdown transcripts grouped by the primary topic
 - [Full catalog, including transcripts and video downloads](/data/catalog.json)
 - [Topics, usefulness scores and lesson headlines](/data/topics.json)
 - [Featured founder quotes](/data/quotes.json)

@@ -69,6 +69,12 @@
   ],
   "headers": [
     {
+      "source": "/topics-:topic.md",
+      "headers": [
+        { "key": "content-type", "value": "text/markdown; charset=utf-8" }
+      ]
+    },
+    {
       "source": "/assets/(.*)",
       "headers": [
         {

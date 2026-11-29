@@ -7,7 +7,9 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath, URL } from "node:url";
-import { ROUTE_META, SITE_ORIGIN, applyMetaToHtml } from "./shared/seo.mjs";
+import { ROUTE_META, applyMetaToHtml } from "./shared/seo.mjs";
+
+import { discoveryHtml, writeDiscoveryFiles } from "./scripts/discovery.mjs";
 
 function routeMetaHtml(): Plugin {
   let outDir = "dist";
@@ -18,46 +20,29 @@ function routeMetaHtml(): Plugin {
     },
     async closeBundle() {
       const baseHtml = await readFile(path.join(outDir, "index.html"), "utf8");
+      // Ship the matching hashed app entry with the watch-page function, including
+      // on protected previews where a server-side HTTP request would require login.
+      await writeFile(path.resolve("server/data/clip-shell.html"), baseHtml);
       for (const meta of Object.values(ROUTE_META)) {
         if (meta.path === "/") continue;
         const targetDir = path.join(outDir, (meta.output ?? meta.path).slice(1));
         await mkdir(targetDir, { recursive: true });
-        await writeFile(
-          path.join(targetDir, "index.html"),
-          applyMetaToHtml(baseHtml, meta),
-        );
+        const html = discoveryHtml(applyMetaToHtml(baseHtml, meta), meta);
+        await writeFile(path.join(targetDir, "index.html"), html);
+        if (meta.path === "/mcp") await writeFile(path.resolve("server/data/mcp-page.html"), html);
       }
       // The home page moves out of the root so "/" is not a file: Vercel
       // checks files before rewrites, and /?clip=<id> must reach api/clip,
       // which puts the clip's words in the HTML. "/" is rewritten here.
       await mkdir(path.join(outDir, "home-page"), { recursive: true });
-      await writeFile(path.join(outDir, "home-page", "index.html"), baseHtml);
+      await writeFile(path.join(outDir, "home-page", "index.html"), discoveryHtml(baseHtml, ROUTE_META["/"]));
       await rm(path.join(outDir, "index.html"));
       // The Founder Prism agent skill, zipped for Claude's skill upload.
       await writeFile(
         path.join(outDir, "skills", "founder-prism.zip"),
         zipOne("founder-prism/SKILL.md", readFileSync("public/skills/founder-prism/SKILL.md")),
       );
-      // Every page and clip, for search engines.
-      const today = new Date().toISOString().slice(0, 10);
-      const clips = (
-        JSON.parse(readFileSync("public/data/catalog.json", "utf8")) as { id: string }[]
-      ).map((clip) => `${SITE_ORIGIN}/?clip=${clip.id}`);
-      const urls = [
-        ...Object.values(ROUTE_META).map(
-          (meta) =>
-            `  <url><loc>${meta.canonical}</loc><lastmod>${today}</lastmod><priority>${meta.path === "/" ? "1.0" : "0.7"}</priority></url>`,
-        ),
-        ...clips.map((loc) => `  <url><loc>${loc.replaceAll("&", "&amp;")}</loc><priority>0.5</priority></url>`),
-      ].join("\n");
-      await writeFile(
-        path.join(outDir, "sitemap.xml"),
-        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
-      );
-      await writeFile(
-        path.join(outDir, "robots.txt"),
-        `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`,
-      );
+      await writeDiscoveryFiles(outDir);
     },
   };
 }

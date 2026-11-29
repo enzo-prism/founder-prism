@@ -101,34 +101,34 @@ export function applyMetaToHtml(html, meta) {
   return html
     .replace(
       /<title>[^<]*<\/title>/,
-      `<title>${escapeText(meta.title)}</title>`,
+      () => `<title>${escapeText(meta.title)}</title>`,
     )
     .replace(
       /<meta\s+name="description"\s+content="[^"]*"\s*\/>/,
-      `<meta name="description" content="${escapeAttr(meta.description)}" />`,
+      () => `<meta name="description" content="${escapeAttr(meta.description)}" />`,
     )
     .replace(
       /<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/,
-      `<link rel="canonical" href="${escapeAttr(meta.canonical)}" />`,
+      () => `<link rel="canonical" href="${escapeAttr(meta.canonical)}" />`,
     )
     .replace(
       /<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/,
-      `<meta property="og:url" content="${escapeAttr(meta.canonical)}" />`,
+      () => `<meta property="og:url" content="${escapeAttr(meta.canonical)}" />`,
     )
     .replace(
       /<meta\s+property="og:title"\s+content="[^"]*"\s*\/>/,
-      `<meta property="og:title" content="${escapeAttr(meta.ogTitle)}" />`,
+      () => `<meta property="og:title" content="${escapeAttr(meta.ogTitle)}" />`,
     )
     .replace(
       /<meta\s+property="og:description"\s+content="[^"]*"\s*\/>/,
-      `<meta property="og:description" content="${escapeAttr(meta.ogDescription)}" />`,
+      () => `<meta property="og:description" content="${escapeAttr(meta.ogDescription)}" />`,
     )
     .replace(
       /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/>/,
-      `<meta name="twitter:title" content="${escapeAttr(meta.ogTitle)}" />`,
+      () => `<meta name="twitter:title" content="${escapeAttr(meta.ogTitle)}" />`,
     )
     .replace(
       /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/>/,
-      `<meta name="twitter:description" content="${escapeAttr(meta.ogDescription)}" />`,
+      () => `<meta name="twitter:description" content="${escapeAttr(meta.ogDescription)}" />`,
     );
 }
