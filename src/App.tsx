@@ -192,7 +192,7 @@ export default function App() {
     if (!ranked || ranked.q !== query || lastSearch.current === query) return;
     const timer = setTimeout(() => {
       lastSearch.current = query;
-      track("search", { search_term: query, results: ranked.hits.size });
+      track("search", { results: ranked.hits.size });
     }, 1200);
     return () => clearTimeout(timer);
   }, [ranked, query]);
@@ -628,6 +628,7 @@ export default function App() {
                 <div className="search">
                   <Search size={18} />
                   <Input
+                    data-hj-suppress
                     ref={searchInput}
                     type="search"
                     enterKeyHint="search"

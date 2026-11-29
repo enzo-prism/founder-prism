@@ -132,20 +132,20 @@ To update a clip, preserve its ID, add or correct its source records and timesta
 
 ## Analytics and search
 
-`src/analytics.ts` runs Google Analytics 4 and Hotjar on founderprism.app only; previews and local builds send nothing. Set two Production environment variables in Vercel and redeploy:
+`src/analytics.ts` runs Google Analytics 4 and Hotjar on founderprism.app only; previews and local builds send nothing. Vercel builds production with these public identifiers:
 
-- `VITE_GA_MEASUREMENT_ID`: the GA4 web stream's ID (`G-…`)
-- `VITE_HOTJAR_ID`: the Hotjar site ID (a number)
+- `VITE_GA_MEASUREMENT_ID`: the Founder Prism Web stream (`G-26Z41QH9GJ`, property `565742411`)
+- `VITE_HOTJAR_ID`: the Founder Prism site in the Prism organization (`6856196`)
 
-Consent uses Google Consent Mode v2. Advertising storage is always denied. Visitors in Europe (judged by time zone) see a small banner and start with analytics denied. Visitors sending Global Privacy Control are never tracked. Hotjar loads only once analytics is allowed. "Privacy choices" in the footer reopens the banner.
+Both tags wait for an explicit opt-in. Global Privacy Control disables them. A visitor can reopen Privacy choices and withdraw consent, which unloads the recorder. Advertising storage stays denied. Hotjar uses manual URL tracking and suppresses keystrokes. The app skips recording on landings with free-text search or unrecognized parameters.
 
-Page views are sent by the app: one per page or opened clip, never per search keystroke. In the GA4 web stream's enhanced measurement, turn off **Page changes based on browser history events** so they aren't counted twice.
+The app sends one page view per page or clip change. The GA4 stream has automatic browser-history page views, form interactions and site search disabled. Search events report result counts and MCP playground events distinguish preset and custom questions.
 
 Events:
 
 | Event | When | Parameters |
 | --- | --- | --- |
-| `search` | a library search settles (1.2 s after its results arrive) | `search_term`, `results` |
+| `search` | a library search settles (1.2 s after its results arrive) | `results` |
 | `clip_open` | a clip opens | `clip_id`, `video_title`, `founder`, `from` (library or link) |
 | `video_start`, `video_progress` (25/50/75), `video_complete` | the clip plays | GA4 video fields, `clip_id`, `founder` |
 | `share` | a clip link is shared or copied | `method`, `item_id` |
@@ -154,9 +154,9 @@ Events:
 | `select_founder`, `select_topic`, `select_popular` | library filters are used | `founder`, `topic` |
 | `copy_setup` | an MCP URL, command or config is copied | `item` |
 | `mcp_install` | Add to Cursor or Add to VS Code is clicked | `client` |
-| `mcp_try` | a question is asked on the /mcp playground | `question`, `sample` |
+| `mcp_try` | a question is asked on the /mcp playground | `sample` |
 
-In GA4, register these event-scoped custom dimensions: `clip_id`, `founder`, `topic`, `tab`, `item`, `client`, `question` and `from`. Mark `copy_setup`, `mcp_install` and `share` as key events. Hotjar sessions are tagged with the same event names, so recordings can be filtered by them.
+GA4 has these event-scoped custom dimensions: `clip_id`, `founder`, `topic`, `tab`, `item`, `client`, `sample` and `from`. The key events are `copy_setup`, `mcp_install` and `share`. Hotjar sessions are tagged with the same event names, so recordings can be filtered by them.
 
 Add `?analytics_debug` to a URL to see its events in GA4 DebugView.
 

@@ -67,7 +67,7 @@ export default function McpPage() {
     if (q.length < 2 || running) return;
     setQuestion(q);
     setRunning(true);
-    track("mcp_try", { question: q, sample: SAMPLES.includes(q) });
+    track("mcp_try", { sample: SAMPLES.includes(q) ? "preset" : "custom" });
     setError("");
     try {
       const { result, exchange } = await rpc<{ structuredContent?: { items: Advice[] }; isError?: boolean; content?: { text: string }[] }>(
@@ -132,7 +132,7 @@ export default function McpPage() {
           </ul>
         </section>
 
-        <section aria-labelledby="mcp-try">
+        <section aria-labelledby="mcp-try" data-hj-suppress>
           <h2 id="mcp-try">Try it live</h2>
           <p>This calls <code>find_advice</code> on the real server, exactly as your agent would.</p>
           <form className="mcp-try" onSubmit={(event) => run(question, event)}>

@@ -1,16 +1,15 @@
 import { useEffect, useState } from "react";
 import {
   hasConsentChoice,
-  needsConsent,
+  analyticsEnabled,
+  requestConsentChoice,
   onConsentRequest,
   setConsent,
 } from "./analytics";
 import "./ConsentBanner.css";
 
-// Asked only where the law expects it (Europe, by time zone); a "Privacy
-// choices" link anywhere can reopen it.
 export function ConsentBanner() {
-  const [open, setOpen] = useState(() => needsConsent() && !hasConsentChoice());
+  const [open, setOpen] = useState(() => analyticsEnabled && !hasConsentChoice());
 
   useEffect(() => {
     const show = () => setOpen(true);
@@ -20,7 +19,11 @@ export function ConsentBanner() {
     };
   }, []);
 
-  if (!open) return null;
+  if (!open) {
+    return analyticsEnabled && location.pathname !== "/" ? (
+      <footer><button type="button" className="footer-privacy" onClick={requestConsentChoice}>Privacy choices</button></footer>
+    ) : null;
+  }
   const choose = (choice: "granted" | "denied") => {
     setConsent(choice);
     setOpen(false);
@@ -28,8 +31,8 @@ export function ConsentBanner() {
   return (
     <section className="consent" role="region" aria-label="Privacy choices">
       <p>
-        Can we measure your visit? Founder Prism uses Google Analytics and Hotjar
-        to learn which clips help. No ads, nothing sold.
+        Allow Google Analytics to measure clip activity and Hotjar to record how
+        you use Founder Prism? You can change your choice in the footer.
       </p>
       <div className="consent-actions">
         <button type="button" onClick={() => choose("denied")}>

@@ -1,16 +1,3 @@
-// Google Analytics 4 and Hotjar for founderprism.app.
-//
-// - Runs only on the production host, so previews and local work stay out of
-//   the reports. IDs come from VITE_GA_MEASUREMENT_ID and VITE_HOTJAR_ID.
-// - Google Consent Mode v2: advertising storage is always denied. Visitors in
-//   Europe (by time zone) and anyone sending Global Privacy Control start with
-//   analytics denied, so GA only receives cookieless pings until they accept.
-//   Hotjar loads only once analytics is allowed.
-// - The library changes its URL as people filter and search, so page views are
-//   sent by hand: one per page or opened clip, never per keystroke. Turn off
-//   "Page changes based on browser history events" in the GA4 stream's
-//   enhanced measurement so they are not counted twice.
-
 type Params = Record<string, string | number | boolean | undefined>;
 type Choice = "granted" | "denied";
 
@@ -35,21 +22,8 @@ const enabled =
   typeof window !== "undefined" &&
   import.meta.env.PROD &&
   HOSTS.includes(location.hostname) &&
+  !navigator.globalPrivacyControl &&
   !!(GA_ID || HOTJAR_ID);
-
-// EEA, UK and Switzerland (and their neighbours) by time zone: a privacy-first
-// guess that needs no network request. Erring wide only means asking more.
-function inEurope() {
-  try {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
-    return (
-      zone.startsWith("Europe/") ||
-      /^(Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/Longyearbyen|Asia\/Nicosia|Asia\/Famagusta)$/.test(zone)
-    );
-  } catch {
-    return false;
-  }
-}
 
 function storedChoice(): Choice | null {
   try {
@@ -58,18 +32,6 @@ function storedChoice(): Choice | null {
   } catch {
     return null;
   }
-}
-
-/** Whether this visitor should be asked before analytics cookies are set. */
-export function needsConsent() {
-  return enabled && !navigator.globalPrivacyControl && inEurope();
-}
-
-function allowed(): boolean {
-  if (navigator.globalPrivacyControl) return false;
-  const choice = storedChoice();
-  if (choice) return choice === "granted";
-  return !inEurope();
 }
 
 const listeners = new Set<() => void>();
@@ -111,10 +73,19 @@ function whenIdle(task: () => void) {
   else addEventListener("load", run, { once: true });
 }
 
-let hotjarLoaded = false;
+let active = false;
+function safeRecordingUrl() {
+  // Hotjar reads the initial URL itself. Keep free-text searches and unknown
+  // parameters out of recordings while allowing public clips and campaigns.
+  return [...new URLSearchParams(location.search)].every(([key, value]) => {
+    if (key === "clip") return /^(tt|ig)-[0-9-]+$/.test(value);
+    if (key === "t") return /^\d+(\.\d+)?$/.test(value);
+    return /^(utm_(source|medium|campaign|term|content|id)|analytics_debug)$/.test(key);
+  });
+}
+
 function loadHotjar() {
-  if (!HOTJAR_ID || hotjarLoaded) return;
-  hotjarLoaded = true;
+  if (!HOTJAR_ID || !safeRecordingUrl()) return;
   // Hotjar's queue, as in its snippet: calls made before the script loads.
   window.hj =
     window.hj ??
@@ -123,46 +94,47 @@ function loadHotjar() {
       (window.hj!.q = window.hj!.q ?? []).push(arguments);
     };
   window._hjSettings = { hjid: HOTJAR_ID, hjsv: 6 };
-  whenIdle(() => loadScript(`https://static.hotjar.com/c/hotjar-${HOTJAR_ID}.js?sv=6`));
-}
-
-let pageKey = "";
-function pageView(force = false) {
-  // A page is its path plus the open clip; search and filters are events.
-  const params = new URLSearchParams(location.search);
-  const clip = params.get("clip");
-  const key = location.pathname + (clip ? "?clip=" + clip : "");
-  if (!force && key === pageKey) return;
-  const first = !pageKey;
-  pageKey = key;
-  if (!GA_ID) return;
-  const url = new URL(location.href);
-  url.hash = "";
-  url.searchParams.delete("t");
-  window.gtag?.("event", "page_view", {
-    page_location: url.href,
-    page_title: document.title,
-    page_referrer: first ? document.referrer : undefined,
+  whenIdle(() => {
+    if (active && safeRecordingUrl()) {
+      loadScript(`https://static.hotjar.com/c/hotjar-${HOTJAR_ID}.js?sv=6`);
+    }
   });
 }
 
-/** Starts analytics once, from the app entry. */
-export function initAnalytics() {
-  if (!enabled) return;
-  const granted = allowed();
-  window.gtag = gtag;
+let pageKey = "";
+function pageView() {
+  if (!active) return;
+  const clip = new URLSearchParams(location.search).get("clip") ?? "";
+  const key = location.pathname + (/^(tt|ig)-[0-9-]+$/.test(clip) ? "?clip=" + clip : "");
+  if (key === pageKey) return;
+  const referrer = pageKey ? location.origin + pageKey : document.referrer.split(/[?#]/)[0];
+  pageKey = key;
+  window.hj?.("stateChange", key);
+  if (!GA_ID) return;
+  gtag("set", { page_location: location.origin + key, page_referrer: referrer });
+  gtag("event", "page_view", { page_title: document.title });
+}
+
+function start() {
+  if (active || !enabled) return;
+  active = true;
   if (GA_ID) {
+    window.gtag = gtag;
     gtag("consent", "default", {
       ad_storage: "denied",
       ad_user_data: "denied",
       ad_personalization: "denied",
-      analytics_storage: granted ? "granted" : "denied",
+      analytics_storage: "granted",
       functionality_storage: "granted",
       security_storage: "granted",
-      wait_for_update: 500,
     });
     gtag("set", "ads_data_redaction", true);
     gtag("set", "url_passthrough", false);
+    const query = new URLSearchParams(location.search);
+    for (const field of ["source", "medium", "campaign", "term", "content", "id"]) {
+      const value = query.get("utm_" + field);
+      if (value) gtag("set", "campaign_" + (field === "campaign" ? "name" : field), value.slice(0, 100));
+    }
     gtag("js", new Date());
     gtag("config", GA_ID, {
       send_page_view: false,
@@ -174,8 +146,19 @@ export function initAnalytics() {
     });
     whenIdle(() => loadScript(`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`));
   }
-  if (granted) loadHotjar();
-  pageView(true);
+  loadHotjar();
+  pageView();
+}
+
+/** Install listeners once. Third-party code starts only after an opt-in. */
+export function initAnalytics() {
+  if (!enabled) return;
+  if (storedChoice() === "granted") start();
+  addEventListener("storage", (event) => {
+    if (event.key !== CHOICE_KEY && event.key !== null) return;
+    if (storedChoice() !== "granted" && active) stop();
+    else if (storedChoice() === "granted") start();
+  });
   // The library announces every URL change with popstate.
   addEventListener("popstate", () => pageView());
   // Downloads gtag cannot see: links without a file extension (videos come
@@ -200,6 +183,20 @@ export function initAnalytics() {
   );
 }
 
+function stop() {
+  active = false;
+  window.gtag?.("consent", "update", { analytics_storage: "denied" });
+  // Unload the active recorder and expire the identifiers this site set.
+  for (const cookie of document.cookie.split(";")) {
+    const name = cookie.split("=")[0].trim();
+    if (!/^(_ga($|_)|_hj)/.test(name)) continue;
+    for (const domain of ["", "; Domain=" + location.hostname, "; Domain=founderprism.app"]) {
+      document.cookie = name + "=; Max-Age=0; Path=/" + domain;
+    }
+  }
+  location.reload();
+}
+
 /** Records the visitor's answer to the consent banner. */
 export function setConsent(choice: Choice) {
   try {
@@ -208,18 +205,18 @@ export function setConsent(choice: Choice) {
     /* private mode: the choice lasts for this page */
   }
   if (!enabled) return;
-  window.gtag?.("consent", "update", { analytics_storage: choice });
-  if (choice === "granted") loadHotjar();
+  if (choice === "granted") start();
+  else if (active) stop();
 }
 
 /** Sends one event to GA4 and tags the Hotjar session with its name. */
 export function track(name: string, params: Params = {}) {
-  if (!enabled) return;
+  if (!active) return;
   const clean: Params = {};
   for (const [key, value] of Object.entries(params)) {
     if (value === undefined || value === "") continue;
     clean[key] = typeof value === "string" ? value.slice(0, 100) : value;
   }
   window.gtag?.("event", name, clean);
-  if (hotjarLoaded) window.hj?.("event", name);
+  window.hj?.("event", name);
 }
