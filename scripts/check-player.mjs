@@ -119,7 +119,7 @@ async function verify(engineName) {
     await page.close();
     const failure = await browser.newPage();
     let serveVideo = false;
-    await failure.route("**/api/video?*", (route) =>
+    await failure.route(/\/api\/video\?|\.public\.blob\.vercel-storage\.com\/avc\//, (route) =>
       serveVideo
         ? route.continue()
         : route.fulfill({

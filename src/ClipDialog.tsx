@@ -88,6 +88,7 @@ export function ClipDialog({
   openRelated?: (id: string, expand?: boolean) => void;
 }) {
   const [source, setSource] = useState(clip.sources[0]);
+  const [useProxy, setUseProxy] = useState(false);
   const [fallback, setFallback] = useState(false);
   const video = useRef<SafariVideo>(null);
   const pane = useRef<HTMLDivElement>(null);
@@ -403,7 +404,7 @@ export function ClipDialog({
               key={source.id + "/" + attempt}
               ref={video}
               src={
-                "/api/video?format=avc&id=" +
+                (!useProxy && source.playbackUrl) || "/api/video?format=avc&id=" +
                 (source.platform === "TikTok" ? "tt-" : "ig-") +
                 source.id
               }
@@ -452,6 +453,13 @@ export function ClipDialog({
                 clearWait();
                 const wasPlaying = playback.current.playing;
                 if (media.readyState >= 1) remember(media);
+                if (source.playbackUrl && !useProxy) {
+                  track("video_delivery_fallback", { clip_id: clip.id, error_code: media.error?.code });
+                  setUseProxy(true);
+                  setAutoStart(wasPlaying);
+                  setAttempt((n) => n + 1);
+                  return;
+                }
                 if (media.error?.code === 2 && !retried.current) {
                   retried.current = true;
                   setAutoStart(wasPlaying);
@@ -602,6 +610,7 @@ export function ClipDialog({
                   remember(video.current);
                   setAutoStart(playback.current.playing);
                   clearWait();
+                  setUseProxy(false);
                   retried.current = false;
                   setSource(clip.sources.find((s) => s.id === e.target.value)!);
                   setFallback(false);

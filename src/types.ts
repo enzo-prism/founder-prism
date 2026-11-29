@@ -6,6 +6,7 @@ export type Source = {
   date: string;
   carousel?: boolean;
   slide?: number;
+  playbackUrl?: string;
   archiveUrl: string;
   downloadUrl: string;
   bytes: number;

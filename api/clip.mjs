@@ -1,3 +1,4 @@
+import { playbackUrls } from "../server/playback.mjs";
 import { readFileSync } from "node:fs";
 import { byId, lessonOf } from "../server/library.mjs";
 import { applyMetaToHtml, SITE_ORIGIN } from "../shared/seo.mjs";
@@ -112,7 +113,7 @@ function page(html, clip, title, base, at) {
     ...(clip.seconds > 0 && { duration: isoDuration(clip.seconds) }),
     ...(image && { thumbnailUrl: image }),
     contentUrl:
-      base + "/api/video?format=avc&id=" + (clip.sources[0].platform === "TikTok" ? "tt-" : "ig-") + clip.sources[0].id,
+      playbackUrls(clip.sources[0], base).video,
     url: canonical,
     ...(spoken && { transcript: spoken }),
   };

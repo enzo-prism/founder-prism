@@ -1,3 +1,4 @@
+import { playbackOrigin, playbackUrls } from "./playback.mjs";
 import {
   completable,
   createMcpHandler,
@@ -342,7 +343,7 @@ export function makeServer(base) {
       if (!c) return missing();
       const title = lessonOf(c) ?? c.title;
       const source = c.sources[0];
-      const key = (source.platform === "TikTok" ? "tt-" : "ig-") + source.id;
+      const { video, proxy } = playbackUrls(source, base);
       const start = Math.min(at, Math.max(0, (c.seconds || at) - 1));
       const view = {
         id: c.id,
@@ -353,7 +354,8 @@ export function makeServer(base) {
         at: start,
         url: clipUrl(base, c.id),
         watchAt: clipUrl(base, c.id, start),
-        video: base + "/api/video?format=avc&id=" + key,
+        video,
+        fallbackVideo: proxy,
         poster: c.poster ? base + "/stills/" + c.id + ".webp" : null,
         source: source.url ?? null,
         credit: c.credit,
@@ -397,7 +399,7 @@ export function makeServer(base) {
           text: clipPlayerHtml,
           _meta: {
             ui: {
-              csp: { resourceDomains: [base], connectDomains: [base] },
+              csp: { resourceDomains: [base, playbackOrigin], connectDomains: [base, playbackOrigin] },
               prefersBorder: true,
             },
           },

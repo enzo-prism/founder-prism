@@ -1,3 +1,4 @@
+import { playbackUrls } from "./playback.mjs";
 import { readFileSync } from "node:fs";
 import { catalog } from "./catalog.mjs";
 import {
@@ -116,11 +117,7 @@ export function detail(c, base) {
     creditSources: c.creditSources,
     sources: c.sources.map((source) => ({
       ...source,
-      playbackUrl:
-        base +
-        "/api/video?format=avc&id=" +
-        (source.platform === "TikTok" ? "tt-" : "ig-") +
-        source.id,
+      playbackUrl: playbackUrls(source, base).video,
     })),
     transcript: {
       text: base + "/transcripts/" + c.id + ".txt",

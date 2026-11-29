@@ -87,7 +87,16 @@ export const clipPlayerHtml = `<!doctype html>
     }
     const video = el("video", { controls: true, playsInline: true, preload: "metadata", src: clip.video });
     if (clip.poster) video.poster = clip.poster;
-    if (clip.at > 0) video.addEventListener("loadedmetadata", () => { video.currentTime = clip.at; }, { once: true });
+    let seekTo = clip.at;
+    video.addEventListener("loadedmetadata", () => { if (seekTo > 0) video.currentTime = seekTo; });
+    if (clip.fallbackVideo && clip.video !== clip.fallbackVideo) {
+      video.addEventListener("error", () => {
+        seekTo = video.currentTime || clip.at;
+        const resume = !video.paused;
+        video.src = clip.fallbackVideo;
+        if (resume) video.play().catch(() => {});
+      }, { once: true });
+    }
     const rows = (clip.cues || []).map((cue) => {
       const row = el("button", { className: "cue", type: "button" }, [
         el("time", { textContent: clock(cue.t) }),

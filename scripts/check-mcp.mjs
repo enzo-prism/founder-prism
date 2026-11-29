@@ -1,3 +1,5 @@
+import { playbackOrigin, playbackUrls } from "../server/playback.mjs";
+import { byId } from "../server/library.mjs";
 import assert from "node:assert/strict";
 import {
   Client,
@@ -160,11 +162,12 @@ assert.equal(typeof doc.metadata.founders, "string");
 const show = tools.find((t) => t.name === "show_clip");
 assert.equal(show._meta?.ui?.resourceUri, "ui://founder-prism/clip-player.html");
 const shown = await call("show_clip", { id: hiring.items[0].id, at: hiring.items[0].secondsIntoClip });
-assert(shown.video.includes("/api/video?format=avc&id=") && shown.cues.length && shown.watchAt.includes("&t="));
+assert.equal(shown.video, playbackUrls(byId.get(shown.id).sources[0], endpoint.origin).video);
+assert(shown.cues.length && shown.watchAt.includes("&t="));
 const player = await client.readResource({ uri: "ui://founder-prism/clip-player.html" });
 assert.equal(player.contents[0].mimeType, "text/html;profile=mcp-app");
 assert(player.contents[0].text.includes("ui/initialize"));
-assert.deepEqual(player.contents[0]._meta.ui.csp.resourceDomains, [endpoint.origin]);
+assert.deepEqual(player.contents[0]._meta.ui.csp.resourceDomains, [endpoint.origin, playbackOrigin]);
 assert.equal(tools.find((t) => t.name === "find_advice")._meta?.["anthropic/alwaysLoad"], true);
 
 console.log(

@@ -1,3 +1,4 @@
+import { libraryClip } from "./server/playback.mjs";
 import { readFileSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -98,17 +99,7 @@ function zipOne(name: string, data: Buffer) {
 function libraryData(): Plugin {
   const build = () =>
     JSON.stringify(
-      (
-        JSON.parse(readFileSync("public/data/catalog.json", "utf8")) as {
-          segments: unknown[];
-          creditSources?: string[];
-          sources: { sha256?: string; viewsPostId?: string }[];
-        }[]
-      ).map(({ segments, creditSources: _credits, sources, ...clip }) => ({
-        ...clip,
-        cues: segments.length,
-        sources: sources.map(({ sha256: _sha, viewsPostId: _post, ...source }) => source),
-      })),
+      JSON.parse(readFileSync("public/data/catalog.json", "utf8")).map(libraryClip),
     );
   return {
     name: "library-data",
