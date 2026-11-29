@@ -4,7 +4,7 @@ description: Ground startup and career advice in what great founders actually sa
 license: MIT
 metadata:
   homepage: https://founderprism.app/mcp
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Founder Prism: advice from great founders, with receipts
@@ -34,7 +34,7 @@ For one founder's thinking, start with `get_founder`, then `search_clips` with `
 - Lines labelled "Speaker A (unidentified)", "Speaker B" or "Unassigned speaker" were not matched to a person. Write "in a clip credited to X", never "X said". For example: in a clip credited to Vinod Khosla, "If you believe a company becomes the people it hires, then your key task becomes attracting the people" ([0:48](https://founderprism.app/?clip=tt-7654390031980825870&t=48)).
 - The `lesson` field is an editorial summary, not a quote.
 - Clips are short excerpts. Present each as one view, not the person's full position, and don't invent context the clip doesn't give.
-- If the archive has nothing relevant, say so and answer from general knowledge, clearly labelled as such.
+- Each result has `relevance` (strong, related or weak) and `find_advice` returns `match` (strong, partial or weak). Build on strong and related clips. When `match` is weak, the archive has nothing good on the question: say so and answer from general knowledge, clearly labelled as such.
 
 ## Answer shape
 

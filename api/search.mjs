@@ -5,7 +5,7 @@ export default {
   async fetch(request) {
     const url = new URL(request.url);
     const q = (url.searchParams.get("q") ?? "").trim().slice(0, 200);
-    const body = q ? siteSearch(q) : { query: "", total: 0, items: [] };
+    const body = q ? await siteSearch(q) : { query: "", total: 0, items: [] };
     return Response.json(body, {
       headers: {
         "cache-control":

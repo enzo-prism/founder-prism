@@ -231,6 +231,10 @@ export function createIndex(docs, { k1 = 1.2, b = 0.72 } = {}) {
   const N = docs.length;
   return {
     size: N,
+    // How many documents contain the term.
+    df(term) {
+      return (postings.get(term)?.length ?? 0) / 2;
+    },
     idf(term) {
       const df = (postings.get(term)?.length ?? 0) / 2;
       return Math.log(1 + (N - df + 0.5) / (df + 0.5));

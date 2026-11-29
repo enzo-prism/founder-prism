@@ -5,7 +5,8 @@
   "outputDirectory": "dist",
   "functions": {
     "api/*.mjs": {
-      "includeFiles": "public/data/{catalog,founder-companies,net-worth,playback-copies,topics,everyone,quotes,portraits}.json"
+      "includeFiles": "{public/data/{catalog,founder-companies,net-worth,playback-copies,topics,everyone,quotes,portraits}.json,server/models/**,server/data/**}",
+      "excludeFiles": "node_modules/onnxruntime-node/bin/napi-v6/{darwin/**,win32/**,linux/arm64/**,linux/x64/libonnxruntime_providers_*}"
     }
   },
   "redirects": [

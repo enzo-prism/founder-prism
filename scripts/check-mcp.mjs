@@ -60,6 +60,20 @@ assert(scoped.items.length && scoped.items.every((i) => i.people.includes("Brian
 const typo = await client.callTool({ name: "find_advice", arguments: { question: "hiring", founder: "Nobody Atall" } });
 assert(typo.isError && /list_founders/.test(typo.content[0].text));
 
+// Meaning-based search: each result says how well it matches, a question the
+// archive cannot answer is flagged weak, and a named founder's clips come first.
+assert(["strong", "partial"].includes(hiring.match), "hiring is covered: " + hiring.match);
+assert(hiring.items.every((i) => ["strong", "related", "weak"].includes(i.relevance) && i.similarity > 0));
+const offTopic = await call("find_advice", { question: "what flour ratio should I use for a sourdough starter" });
+assert.equal(offTopic.match, "weak");
+assert(/little on this/.test(offTopic.next));
+const firing = await call("find_advice", { question: "when should I fire someone", limit: 3 });
+assert.notEqual(firing.items[0].relevance, "weak", "firing finds advice about letting people go");
+const naval = await call("find_advice", { question: "Naval on how to get rich" });
+assert(naval.items.filter((i) => i.people.includes("Naval Ravikant")).length >= 3, "named founder first");
+const emptyResearch = await call("search", { query: "what does GDPR require for a cookie banner" });
+assert.equal(emptyResearch.results.length, 0, "weak matches are left out of search");
+
 // Passages: ranked by default, exact phrase on request.
 const ranked = await call("search_passages", { query: "fundraising advice", limit: 5 });
 assert(ranked.total > 5 && ranked.items[0].passage);

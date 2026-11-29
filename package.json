@@ -8,17 +8,20 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "prebuild": "node scripts/exports.mjs",
+    "prebuild": "node scripts/exports.mjs && node scripts/embed.mjs",
     "predev": "node scripts/exports.mjs",
-    "mcp": "node scripts/serve-mcp.mjs"
+    "mcp": "node scripts/serve-mcp.mjs",
+    "eval": "node scripts/search-eval/run.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@huggingface/tokenizers": "0.2.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "@tailwindcss/vite": "^4.3.5",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.82.0",
+    "onnxruntime-node": "1.30.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "shadcn": "^4.23.1",

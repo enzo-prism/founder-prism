@@ -1,0 +1,10 @@
+{
+  "model": "bge-small-en-v1.5",
+  "dimensions": 384,
+  "fingerprint": "444042c643c555bacccd1b153e5bf029",
+  "counts": {
+    "windows": 12271,
+    "lessons": 1364,
+    "clips": 1364
+  }
+}

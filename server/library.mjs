@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { playbackUrls } from "./playback.mjs";
 import { readFileSync } from "node:fs";
 import { catalog } from "./catalog.mjs";
@@ -7,6 +8,7 @@ import {
   popularThreshold,
 } from "../shared/popularity.mjs";
 import { coverage, createIndex, fold, inferTopics, parseQuery as parse } from "./search.mjs";
+import { semanticIndex } from "./semantic.mjs";
 
 export { fold };
 const read = (name) =>
@@ -37,7 +39,7 @@ export const views = (c, platform) =>
 export const lessonOf = (c) =>
   pickTitle.get(c.id) ?? (meta(c).s >= 1 ? meta(c).h : null);
 // Transcript cues carry "Name:" or "Speaker B (unidentified):" prefixes.
-const spoken = (text) => text.replace(/^[^:]{2,60}:\s+/, "");
+export const spoken = (text) => text.replace(/^[^:]{2,60}:\s+/, "");
 const speakerOf = (text) => /^([^:]{2,60}):\s+/.exec(text)?.[1] ?? null;
 export const stamp = (s) =>
   Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
@@ -182,8 +184,8 @@ const clipIndex = createIndex(
   })),
 );
 // Passages are windows of consecutive cues long enough to hold a thought.
-const windows = [];
-const windowsOf = new Map();
+export const windows = [];
+export const windowsOf = new Map();
 clips.forEach((c, clipIndexNo) => {
   const list = [];
   for (let i = 0; i < c.segments.length; i++) {
@@ -198,25 +200,30 @@ clips.forEach((c, clipIndexNo) => {
       .map((s) => spoken(s.text))
       .join(" ");
     list.push(windows.length);
-    windows.push({ clip: clipIndexNo, from: i, to: j, folded: fold(text) });
+    windows.push({ clip: clipIndexNo, from: i, to: j, text, folded: fold(text) });
     if (j === c.segments.length - 1) break;
   }
   windowsOf.set(clipIndexNo, list);
 });
 const passageIndex = createIndex(
-  windows.map((w) => ({
-    fields: [
-      [
-        clips[w.clip].segments
-          .slice(w.from, w.to + 1)
-          .map((s) => spoken(s.text))
-          .join(" "),
-        1,
-      ],
-    ],
-  })),
+  windows.map((w) => ({ fields: [[w.text, 1]] })),
   { b: 0.5 },
 );
+
+// The texts embedded for meaning-based search, in index order, and a
+// fingerprint that tells when stored vectors no longer match the catalog.
+let texts;
+export function embeddingTexts() {
+  if (texts) return texts;
+  const lessons = clips.map((c) => [lessonOf(c) ?? "", c.title].filter(Boolean).join(". "));
+  const whole = clips.map((c, i) => lessons[i] + ". " + c.segments.map((s) => spoken(s.text)).join(" "));
+  const windowTexts = windows.map((w) => w.text);
+  const fingerprint = createHash("sha256")
+    .update(JSON.stringify([windowTexts, lessons, whole]))
+    .digest("hex")
+    .slice(0, 32);
+  return (texts = { windows: windowTexts, lessons, clips: whole, fingerprint });
+}
 
 const parseQuery = (query) => {
   const parsed = parse(query);
@@ -281,7 +288,22 @@ function rankWindows(query, allowClip, exact) {
   return out.sort((a, b) => b.score - a.score);
 }
 
+// Cues often begin or end mid-sentence. Widen a passage by up to two cues on
+// each side so it starts and ends on a sentence boundary, and drop a leading
+// cue that is only filler ("Uh.").
+const ends = (text) => /[.?!…]["”’)]?\s*$/.test(text);
+const filler = /^(?:(?:uh|um|so|and|in|yeah|okay|ok|like|you know|i mean)[\s,.]*)+$/i;
+function sentenceBounds(c, from, to) {
+  const s = c.segments;
+  const words = () => s.slice(from, to + 1).reduce((n, cue) => n + spoken(cue.text).split(/\s+/).length, 0);
+  for (let k = 0; k < 2 && from > 0 && !ends(spoken(s[from - 1].text)) && words() < 90; k++) from--;
+  for (let k = 0; k < 2 && to < s.length - 1 && !ends(spoken(s[to].text)) && words() < 90; k++) to++;
+  while (from < to && filler.test(spoken(s[from].text).trim())) from++;
+  return [from, to];
+}
+
 function passage(c, from, to, context, base) {
+  [from, to] = sentenceBounds(c, from, to);
   const before = c.segments.slice(Math.max(0, from - context), from);
   const after = c.segments.slice(to + 1, to + 1 + context);
   const cues = c.segments.slice(from, to + 1);
@@ -304,15 +326,15 @@ function passage(c, from, to, context, base) {
 }
 
 // ---------- Search ----------
-export function searchClips(args, base) {
+export async function searchClips(args, base) {
   const { query = "", sort = "relevance", offset, limit } = args;
   const filter = filterFor(args);
   if (filter.error) return filter;
   const parsed = parseQuery(query);
   let ranked;
-  if (query.trim() && parsed.terms.size) {
-    ranked = rankClips(parsed, filter.test).map((h) => h.c);
-  } else ranked = clips.filter(filter.test);
+  if (query.trim() && sort === "relevance") ranked = await relevantClips(parsed, query, filter.test);
+  else if (query.trim() && parsed.terms.size) ranked = rankClips(parsed, filter.test).map((h) => h.c);
+  else ranked = clips.filter(filter.test);
   if (sort === "views" || (sort === "relevance" && !query.trim() && args.category === "popular"))
     ranked = [...ranked].sort((a, b) => views(b, args.platform) - views(a, args.platform));
   else if (sort === "recent")
@@ -329,12 +351,28 @@ export function searchClips(args, base) {
   };
 }
 
-export function searchPassages(args, base) {
+// Every clip that matches a query, best first: the blended ranking for clips
+// that match by keyword or clearly by meaning, then the remaining keyword hits.
+async function relevantClips(parsed, query, test) {
+  const meaning = await meaningOf(query);
+  if (!meaning) return rankClips(parsed, test).map((h) => h.c);
+  const blended = hybridClips(parsed, test, meaning).filter(
+    (h) => h.matched.size > 0 || h.meaning >= TUNING.related,
+  );
+  const seen = new Set(blended.map((h) => h.i));
+  const rest = parsed.terms.size ? rankClips(parsed, test).filter((h) => !seen.has(h.i)) : [];
+  return [...blended, ...rest].map((h) => h.c);
+}
+
+export async function searchPassages(args, base) {
   const { query, exact = false, context = 1, perClip = 2, offset, limit } = args;
   const filter = filterFor(args);
   if (filter.error) return filter;
   const parsed = parseQuery(query);
-  const ranked = rankWindows(parsed, (ci) => filter.test(clips[ci]), exact);
+  const meaning = exact ? null : await meaningOf(query);
+  const ranked = meaning
+    ? blendedWindows(parsed, (ci) => filter.test(clips[ci]), meaning)
+    : rankWindows(parsed, (ci) => filter.test(clips[ci]), exact);
   // Keep the best non-overlapping windows of each clip.
   const taken = new Map();
   const hits = [];
@@ -350,7 +388,7 @@ export function searchPassages(args, base) {
   return {
     interpretedAs: interpretation(parsed, exact),
     ...page,
-    items: page.items.map(({ w }) => {
+    items: page.items.map(({ w, wi }) => {
       const c = clips[w.clip];
       const s = summary(c, base);
       return {
@@ -363,102 +401,267 @@ export function searchPassages(args, base) {
         review: s.review,
         views: s.views,
         url: s.url,
+        ...(meaning && { relevance: label(meaning.windows[wi]), similarity: +meaning.windows[wi].toFixed(3) }),
         ...passage(c, w.from, w.to, context, base),
       };
     }),
   };
 }
 
-// The one call for a question: the strongest clips, each with the passage
-// that answers it, spread across different founders.
-export function findAdvice(args, base) {
-  const { question, limit = 5, perFounder = 1, context = 1 } = args;
-  const filter = filterFor(args);
-  if (filter.error) return filter;
-  const parsed = parseQuery(question);
-  if (!parsed.terms.size)
-    return { error: "Ask a question with at least one meaningful word." };
-  const allHits = rankClips(parsed, filter.test);
-  const matching = allHits.filter((h) => h.matched.size > 0).length;
-  const clipHits = allHits.slice(0, 80);
-  const candidates = new Set(clipHits.map((h) => h.i));
-  const best = new Map();
-  for (const hit of rankWindows(parsed, (ci) => candidates.has(ci), false))
-    if (!best.has(hit.w.clip)) best.set(hit.w.clip, hit);
-  const top = clipHits[0]?.score || 1;
-  const topWindow = Math.max(1e-9, ...[...best.values()].map((h) => h.score));
-  const scored = clipHits
-    .map((h) => {
-      const win = best.get(h.i);
+// Passage windows ranked by keywords and meaning together.
+function blendedWindows(parsed, allowClip, meaning) {
+  const keyword = parsed.terms.size ? rankWindows(parsed, allowClip, false) : [];
+  const topKeyword = keyword[0]?.score || 1;
+  const byIndex = new Map(keyword.map((h) => [h.wi, h.score]));
+  const pool = new Set(keyword.slice(0, 600).map((h) => h.wi));
+  const order = [];
+  meaning.windows.forEach((v, wi) => {
+    if (allowClip(windows[wi].clip)) order.push(wi);
+  });
+  order.sort((a, b) => meaning.windows[b] - meaning.windows[a]);
+  for (const wi of order.slice(0, 600)) pool.add(wi);
+  return [...pool]
+    .map((wi) => {
+      const m = unit(meaning.windows[wi]);
+      const k = (byIndex.get(wi) ?? 0) / topKeyword;
       return {
-        ...h,
-        win,
-        final: h.score / top + (win ? (0.6 * win.score) / topWindow : 0),
+        wi,
+        w: windows[wi],
+        score: TUNING.keyword * k * Math.min(1, m / TUNING.gateAt) + TUNING.meaning * m * prior(clips[windows[wi].clip], parsed, 0.5),
+      };
+    })
+    .filter((h) => byIndex.has(h.wi) || meaning.windows[h.wi] >= TUNING.related)
+    .sort((a, b) => b.score - a.score);
+}
+
+// ---------- Meaning ----------
+// Blend weights, tuned with scripts/search-eval. low and high map cosine
+// similarity onto 0..1 on a fixed scale, so a question the archive cannot
+// answer scores low everywhere instead of being stretched up to its best weak
+// match. strong and related label each result for agents.
+export const TUNING = {
+  keyword: 0.35,
+  meaning: 0.65,
+  gateAt: 0.5, // keyword weight is scaled down for clips whose meaning score is below this
+  lesson: 0.3, // share of a clip's meaning score from its lesson headline
+  whole: 0.2, // and from the whole transcript; the rest is its best passage
+  low: 0.45,
+  high: 0.8,
+  strong: 0.7,
+  related: 0.61,
+  pool: 100,
+  windowMeaning: 0.7, // passage choice: meaning vs keyword share
+};
+const unit = (v) => Math.max(0, Math.min(1, (v - TUNING.low) / (TUNING.high - TUNING.low)));
+
+// Meaning scores for a question, or null when semantic search is off.
+export async function meaningOf(question) {
+  const index = await semanticIndex(embeddingTexts());
+  if (!index) return null;
+  const s = await index.score(question);
+  const best = new Int32Array(clips.length).fill(-1);
+  const bestScore = new Float32Array(clips.length).fill(-1);
+  s.windows.forEach((v, wi) => {
+    const ci = windows[wi].clip;
+    if (v > bestScore[ci]) {
+      bestScore[ci] = v;
+      best[ci] = wi;
+    }
+  });
+  const clip = new Float32Array(clips.length);
+  const share = 1 - TUNING.lesson - TUNING.whole;
+  for (let ci = 0; ci < clips.length; ci++)
+    clip[ci] = share * (best[ci] < 0 ? s.clips[ci] : bestScore[ci]) + TUNING.lesson * s.lessons[ci] + TUNING.whole * s.clips[ci];
+  return { windows: s.windows, best, bestScore, clip };
+}
+
+// Clips ranked by keywords and meaning together. Without meaning scores this
+// is the keyword ranking alone.
+function hybridClips(parsed, test, meaning) {
+  const keyword = parsed.terms.size ? rankClips(parsed, test) : [];
+  if (!meaning) return keyword.map((h) => ({ ...h, final: h.score }));
+  const topKeyword = keyword[0]?.score || 1;
+  const byIndex = new Map(keyword.map((h) => [h.i, h]));
+  const pool = new Set(keyword.slice(0, TUNING.pool).map((h) => h.i));
+  const allowed = [];
+  for (let ci = 0; ci < clips.length; ci++) if (test(clips[ci])) allowed.push(ci);
+  allowed.sort((a, b) => meaning.clip[b] - meaning.clip[a]);
+  for (const ci of allowed.slice(0, TUNING.pool)) pool.add(ci);
+  return [...pool]
+    .map((ci) => {
+      const k = byIndex.get(ci);
+      const m = unit(meaning.clip[ci]);
+      const gate = Math.min(1, m / TUNING.gateAt);
+      return {
+        i: ci,
+        c: clips[ci],
+        matched: k?.matched ?? new Set(),
+        score: k?.score ?? 0,
+        meaning: meaning.clip[ci],
+        final:
+          TUNING.keyword * ((k?.score ?? 0) / topKeyword) * gate +
+          TUNING.meaning * m * prior(clips[ci], parsed, 0.5),
       };
     })
     .sort((a, b) => b.final - a.final);
+}
+
+// The passage window in each clip that best answers the question.
+function bestWindows(parsed, clipSet, meaning) {
+  const keyword = new Map();
+  let topKeyword = 1e-9;
+  for (const hit of rankWindows(parsed, (ci) => clipSet.has(ci), false)) {
+    keyword.set(hit.wi, hit.score);
+    topKeyword = Math.max(topKeyword, hit.score);
+  }
+  const best = new Map();
+  for (const ci of clipSet)
+    for (const wi of windowsOf.get(ci) ?? []) {
+      const score = meaning
+        ? TUNING.windowMeaning * unit(meaning.windows[wi]) + (1 - TUNING.windowMeaning) * ((keyword.get(wi) ?? 0) / topKeyword)
+        : (keyword.get(wi) ?? 0) / topKeyword;
+      if (!best.has(ci) || score > best.get(ci).score) best.set(ci, { wi, w: windows[wi], score });
+    }
+  return best;
+}
+
+// People a question names: a full name, or a first or last name that is
+// unique in the directory and rare in the transcripts (so "jobs" or "rose"
+// never count as a name).
+const nameKeys = new Map();
+{
+  const counts = new Map();
+  for (const p of people)
+    for (const part of new Set(fold(p.name).split(/\s+/)))
+      counts.set(part, (counts.get(part) ?? 0) + 1);
+  const folded = clips.map((c) => " " + fold(c.title + " " + c.segments.map((s) => s.text).join(" ")).replace(/[^\p{L}\p{N}]+/gu, " ") + " ");
+  for (const p of people) {
+    nameKeys.set(fold(p.name), p.name);
+    for (const part of fold(p.name).split(/\s+/)) {
+      if (part.length < 4 || counts.get(part) > 1) continue;
+      let mentions = 0;
+      folded.forEach((text, i) => {
+        if (!clips[i].people.includes(p.name) && text.includes(" " + part + " ")) mentions++;
+      });
+      if (mentions <= Math.max(8, p.clips / 2)) nameKeys.set(part, p.name);
+    }
+  }
+}
+export function namedPeople(question) {
+  const q = " " + fold(question).replace(/[^\p{L}\p{N}.\s-]/gu, " ").replace(/\s+/g, " ") + " ";
+  const found = new Set();
+  for (const [key, name] of nameKeys) if (q.includes(" " + key + " ")) found.add(name);
+  return found;
+}
+
+const label = (v) => (v >= TUNING.strong ? "strong" : v >= TUNING.related ? "related" : "weak");
+
+// How well the archive covers a question, judged by the closest clip. A
+// question whose key words mostly never occur in any clip ("Kubernetes
+// autoscaling") is off-archive even when its phrasing resembles advice; one
+// that names a founder whose clips came back is at least a partial match.
+function matchOf(parsed, items, named) {
+  if (!items.length) return "weak";
+  const top = label(Math.max(...items.map((it) => it.similarity)));
+  const unknown = parsed.core.filter((term) => clipIndex.df(term) === 0).length;
+  if (top !== "strong" && unknown && unknown * 2 >= parsed.core.length) return "weak";
+  if (top === "weak" && items.some((it) => it.people.some((p) => named.has(p)))) return "related";
+  return top;
+}
+
+// The one call for a question: the strongest clips, each with the passage
+// that answers it, spread across different founders. Each result says how
+// closely it matches, and match says whether the archive covers the question.
+export async function findAdvice(args, base, { meaning: useMeaning = true } = {}) {
+  const { question, limit = 5, context = 1 } = args;
+  const filter = filterFor(args);
+  if (filter.error) return filter;
+  const parsed = parseQuery(question);
+  const meaning = useMeaning ? await meaningOf(question) : null;
+  // A question that names someone ("Naval on getting rich") wants their clips
+  // first, and more than one of them.
+  const named = args.founder ? new Set() : namedPeople(question);
+  const perFounder = args.perFounder ?? (named.size ? limit : 1);
+  if (!parsed.terms.size && !meaning)
+    return { error: "Ask a question with at least one meaningful word." };
+  let ranked;
+  if (meaning) ranked = hybridClips(parsed, filter.test, meaning).slice(0, 120);
+  else {
+    // Keyword ranking, with each clip's best passage counting toward its rank.
+    const clipHits = rankClips(parsed, filter.test).slice(0, 80);
+    const wins = bestWindows(parsed, new Set(clipHits.map((h) => h.i)), null);
+    const top = clipHits[0]?.score || 1;
+    ranked = clipHits
+      .map((h) => ({ ...h, final: h.score / top + 0.6 * (wins.get(h.i)?.score ?? 0) }))
+      .sort((a, b) => b.final - a.final);
+  }
+  if (named.size)
+    ranked = ranked
+      .map((h) => (h.c.people.some((p) => named.has(p)) ? { ...h, final: h.final * 1.6 + 0.2 } : h))
+      .sort((a, b) => b.final - a.final);
   const perPerson = new Map();
-  const items = [];
-  for (const h of scored) {
+  const chosen = [];
+  for (const h of ranked) {
     const key = h.c.people[0] ?? "unattributed:" + h.c.id;
     if ((perPerson.get(key) ?? 0) >= perFounder) continue;
     perPerson.set(key, (perPerson.get(key) ?? 0) + 1);
+    chosen.push(h);
+    if (chosen.length >= limit) break;
+  }
+  const wins = bestWindows(parsed, new Set(chosen.map((h) => h.i)), meaning);
+  const items = chosen.map((h, index) => {
     const c = h.c;
-    const w = h.win?.w ?? windows[windowsOf.get(h.i)?.[0]];
+    const w = wins.get(h.i)?.w ?? windows[windowsOf.get(h.i)?.[0]];
     const s = summary(c, base);
-    items.push({
-      rank: items.length + 1,
+    return {
+      rank: index + 1,
       id: c.id,
       lesson: s.lesson ?? c.title,
       people: c.people,
       company: c.people[0] ? companies[c.people[0]]?.company ?? null : null,
       topics: s.topics,
+      ...(meaning && { relevance: label(h.meaning), similarity: +h.meaning.toFixed(3) }),
       seconds: c.seconds,
       views: s.views,
       credit: c.credit,
       review: c.review,
       url: s.url,
       ...(w && passage(c, w.from, w.to, context, base)),
-    });
-    if (items.length >= limit) break;
-  }
+    };
+  });
+  const match = meaning ? matchOf(parsed, items, named) : "unrated";
   return {
     question,
+    match: match === "related" ? "partial" : match,
     interpretedAs: interpretation(parsed),
-    matchingClips: matching,
     items,
     next:
-      allHits.length > items.length
-        ? "For more evidence, call search_passages with the same words, or narrow with topic or founder."
-        : null,
+      match === "weak"
+        ? "The archive has little on this question. Tell the user so, and don't present these clips as answers."
+        : "For more evidence, call search_passages with other wordings, or narrow with topic or founder.",
   };
 }
 
 // The website's search box: every matching clip in relevance order, with the
 // best passage and its start time for the strongest ones. Filters run in the
 // browser, so this ranks the whole archive.
-export function siteSearch(query, { limit = 400, passages = 60 } = {}) {
+export async function siteSearch(query, { limit = 400, passages = 60 } = {}) {
   const parsed = parseQuery(query);
-  if (!parsed.terms.size) return { query, total: 0, items: [] };
-  const hits = rankClips(parsed, () => true).filter((h) => h.matched.size > 0);
-  const lead = new Set(hits.slice(0, passages).map((h) => h.i));
-  const best = new Map();
-  for (const hit of rankWindows(parsed, (ci) => lead.has(ci), false))
-    if (!best.has(hit.w.clip)) best.set(hit.w.clip, hit.w);
+  const meaning = await meaningOf(query);
+  if (!parsed.terms.size && !meaning) return { query, total: 0, items: [] };
+  const ranked = meaning
+    ? await relevantClips(parsed, query, () => true)
+    : rankClips(parsed, () => true).filter((h) => h.matched.size > 0).map((h) => h.c);
+  const index = new Map(clips.map((c, i) => [c.id, i]));
+  const lead = new Set(ranked.slice(0, passages).map((c) => index.get(c.id)));
+  const best = bestWindows(parsed, lead, meaning);
   return {
     query,
-    total: hits.length,
-    items: hits.slice(0, limit).map(({ i, c }) => {
-      const w = best.get(i);
+    total: ranked.length,
+    items: ranked.slice(0, limit).map((c) => {
+      const w = best.get(index.get(c.id))?.w;
       if (!w) return { id: c.id };
-      return {
-        id: c.id,
-        t: c.segments[w.from].t,
-        passage: c.segments
-          .slice(w.from, w.to + 1)
-          .map((s) => spoken(s.text))
-          .join(" "),
-      };
+      return { id: c.id, t: c.segments[w.from].t, passage: w.text };
     }),
   };
 }

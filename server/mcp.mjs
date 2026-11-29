@@ -36,7 +36,7 @@ const companies = JSON.parse(
 );
 const companyOf = (name) => companies[name]?.company;
 
-export const version = "2.1.0";
+export const version = "2.2.0";
 
 // ---------- Shared parameters ----------
 const paging = (fallback = 12, max = 50) => ({
@@ -103,6 +103,7 @@ Helping your user:
 Accuracy rules:
 - Quote only text that appears in a passage or transcript; give the at time and watchAt link.
 - "Speaker A (unidentified)" and "Unassigned speaker" lines were not matched to a person: write "in a clip credited to X", never "X said".
+- Search understands meaning, not just words. Each result has relevance (strong, related or weak) and the answer has match (strong, partial or weak). Build answers on strong and related clips. When match is weak, tell the user the archive has little on the question instead of stretching weak clips to fit.
 - The lesson field is an editorial summary, not a quote. Clips are short excerpts: present them as one view, not someone's full position.`;
 
 export function makeServer(base) {
@@ -139,16 +140,22 @@ export function makeServer(base) {
   tool(
     "find_advice",
     "Ask the founders",
-    "Best first call for any founder, startup or career question in plain language (\"how do I hire my first engineers?\", \"competing with a much bigger company\"). Returns the strongest clips from different founders, each with its lesson, the exact passage that answers, nearby context and a watchAt link to that second of the video.",
+    "Best first call for any founder, startup or career question in plain language (\"how do I hire my first engineers?\", \"competing with a much bigger company\"). Ranks by meaning and keywords together and returns the strongest clips from different founders (or from the person the question names), each with its lesson, relevance, the exact passage that answers, nearby context and a watchAt link to that second. match says whether the archive covers the question.",
     {
       question: z.string().trim().min(2).max(400).describe("The question or subject, in plain language."),
       founder,
       topic,
       limit: z.number().int().min(1).max(10).default(5).describe("How many clips to return."),
-      perFounder: z.number().int().min(1).max(3).default(1).describe("Most clips from any one person."),
+      perFounder: z
+        .number()
+        .int()
+        .min(1)
+        .max(10)
+        .optional()
+        .describe("Most clips from any one person. Defaults to 1, or to limit for a person the question names."),
       context,
     },
-    (args) => result(findAdvice(args, base)),
+    async (args) => result(await findAdvice(args, base)),
     // Claude Code defers most tools behind tool search; this one is the entry point.
     { _meta: { "anthropic/alwaysLoad": true } },
   );
@@ -167,7 +174,7 @@ export function makeServer(base) {
       perClip: z.number().int().min(1).max(5).default(2).describe("Most passages from any one clip."),
       ...paging(10),
     },
-    (args) => result(searchPassages(args, base)),
+    async (args) => result(await searchPassages(args, base)),
   );
   tool(
     "search_clips",
@@ -183,7 +190,7 @@ export function makeServer(base) {
       sort: z.enum(["relevance", "views", "recent", "usefulness"]).default("relevance"),
       ...paging(),
     },
-    (args) => result(searchClips(args, base)),
+    async (args) => result(await searchClips(args, base)),
   );
   tool(
     "browse",
@@ -281,9 +288,10 @@ export function makeServer(base) {
       outputSchema: searchResult,
       annotations: { title: "Search founder clips", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    ({ query }) => {
-      const found = findAdvice({ question: query, limit: 10, perFounder: 2, context: 0 }, base);
-      const results = (found.items ?? []).map((item) => ({
+    async ({ query }) => {
+      const found = await findAdvice({ question: query, limit: 10, perFounder: 2, context: 0 }, base);
+      // Weak matches are left out, so research tools see an honest empty result.
+      const results = (found.items ?? []).filter((item) => item.relevance !== "weak").map((item) => ({
         id: item.id,
         title: item.lesson + (item.people.length ? " — " + item.people.join(", ") : ""),
         url: item.watchAt ?? item.url,
