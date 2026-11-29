@@ -1,0 +1,66 @@
+.consent {
+  position: fixed;
+  z-index: 60;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 12px;
+  width: min(380px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid #2a2a2a;
+  border-radius: 14px;
+  background: #111;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.5);
+  color: #d8d8d8;
+  animation: consent-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.consent p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.consent-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.consent-actions button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #232323;
+  color: #eee;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: background-color 0.2s;
+}
+.consent-actions button:hover {
+  background: #2f2f2f;
+}
+.consent-actions .consent-accept {
+  background: #ededed;
+  color: #080808;
+}
+.consent-actions .consent-accept:hover {
+  background: #fff;
+}
+@media (max-width: 670px) {
+  /* Above the tab bar. */
+  .consent {
+    right: 12px;
+    bottom: calc(58px + env(safe-area-inset-bottom) + 12px);
+    left: 12px;
+    width: auto;
+  }
+}
+@keyframes consent-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .consent {
+    animation: none;
+  }
+}

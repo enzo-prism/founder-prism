@@ -6,6 +6,7 @@ import { CopyBlock } from "../CopyBlock";
 import { portraitCredits } from "../portraitCredits";
 import { ClientInstalls } from "./ClientInstalls";
 import { rpc, type Advice, type PromptInfo, type RpcExchange, type ToolInfo } from "./rpc";
+import { track } from "../analytics";
 import "./McpPage.css";
 
 const SAMPLES = [
@@ -66,6 +67,7 @@ export default function McpPage() {
     if (q.length < 2 || running) return;
     setQuestion(q);
     setRunning(true);
+    track("mcp_try", { question: q, sample: SAMPLES.includes(q) });
     setError("");
     try {
       const { result, exchange } = await rpc<{ structuredContent?: { items: Advice[] }; isError?: boolean; content?: { text: string }[] }>(

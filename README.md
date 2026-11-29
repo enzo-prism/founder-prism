@@ -130,6 +130,38 @@ Upload the playback copy to the archive’s web playback folder, record its veri
 
 To update a clip, preserve its ID, add or correct its source records and timestamped cues in the catalog, and add its poster under `public/stills`. Only publish media already available to the intended audience. The export script validates source identity, share URLs, file sizes, checksums, poster references, and cue structure before building. The default deployment configuration targets Vercel.
 
+## Analytics and search
+
+`src/analytics.ts` runs Google Analytics 4 and Hotjar on founderprism.app only; previews and local builds send nothing. Set two Production environment variables in Vercel and redeploy:
+
+- `VITE_GA_MEASUREMENT_ID`: the GA4 web stream's ID (`G-…`)
+- `VITE_HOTJAR_ID`: the Hotjar site ID (a number)
+
+Consent uses Google Consent Mode v2. Advertising storage is always denied. Visitors in Europe (judged by time zone) see a small banner and start with analytics denied. Visitors sending Global Privacy Control are never tracked. Hotjar loads only once analytics is allowed. "Privacy choices" in the footer reopens the banner.
+
+Page views are sent by the app: one per page or opened clip, never per search keystroke. In the GA4 web stream's enhanced measurement, turn off **Page changes based on browser history events** so they aren't counted twice.
+
+Events:
+
+| Event | When | Parameters |
+| --- | --- | --- |
+| `search` | a library search settles (1.2 s after its results arrive) | `search_term`, `results` |
+| `clip_open` | a clip opens | `clip_id`, `video_title`, `founder`, `from` (library or link) |
+| `video_start`, `video_progress` (25/50/75), `video_complete` | the clip plays | GA4 video fields, `clip_id`, `founder` |
+| `share` | a clip link is shared or copied | `method`, `item_id` |
+| `file_download` | a video or data file is downloaded (gtag reports `.txt` transcripts itself) | `file_name`, `file_extension`, `link_url` |
+| `clip_tab`, `transcript_seek`, `select_up_next` | the clip view is used | `tab`, `clip_id`, `from_clip` |
+| `select_founder`, `select_topic`, `select_popular` | library filters are used | `founder`, `topic` |
+| `copy_setup` | an MCP URL, command or config is copied | `item` |
+| `mcp_install` | Add to Cursor or Add to VS Code is clicked | `client` |
+| `mcp_try` | a question is asked on the /mcp playground | `question`, `sample` |
+
+In GA4, register these event-scoped custom dimensions: `clip_id`, `founder`, `topic`, `tab`, `item`, `client`, `question` and `from`. Mark `copy_setup`, `mcp_install` and `share` as key events. Hotjar sessions are tagged with the same event names, so recordings can be filtered by them.
+
+Add `?analytics_debug` to a URL to see its events in GA4 DebugView.
+
+The build writes `sitemap.xml` (every route in `shared/seo.mjs`) and `robots.txt`. Search Console uses a Domain property for founderprism.app, verified by a TXT record in Vercel DNS, with `https://founderprism.app/sitemap.xml` submitted.
+
 ## Brand assets
 
 The navigation, favicon, and social preview use the official Design Prism artwork. The site serves local copies of the [original favicon](https://www.design-prism.com/favicon-rounded.png) and [1200 × 630 sharing image](https://www.design-prism.com/prism-opengraph.png). Open Graph and X cards read the image from the static HTML head, including on clip deep links.

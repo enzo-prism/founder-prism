@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { CopyBlock } from "../CopyBlock";
 import { agentNames } from "../agentClients";
+import { track } from "../analytics";
 
 // One row per client: a one-click install, a command or short steps.
 export function ClientInstalls({ endpoint }: { endpoint: string }) {
@@ -14,13 +15,13 @@ export function ClientInstalls({ endpoint }: { endpoint: string }) {
     <ul className="client-list">
       <li>
         <span className="client-name">Cursor</span>
-        <a className="install-link" href={cursor}>
+        <a className="install-link" href={cursor} onClick={() => track("mcp_install", { client: "Cursor" })}>
           Add to Cursor <ArrowUpRight size={14} />
         </a>
       </li>
       <li>
         <span className="client-name">VS Code</span>
-        <a className="install-link" href={vscode}>
+        <a className="install-link" href={vscode} onClick={() => track("mcp_install", { client: "VS Code" })}>
           Add to VS Code <ArrowUpRight size={14} />
         </a>
       </li>

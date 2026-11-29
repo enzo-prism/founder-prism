@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath, URL } from "node:url";
-import { ROUTE_META, applyMetaToHtml } from "./shared/seo.mjs";
+import { ROUTE_META, SITE_ORIGIN, applyMetaToHtml } from "./shared/seo.mjs";
 
 function routeMetaHtml(): Plugin {
   let outDir = "dist";
@@ -25,6 +25,22 @@ function routeMetaHtml(): Plugin {
           applyMetaToHtml(baseHtml, meta),
         );
       }
+      // Every page, for search engines; clips share the home page's canonical.
+      const today = new Date().toISOString().slice(0, 10);
+      const urls = Object.values(ROUTE_META)
+        .map(
+          (meta) =>
+            `  <url><loc>${meta.canonical}</loc><lastmod>${today}</lastmod><priority>${meta.path === "/" ? "1.0" : "0.7"}</priority></url>`,
+        )
+        .join("\n");
+      await writeFile(
+        path.join(outDir, "sitemap.xml"),
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+      );
+      await writeFile(
+        path.join(outDir, "robots.txt"),
+        `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`,
+      );
     },
   };
 }

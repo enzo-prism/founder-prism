@@ -2079,3 +2079,23 @@ nav > a {
     animation: none;
   }
 }
+
+/* ---------- Footer privacy link ---------- */
+footer .footer-privacy {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+footer .footer-privacy:hover {
+  color: var(--ink);
+}
+@media (max-width: 670px) {
+  footer .footer-privacy {
+    min-height: 40px;
+    font-size: 10px;
+  }
+}

@@ -41,6 +41,7 @@ import type { Clip } from "./types";
 import { matchesSource, mostViewedSource } from "../shared/popularity.mjs";
 import { displayTitle, everyoneClips } from "./discovery";
 import { companies } from "./companyCredits";
+import { analyticsEnabled, requestConsentChoice, track } from "./analytics";
 import "./App.css";
 
 const number = (n: number) => n.toLocaleString("en-US");
@@ -185,6 +186,16 @@ export default function App() {
       controller.abort();
     };
   }, [query]);
+  // One search event per settled query, once its results are in.
+  const lastSearch = useRef("");
+  useEffect(() => {
+    if (!ranked || ranked.q !== query || lastSearch.current === query) return;
+    const timer = setTimeout(() => {
+      lastSearch.current = query;
+      track("search", { search_term: query, results: ranked.hits.size });
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [ranked, query]);
   const hits = ranked?.q === query ? ranked.hits : null;
   const [topicData, setTopicData] = useState<TopicData | null>(null);
   const topic = (topicData?.topics.find((t) => t.id === params.get("topic"))
@@ -365,6 +376,7 @@ export default function App() {
     );
   }
   function selectPerson(name: string) {
+    if (name) track("select_founder", { founder: name });
     initialFocus.current = null;
     const p = readParams();
     p.delete("clip");
@@ -379,6 +391,7 @@ export default function App() {
     scrollToLibrary();
   }
   function showTopic(id: TopicId | "") {
+    if (id) track("select_topic", { topic: id });
     initialFocus.current = null;
     const p = new URLSearchParams();
     if (id) p.set("topic", id);
@@ -388,6 +401,7 @@ export default function App() {
     scrollToLibrary();
   }
   function showPopular() {
+    track("select_popular");
     navigate(new URLSearchParams({ category: "popular" }), false, "#library");
     setPage(1);
     scrollToLibrary();
@@ -947,6 +961,11 @@ export default function App() {
           <a href="https://github.com/enzo-prism/founder-prism">
             GitHub <ArrowUpRight />
           </a>
+          {analyticsEnabled && (
+            <button type="button" className="footer-privacy" onClick={requestConsentChoice}>
+              Privacy choices
+            </button>
+          )}
         </div>
       </footer>
       {active && (

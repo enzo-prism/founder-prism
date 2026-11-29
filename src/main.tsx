@@ -6,6 +6,8 @@ import { About, Agents, Founders, McpPage } from "./pages";
 import { agentNames, type AgentId } from "./agentClients";
 import { getRouteMeta } from "../shared/seo.mjs";
 import { trackPointer } from "./pointer";
+import { initAnalytics } from "./analytics";
+import { ConsentBanner } from "./ConsentBanner";
 import "./polish.css";
 
 trackPointer();
@@ -40,6 +42,8 @@ if (!path && legacy.searchParams.get("view") === "saved") {
   history.replaceState(null, "", legacy);
 }
 syncDocumentMeta(path || "/");
+// After the title is set, so the first page view carries it.
+initAnalytics();
 const agentPage = path === "/agents" || agentId !== undefined;
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -56,5 +60,6 @@ createRoot(document.getElementById("root")!).render(
         <App />
       )}
     </Suspense>
+    <ConsentBanner />
   </StrictMode>,
 );

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { track } from "./analytics";
 
 // Copies the MCP endpoint. Where the clipboard is unavailable it reveals a
 // selected field so the link can be copied by hand.
@@ -23,6 +24,7 @@ export function CopyAgentLink({ className }: { className?: string }) {
     try {
       await navigator.clipboard.writeText(endpoint);
       setStatus("copied");
+      track("copy_setup", { item: "server URL" });
     } catch {
       setStatus("manual");
     }

@@ -21,6 +21,7 @@ import {
 import { CoverArt } from "./CoverArt";
 import { companies } from "./companyCredits";
 import { portraitCredits } from "./portraitCredits";
+import { track } from "./analytics";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { clock, still, type Clip, type Cue } from "./types";
 
@@ -240,6 +241,7 @@ export function ClipDialog({
     setActiveCue(index);
   }
   function seek(t: number) {
+    track("transcript_seek", { clip_id: clip.id, video_current_time: Math.round(t) });
     position.current = t;
     highlightCue(t);
     setFallback(false);
@@ -251,6 +253,26 @@ export function ClipDialog({
     }
   }
   const title = displayTitle(clip);
+  // GA4's video fields, so clips report like any other video.
+  const videoInfo = (media?: HTMLVideoElement | null) => ({
+    video_title: title,
+    video_url: location.origin + "/?clip=" + clip.id,
+    video_provider: "founder_prism",
+    video_duration: Math.round(media?.duration || clip.seconds || 0),
+    clip_id: clip.id,
+    founder: clip.people.join(" & "),
+  });
+  const progress = useRef({ started: false, sent: new Set<number>(), done: false });
+  useEffect(() => {
+    track("clip_open", {
+      clip_id: clip.id,
+      video_title: title,
+      founder: clip.people.join(" & "),
+      from: window.history.state?.fromCard ? "library" : "link",
+    });
+    // Once per opened clip.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [shareNote, setShareNote] = useState("");
   async function share() {
     const at = Math.floor(video.current?.currentTime ?? 0);
@@ -263,14 +285,17 @@ export function ClipDialog({
     try {
       if (navigator.share) {
         await navigator.share({ title, text: by ? by + ": " + title : title, url });
+        track("share", { method: "web_share", content_type: "clip", item_id: clip.id });
         return;
       }
       await navigator.clipboard.writeText(url);
+      track("share", { method: "clipboard", content_type: "clip", item_id: clip.id });
       note("Link copied");
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
       try {
         await navigator.clipboard.writeText(url);
+        track("share", { method: "clipboard", content_type: "clip", item_id: clip.id });
         note("Link copied");
       } catch {
         note("Copy failed");
@@ -382,7 +407,11 @@ export function ClipDialog({
               onPointerDown={() => {
                 tappedVideo.current = video.current?.paused ?? false;
               }}
-              onPlay={() => {
+              onPlay={(e) => {
+                if (!progress.current.started) {
+                  progress.current.started = true;
+                  track("video_start", videoInfo(e.currentTarget));
+                }
                 if (
                   tappedVideo.current &&
                   !hasExpanded.current &&
@@ -402,7 +431,13 @@ export function ClipDialog({
                 if (!e.currentTarget.error) playback.current.playing = false;
                 clearWait();
               }}
-              onEnded={clearWait}
+              onEnded={(e) => {
+                clearWait();
+                if (!progress.current.done) {
+                  progress.current.done = true;
+                  track("video_complete", { ...videoInfo(e.currentTarget), video_percent: 100 });
+                }
+              }}
               onError={(e) => {
                 const media = e.currentTarget;
                 clearWait();
@@ -418,6 +453,18 @@ export function ClipDialog({
               }}
               onTimeUpdate={(event) => {
                 const media = event.currentTarget;
+                if (media.duration > 0) {
+                  const percent = (media.currentTime / media.duration) * 100;
+                  for (const mark of [25, 50, 75])
+                    if (percent >= mark && !progress.current.sent.has(mark)) {
+                      progress.current.sent.add(mark);
+                      track("video_progress", {
+                        ...videoInfo(media),
+                        video_percent: mark,
+                        video_current_time: Math.round(media.currentTime),
+                      });
+                    }
+                }
                 if (media.readyState >= 1 && !media.error) {
                   position.current = media.currentTime;
                   highlightCue(media.currentTime);
@@ -513,7 +560,12 @@ export function ClipDialog({
             <button className="phone-expand" onClick={expand}>
               <Maximize size={16} /> Full screen
             </button>
-            <a href={source.downloadUrl} download aria-label="Download video">
+            <a
+              href={source.downloadUrl}
+              download
+              aria-label="Download video"
+              data-file={clip.id + ".mp4"}
+            >
               <Download size={16} />
               Download
             </a>
@@ -562,7 +614,10 @@ export function ClipDialog({
               aria-selected={tab === "transcript"}
               aria-controls="clip-panel-transcript"
               tabIndex={tab === "transcript" ? 0 : -1}
-              onClick={() => setTab("transcript")}
+              onClick={() => {
+                setTab("transcript");
+                track("clip_tab", { tab: "transcript", clip_id: clip.id });
+              }}
             >
               Transcript
             </button>
@@ -573,7 +628,10 @@ export function ClipDialog({
                 aria-selected={tab === "next"}
                 aria-controls="clip-panel-next"
                 tabIndex={tab === "next" ? 0 : -1}
-                onClick={() => setTab("next")}
+                onClick={() => {
+                  setTab("next");
+                  track("clip_tab", { tab: "up_next", clip_id: clip.id });
+                }}
               >
                 Up next
               </button>
@@ -620,7 +678,12 @@ export function ClipDialog({
               <ul>
                 {related.map((c) => (
                   <li key={c.id}>
-                    <button onClick={() => openRelated?.(c.id)}>
+                    <button
+                      onClick={() => {
+                        track("select_up_next", { clip_id: c.id, from_clip: clip.id });
+                        openRelated?.(c.id);
+                      }}
+                    >
                       <span className="up-next-art">
                         <CoverArt clip={c} />
                         {c.seconds > 0 && <span className="duration">{clock(c.seconds)}</span>}
