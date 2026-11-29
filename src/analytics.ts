@@ -78,6 +78,10 @@ function safeRecordingUrl() {
   // Hotjar reads the initial URL itself. Keep free-text searches and unknown
   // parameters out of recordings while allowing public clips and campaigns.
   return [...new URLSearchParams(location.search)].every(([key, value]) => {
+    if (key === "hjVerifyInstall") return value === String(HOTJAR_ID);
+    if (key === "hjVerifyUUID") return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+    if (key === "view") return value === "all" || value === "founders";
+    if (key === "category") return value === "popular";
     if (key === "clip") return /^(tt|ig)-[0-9-]+$/.test(value);
     if (key === "t") return /^\d+(\.\d+)?$/.test(value);
     return /^(utm_(source|medium|campaign|term|content|id)|analytics_debug)$/.test(key);
@@ -135,6 +139,8 @@ function start() {
       const value = query.get("utm_" + field);
       if (value) gtag("set", "campaign_" + (field === "campaign" ? "name" : field), value.slice(0, 100));
     }
+    // Disable the Google tag's automatic initial hit as well as the stream default.
+    gtag("set", "send_page_view", false);
     gtag("js", new Date());
     gtag("config", GA_ID, {
       send_page_view: false,
