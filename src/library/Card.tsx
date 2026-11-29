@@ -1,3 +1,4 @@
+import { cancelPreparation, preparePlayback } from "../preparePlayback";
 import { Play, TrendingUp } from "lucide-react";
 import { CoverArt } from "../CoverArt";
 import { companies } from "../companyCredits";
@@ -16,9 +17,14 @@ export function Card({
   open: () => void;
 }) {
   const title = displayTitle(c);
+  const source = c.sources[0];
   return (
     <article className="clip-card">
-      <button className="card-open" onClick={open} data-glow>
+      <button
+        className="card-open" onClick={open} data-glow
+        onPointerEnter={() => preparePlayback(source)} onFocus={() => preparePlayback(source)}
+        onPointerLeave={() => cancelPreparation(source.playbackUrl)} onBlur={() => cancelPreparation(source.playbackUrl)}
+      >
         <div className="card-image">
           <CoverArt
             key={curated ? "portrait" : "still"}

@@ -8,6 +8,7 @@ const picks = JSON.parse(readFileSync(new URL("../public/data/everyone.json", im
 const browser = engine === "webkit" ? await webkit.launch() : await chromium.launch({ channel: "chrome" });
 try {
   for (const { clipId, title } of picks) {
+    if (process.env.PLAYER_CLIP && clipId !== process.env.PLAYER_CLIP) continue;
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     let row = { engine, clipId };
     try {

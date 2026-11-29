@@ -1,4 +1,4 @@
-import { playbackUrls } from "../server/playback.mjs";
+import { libraryClip, playbackUrls } from "../server/playback.mjs";
 import { readFileSync } from "node:fs";
 import { byId, lessonOf } from "../server/library.mjs";
 import { applyMetaToHtml, SITE_ORIGIN } from "../shared/seo.mjs";
@@ -138,6 +138,7 @@ function page(html, clip, title, base, at) {
       "</head>",
       `    <link rel="alternate" type="text/markdown" href="${escape(markdownUrl(base, clip.id))}" title="Transcript as Markdown" />\n` +
         `    <script type="application/ld+json">${JSON.stringify(video).replaceAll("<", "\\u003c")}</script>\n` +
+        `    <script id="initial-clip" type="application/json">${JSON.stringify(libraryClip(clip)).replaceAll("<", "\\u003c")}</script>\n` +
         // Readable without scripts; visually hidden until the app replaces it.
         `    <style>.prerendered-clip{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}</style>\n  </head>`,
     )

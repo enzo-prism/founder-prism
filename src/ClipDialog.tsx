@@ -2,6 +2,7 @@ import { displayTitle } from "./discovery";
 import {
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -72,7 +73,16 @@ type SafariVideo = HTMLVideoElement & {
   webkitDisplayingFullscreen?: boolean;
 };
 
+export type PlaybackIntent = {
+  id: string;
+  start: number;
+  at: number;
+  from: "library" | "up_next";
+  prepared?: string;
+};
+
 export function ClipDialog({
+  intent,
   clip,
   close,
   founder,
@@ -80,6 +90,7 @@ export function ClipDialog({
   related = [],
   openRelated,
 }: {
+  intent: PlaybackIntent | null;
   clip: Clip;
   close: () => void;
   founder: (name: string) => void;
@@ -194,6 +205,30 @@ export function ClipDialog({
 
   const initial = Number(new URLSearchParams(location.search).get("t"));
   const position = useRef(Number.isFinite(initial) ? Math.max(0, initial) : 0);
+  const prepared = source.id === clip.sources[0].id && attempt === 0 ? intent?.prepared : undefined;
+  const delivery = !useProxy && source.playbackUrl ? (prepared ? "prepared" : "cdn") : "proxy";
+  const measured = useRef(false);
+  useLayoutEffect(() => {
+    const media = video.current;
+    if (!intent || !media?.requestVideoFrameCallback || measured.current) return;
+    const { at, start, from } = intent;
+    const ready: VideoFrameRequestCallback = (_, metadata) => {
+      // A shared quote or search hit can briefly decode the opening frame before seeking.
+      const target = Math.min(at, Number.isFinite(media.duration) ? media.duration : at);
+      if (metadata.mediaTime + 0.12 < target) {
+        frame = media.requestVideoFrameCallback(ready);
+        return;
+      }
+      measured.current = true;
+      track("video_first_frame", {
+        clip_id: clip.id, startup_ms: Math.round(performance.now() - start),
+        from, delivery,
+      });
+    };
+    let frame = media.requestVideoFrameCallback(ready);
+    return () => media.cancelVideoFrameCallback(frame);
+  }, [clip.id, intent, delivery, source.id, attempt, fallback]);
+
   function remember(media: HTMLVideoElement | null) {
     if (!media || media.readyState < 1) return;
     position.current = media.currentTime;
@@ -404,7 +439,7 @@ export function ClipDialog({
               key={source.id + "/" + attempt}
               ref={video}
               src={
-                (!useProxy && source.playbackUrl) || "/api/video?format=avc&id=" +
+                (!useProxy && (prepared || source.playbackUrl)) || "/api/video?format=avc&id=" +
                 (source.platform === "TikTok" ? "tt-" : "ig-") +
                 source.id
               }

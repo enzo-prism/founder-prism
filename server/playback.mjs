@@ -1,20 +1,26 @@
 import manifest from "./playback-cdn.json" with { type: "json" };
 
+import copies from "../public/data/playback-copies.json" with { type: "json" };
+
 export const playbackOrigin = manifest.origin;
+function sourceKey(source) {
+  return (source.platform === "TikTok" ? "tt-" : "ig-") + source.id;
+}
 export function playbackSource(source) {
-  const key = (source.platform === "TikTok" ? "tt-" : "ig-") + source.id;
-  const hash = manifest.files[key];
+  const hash = manifest.files[sourceKey(source)];
   return hash ? playbackOrigin + "/avc/" + hash + ".mp4" : undefined;
 }
 export function playbackUrls(source, base) {
-  const proxy = base + "/api/video?format=avc&id=" + (source.platform === "TikTok" ? "tt-" : "ig-") + source.id;
+  const proxy = base + "/api/video?format=avc&id=" + sourceKey(source);
   return { video: playbackSource(source) ?? proxy, proxy };
 }
 export function libraryClip({ segments, creditSources: _credits, sources, ...clip }) {
   return {
     ...clip, cues: segments.length,
-    sources: sources.map(({sha256: _sha, viewsPostId: _post, ...source}) => ({
-      ...source, playbackUrl: playbackSource(source),
-    })),
+    sources: sources.map(({ sha256: _sha, viewsPostId: _post, ...source }) => {
+      const playbackUrl = playbackSource(source);
+      const bytes = copies[sourceKey(source)]?.bytes ?? source.bytes;
+      return { ...source, playbackUrl, preloadBytes: playbackUrl && bytes <= 512 * 1024 ? bytes : undefined };
+    }),
   };
 }

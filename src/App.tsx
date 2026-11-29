@@ -22,8 +22,9 @@ import { MobileNavigation } from "./MobileNavigation";
 import QuoteReel from "./QuoteReel";
 import AgentSection from "./agents/AgentSection";
 import Mark from "./PrismMark";
+import { claimPrepared } from "./preparePlayback";
 import { usesMobilePlayer } from "./mobilePlayer";
-import { ClipDialog } from "./ClipDialog";
+import { ClipDialog, type PlaybackIntent } from "./ClipDialog";
 import { CoverArt } from "./CoverArt";
 import { Card } from "./library/Card";
 import { Browse } from "./library/Browse";
@@ -94,6 +95,15 @@ const touchPicker =
   matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 export default function App() {
+  const [initialClip] = useState<Clip | null>(() => {
+    const json = document.getElementById("initial-clip")?.textContent;
+    return json ? JSON.parse(json) : null;
+  });
+  const [playIntent, setPlayIntent] = useState<PlaybackIntent | null>(null);
+  useEffect(() => {
+    const url = playIntent?.prepared;
+    return () => { if (url) URL.revokeObjectURL(url); };
+  }, [playIntent?.prepared]);
   const [data, setData] = useState<Clip[]>([]);
   const [failed, setFailed] = useState(false);
   const [params, setParams] = useState(readParams);
@@ -206,21 +216,22 @@ export default function App() {
       .catch(() => setTopicData({ topics: [], clips: {} }));
   }, []);
   useEffect(() => {
-    fetch("/data/library.json")
+    fetch("/data/library.json", { priority: initialClip ? "low" : "auto" })
       .then((r) => {
         if (!r.ok) throw Error();
         return r.json();
       })
       .then(setData)
       .catch(() => setFailed(true));
-    const sync = () => {
+    const sync = (event: Event) => {
       const p = readParams();
+      setPlayIntent(intent => !event.isTrusted && intent?.id === p.get("clip") ? intent : null);
       setParams(p);
       setSearch(p.get("q") || "");
     };
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
-  }, []);
+  }, [initialClip]);
   function set(key: string, value: string, replace = false) {
     const p = readParams();
     if (value) p.set(key, value);
@@ -324,7 +335,8 @@ export default function App() {
       ? rank(filtered, topic)
       : filtered;
   const browsing = curated && !!topicData?.topics.length;
-  const active = data.find((c) => c.id === params.get("clip"));
+  const clipId = params.get("clip");
+  const active = data.find((c) => c.id === clipId) ?? (initialClip?.id === clipId ? initialClip : null);
   // More from the same founder, then the clip's main topic.
   const related = useMemo(() => {
     if (!active) return [];
@@ -436,6 +448,9 @@ export default function App() {
     navigate(p, false, "", true);
   }
   function playClip(id: string, at?: number) {
+    const start = performance.now();
+    const url = data.find(clip => clip.id === id)?.sources[0].playbackUrl;
+    setPlayIntent({ id, start, at: at ?? 0, from: "library", prepared: claimPrepared(url) });
     rememberWatched(id);
     if (!usesMobilePlayer()) return open(id, at);
     // Mount the player before the tap's fullscreen permission expires.
@@ -444,6 +459,7 @@ export default function App() {
   }
   // Up next replaces the open clip, so Back and close still return to the list.
   function playRelated(id: string, expand = true) {
+    setPlayIntent({ id, start: performance.now(), at: 0, from: "up_next" });
     rememberWatched(id);
     const p = readParams();
     p.set("clip", id);
@@ -966,6 +982,7 @@ export default function App() {
         <ClipDialog
           key={active.id}
           clip={active}
+          intent={playIntent?.id === active.id ? playIntent : null}
           expandPlayer={expandPlayer}
           close={close}
           founder={selectPerson}
