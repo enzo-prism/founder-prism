@@ -8,7 +8,6 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath, URL } from "node:url";
 import { ROUTE_META, applyMetaToHtml } from "./shared/seo.mjs";
-
 import { discoveryHtml, writeDiscoveryFiles } from "./scripts/discovery.mjs";
 
 function routeMetaHtml(): Plugin {
@@ -20,8 +19,7 @@ function routeMetaHtml(): Plugin {
     },
     async closeBundle() {
       const baseHtml = await readFile(path.join(outDir, "index.html"), "utf8");
-      // Ship the matching hashed app entry with the watch-page function, including
-      // on protected previews where a server-side HTTP request would require login.
+      // Ship the matching hashed app entry with the watch-page and canonical page functions.
       await writeFile(path.resolve("server/data/clip-shell.html"), baseHtml);
       for (const meta of Object.values(ROUTE_META)) {
         if (meta.path === "/") continue;
@@ -32,8 +30,8 @@ function routeMetaHtml(): Plugin {
         if (meta.path === "/mcp") await writeFile(path.resolve("server/data/mcp-page.html"), html);
       }
       // The home page moves out of the root so "/" is not a file: Vercel
-      // checks files before rewrites, and /?clip=<id> must reach api/clip,
-      // which puts the clip's words in the HTML. "/" is rewritten here.
+      // checks files before rewrites, so /?clip=<id> and Accept: text/markdown
+      // can be handled cleanly before falling back to /home-page/index.html.
       await mkdir(path.join(outDir, "home-page"), { recursive: true });
       await writeFile(path.join(outDir, "home-page", "index.html"), discoveryHtml(baseHtml, ROUTE_META["/"]));
       await rm(path.join(outDir, "index.html"));
@@ -79,23 +77,108 @@ function zipOne(name: string, data: Buffer) {
   return Buffer.concat([local, file, data, central, file, end]);
 }
 
+type RawClip = {
+  id: string;
+  date: string;
+  seconds: number;
+  people: string[];
+  poster?: boolean;
+  tags?: string[];
+  sources: { views?: number }[];
+};
+
+function buildHomeShelves(allClips: RawClip[]) {
+  const picks = JSON.parse(readFileSync("public/data/everyone.json", "utf8")) as { clipId: string }[];
+  const topicData = JSON.parse(readFileSync("public/data/topics.json", "utf8")) as {
+    topics: { id: string }[];
+    clips: Record<string, { t: string[]; s: number; h: string }>;
+  };
+  const byId = new Map(allClips.map((c) => [c.id, c]));
+  const needed = new Set<string>([
+    "tt-7543693187366341919",
+    "tt-7697776333501336845",
+    "tt-7656152788715572494",
+    ...picks.map((p) => p.clipId),
+  ]);
+  const viewsOf = (c: RawClip) => Math.max(0, ...c.sources.map((s) => s.views ?? 0));
+  const rankList = (list: typeof allClips, topic?: string) => {
+    const weight = (c: (typeof allClips)[number]) => {
+      const m = topicData.clips[c.id];
+      return m ? m.s * 2 + (topic && m.t[0] === topic ? 1 : 0) : 0;
+    };
+    return [...list].sort(
+      (a, b) => weight(b) - weight(a) || viewsOf(b) - viewsOf(a) || b.date.localeCompare(a.date),
+    );
+  };
+  const take = (list: typeof allClips, n: number) => {
+    for (const c of list.slice(0, n)) needed.add(c.id);
+  };
+  // Top 10 popular (take 20 to cover diversity deduping)
+  take(
+    allClips
+      .filter((c) => c.tags?.includes("Popular"))
+      .sort((a, b) => viewsOf(b) - viewsOf(a)),
+    24,
+  );
+  // Topic shelves (take top 36 per topic to allow shelf deduping across rows)
+  const topicCounts: Record<string, number> = {};
+  for (const t of topicData.topics) {
+    const matching = allClips.filter((c) => {
+      const m = topicData.clips[c.id];
+      return m && m.s >= 1 && m.t.includes(t.id);
+    });
+    topicCounts[t.id] = matching.length;
+    take(rankList(matching, t.id), 36);
+  }
+  // Quick (<45s) & Recent
+  take(
+    rankList(
+      allClips.filter((c) => c.seconds > 0 && c.seconds <= 45 && (topicData.clips[c.id]?.s ?? 0) >= 2),
+    ),
+    36,
+  );
+  take(
+    [...allClips]
+      .filter((c) => (topicData.clips[c.id]?.s ?? 0) >= 1)
+      .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)),
+    36,
+  );
+  // People counts & preview stills for top 24 founders
+  const counts = new Map<string, number>();
+  for (const c of allClips)
+    for (const p of c.people.length ? c.people : ["Unattributed"])
+      counts.set(p, (counts.get(p) ?? 0) + 1);
+  const people = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  for (const [name] of people.filter(([n]) => n !== "Unattributed" && n !== "Enzo Sison").slice(0, 24)) {
+    const stillClip = allClips.find((c) => c.people.includes(name) && c.poster);
+    if (stillClip) needed.add(stillClip.id);
+  }
+  const clips = [...needed].map((id) => byId.get(id)).filter(Boolean);
+  return JSON.stringify({ totalClips: allClips.length, people, topicCounts, clips });
+}
+
 // The site loads a light catalog: transcripts load per clip and search runs on
 // the server, so cues, checksums and credit links stay out of the first load.
+// home-shelves.json holds only the subset needed for first paint of the shelves.
 function libraryData(): Plugin {
-  const build = () =>
-    JSON.stringify(
-      JSON.parse(readFileSync("public/data/catalog.json", "utf8")).map(libraryClip),
-    );
+  const buildAll = () =>
+    JSON.parse(readFileSync("public/data/catalog.json", "utf8")).map(libraryClip) as RawClip[];
   return {
     name: "library-data",
     configureServer(server) {
       server.middlewares.use("/data/library.json", (_req, res) => {
         res.setHeader("content-type", "application/json");
-        res.end(build());
+        res.end(JSON.stringify(buildAll()));
+      });
+      server.middlewares.use("/data/home-shelves.json", (_req, res) => {
+        res.setHeader("content-type", "application/json");
+        res.end(buildHomeShelves(buildAll()));
       });
     },
     generateBundle() {
-      this.emitFile({ type: "asset", fileName: "data/library.json", source: build() });
+      const all = buildAll();
+      this.emitFile({ type: "asset", fileName: "data/library.json", source: JSON.stringify(all) });
+      this.emitFile({ type: "asset", fileName: "data/home-shelves.json", source: buildHomeShelves(all) });
     },
   };
 }
@@ -108,13 +191,16 @@ export default defineConfig({
       "/mcp": {
         target: "http://127.0.0.1:4398",
         bypass: (req) =>
-          req.method === "GET" && req.headers.accept?.includes("text/html")
+          req.method === "GET" &&
+          req.headers.accept?.includes("text/html") &&
+          !req.headers.accept?.includes("text/markdown")
             ? "/index.html"
             : undefined,
       },
       "/api/video": "http://127.0.0.1:4398",
       "/api/search": "http://127.0.0.1:4398",
       "/api/clip": "http://127.0.0.1:4398",
+      "/api/page": "http://127.0.0.1:4398",
       "/clips": "http://127.0.0.1:4398",
     },
   },

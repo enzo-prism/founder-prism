@@ -9,11 +9,13 @@ export function Card({
   c,
   curated,
   hit,
+  progress,
   open,
 }: {
   c: Clip;
   curated: boolean;
   hit?: { t?: number; passage?: string };
+  progress?: number;
   open: () => void;
 }) {
   const title = displayTitle(c);
@@ -47,6 +49,11 @@ export function Card({
               Play
             </span>
           </span>
+          {progress !== undefined && progress > 0.03 && progress < 0.96 && (
+            <span className="card-progress" aria-hidden="true">
+              <i style={{ width: Math.round(progress * 100) + "%" }} />
+            </span>
+          )}
         </div>
         <h3>{title}</h3>
         {c.people.length > 0 && (

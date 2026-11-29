@@ -60,6 +60,8 @@ export const tokens = (text) =>
 const RELATED = {
   hire: "hiring recruit recruiting talent team employee candidate interview",
   recruit: "hire talent candidate",
+  fire: "firing let go terminate underperform dismiss",
+  firing: "fire let go terminate underperform",
   team: "hire employee people culture",
   fundraise: "fundraising raise raising investor investors vc venture capital funding round valuation pitch",
   fundraising: "raise investor investors vc venture capital funding round valuation pitch",
@@ -79,10 +81,12 @@ const RELATED = {
   incumbent: "competitor giant big compete",
   price: "pricing charge margin cost",
   pricing: "price charge margin",
-  sell: "sales selling customer deal close",
-  sales: "sell selling customer deal revenue",
+  sell: "sales selling customer deal close outbound",
+  sales: "sell selling customer deal revenue outbound close pipeline",
+  b2b: "enterprise sales outbound cold customer deal",
   market: "marketing customer distribution",
-  marketing: "brand distribution growth audience advertising",
+  marketing: "brand distribution growth audience advertising organic word",
+  budget: "bootstrap lean scrappy free organic cheap",
   growth: "grow growing scale distribution",
   grow: "growth scale",
   scale: "scaling growth grow",
@@ -95,15 +99,15 @@ const RELATED = {
   manage: "manager management lead",
   morale: "motivation team energy culture",
   motivation: "motivate drive discipline",
-  burnout: "tired rest stress exhausted balance",
+  burnout: "tired rest stress exhausted balance quit recover",
   stress: "pressure anxiety burnout",
   focus: "priority priorities distraction discipline",
   habit: "routine discipline morning",
   decision: "decide judgment choice call",
-  cofounder: "partner cofounded",
+  cofounder: "partner cofounded cofounding",
   customer: "user users client customers",
   user: "customer users",
-  ai: "artificial intelligence model models agent agents llm gpt",
+  ai: "artificial intelligence model models agent agents llm gpt automation",
   agent: "agents ai",
   money: "wealth rich cash revenue profit",
   wealth: "rich money net worth",
@@ -115,6 +119,7 @@ const RELATED = {
   idea: "ideas opportunity problem",
   risk: "risky bet gamble",
   luck: "lucky chance",
+  timing: "wave early late market inflection moment",
   persistence: "persist grit perseverance keep going",
   grit: "persistence resilience perseverance",
   resilience: "resilient grit persistence setback",
@@ -133,7 +138,14 @@ for (const [key, list] of Object.entries(RELATED)) {
   related.set(head, set);
 }
 // Short forms that stay meaningful.
-const ALIAS = { pmf: ["product", "market", "fit"], gtm: ["go", "market"], vcs: ["vc"], llm: ["ai"], llms: ["ai"] };
+const ALIAS = {
+  pmf: ["product", "market", "fit"],
+  gtm: ["go", "market"],
+  vcs: ["vc"],
+  llm: ["ai"],
+  llms: ["ai"],
+  b2b: ["b2b", "enterprise", "sales"],
+};
 
 // Word pairs that change meaning together.
 const CONCEPTS = [
@@ -143,6 +155,10 @@ const CONCEPTS = [
   [["first", "hir"], "early employee"],
   [["first", "custom"], "early users launch"],
   [["work", "life", "balanc"], "family burnout rest"],
+  [["no", "budget"], "bootstrap free organic word mouth scrappy"],
+  [["zero", "budget"], "bootstrap free organic word mouth scrappy"],
+  [["let", "go"], "fire firing terminate"],
+  [["sales", "team"], "sell selling outbound b2b enterprise"],
 ];
 
 // Words that point a question at one of the 13 library topics.

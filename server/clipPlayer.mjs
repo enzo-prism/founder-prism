@@ -1,8 +1,8 @@
 // The MCP App view for show_clip: the clip's video, starting at the cited
-// second, with its transcript. Hosts that render MCP Apps (Claude, ChatGPT,
-// VS Code, Goose and others) load this HTML in a sandboxed iframe and send the
-// tool result over postMessage (JSON-RPC, MCP Apps spec 2026-01-26). Written
-// by hand, without the ext-apps SDK, so the page stays one small file.
+// second, with WebVTT captions, clickable transcript, per-cue quote copy, and
+// host follow-up actions. Hosts that render MCP Apps (Claude, ChatGPT, VS Code,
+// Goose and others) load this HTML in a sandboxed iframe and send the tool
+// result over postMessage (JSON-RPC, MCP Apps spec 2026-01-26).
 
 export const CLIP_PLAYER_URI = "ui://founder-prism/clip-player.html";
 export const APP_MIME_TYPE = "text/html;profile=mcp-app";
@@ -33,15 +33,18 @@ export const clipPlayerHtml = `<!doctype html>
   video { display: block; width: 100%; max-height: 460px; background: #000; }
   h1 { margin: 0 0 4px; font-size: 17px; line-height: 1.3; font-weight: 650; }
   .meta { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
-  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
-  button.link { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+  button.link { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 12.5px; cursor: pointer; }
   button.link:hover { border-color: var(--accent); }
   .cues { max-height: 330px; overflow-y: auto; border-top: 1px solid var(--line); padding-top: 4px; }
-  .cue { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 8px; width: 100%; padding: 6px 4px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  .cue:hover { background: var(--panel); }
-  .cue[aria-current="true"] { background: var(--panel); box-shadow: inset 2px 0 0 var(--accent); }
+  .cue-wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 4px; border-radius: 8px; }
+  .cue-wrap:hover { background: var(--panel); }
+  .cue-wrap[aria-current="true"] { background: var(--panel); box-shadow: inset 2px 0 0 var(--accent); }
+  .cue { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 8px; width: 100%; padding: 6px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .cue time { color: var(--muted); font: 12px/1.9 ui-monospace, SFMono-Regular, Menlo, monospace; }
   .cue b { display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .copy-cue { opacity: 0.45; border: 0; background: none; color: var(--muted); font: 500 11px/1 var(--font-sans, sans-serif); padding: 7px 7px; border-radius: 6px; cursor: pointer; }
+  .cue-wrap:hover .copy-cue, .copy-cue:focus-visible, .copy-cue[data-done] { opacity: 1; color: var(--accent); }
   .note { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
   .status { color: var(--muted); padding: 12px 2px; }
 </style>
@@ -72,6 +75,8 @@ export const clipPlayerHtml = `<!doctype html>
     return node;
   };
   const open = (url) => request("ui/open-link", { url }).catch(() => window.open(url, "_blank", "noopener"));
+  const askHost = (text, fallbackUrl) =>
+    request("ui/message", { role: "user", content: { type: "text", text } }).catch(() => fallbackUrl && open(fallbackUrl));
 
   function theme(context) {
     if (!context) return;
@@ -85,8 +90,12 @@ export const clipPlayerHtml = `<!doctype html>
       app.replaceChildren(el("p", { className: "status", textContent: "This clip could not be shown." }));
       return;
     }
-    const video = el("video", { controls: true, playsInline: true, preload: "metadata", src: clip.video });
+    const video = el("video", { controls: true, playsInline: true, preload: "metadata", src: clip.video, crossOrigin: "anonymous" });
     if (clip.poster) video.poster = clip.poster;
+    if (clip.captions) {
+      const track = el("track", { kind: "captions", src: clip.captions, srclang: "en", label: "English" });
+      video.append(track);
+    }
     let seekTo = clip.at;
     video.addEventListener("loadedmetadata", () => { if (seekTo > 0) video.currentTime = seekTo; });
     if (clip.fallbackVideo && clip.video !== clip.fallbackVideo) {
@@ -97,13 +106,25 @@ export const clipPlayerHtml = `<!doctype html>
         if (resume) video.play().catch(() => {});
       }, { once: true });
     }
+    const baseClipUrl = clip.url || "";
     const rows = (clip.cues || []).map((cue) => {
-      const row = el("button", { className: "cue", type: "button" }, [
+      const seekBtn = el("button", { className: "cue", type: "button" }, [
         el("time", { textContent: clock(cue.t) }),
         el("span", {}, [cue.label ? el("b", { textContent: cue.label }) : null, cue.text]),
       ]);
-      row.addEventListener("click", () => { video.currentTime = cue.t; video.play().catch(() => {}); });
-      return row;
+      seekBtn.addEventListener("click", () => { video.currentTime = cue.t; video.play().catch(() => {}); });
+      const copyBtn = el("button", { className: "copy-cue", type: "button", title: "Copy quote and link", textContent: "Copy" });
+      copyBtn.addEventListener("click", () => {
+        const link = baseClipUrl + (Math.floor(cue.t) > 0 ? "&t=" + Math.floor(cue.t) : "");
+        const by = cue.label || clip.people || "Founder Prism";
+        const quote = '"' + cue.text + '" — ' + by + " (" + clock(cue.t) + ") " + link;
+        navigator.clipboard?.writeText(quote).then(() => {
+          copyBtn.textContent = "Copied";
+          copyBtn.dataset.done = "1";
+          setTimeout(() => { copyBtn.textContent = "Copy"; delete copyBtn.dataset.done; }, 1600);
+        }).catch(() => {});
+      });
+      return el("div", { className: "cue-wrap" }, [seekBtn, copyBtn]);
     });
     let active = -1;
     const mark = (time) => {
@@ -121,6 +142,19 @@ export const clipPlayerHtml = `<!doctype html>
     const watch = el("button", { className: "link", type: "button", textContent: "Open on Founder Prism ↗" });
     watch.addEventListener("click", () => open(clip.watchAt || clip.url));
     const actions = [watch];
+    if (clip.primaryFounder) {
+      const more = el("button", { className: "link", type: "button", textContent: "More from " + clip.primaryFounder });
+      const founderUrl = clip.founderSlug ? new URL("/founders/" + clip.founderSlug, clip.url).href : clip.url;
+      more.addEventListener("click", () =>
+        askHost("Use Founder Prism get_founder for " + clip.primaryFounder + " and show me their best lessons.", founderUrl),
+      );
+      actions.push(more);
+    }
+    if (clip.markdown) {
+      const md = el("button", { className: "link", type: "button", textContent: "Markdown ↗" });
+      md.addEventListener("click", () => open(clip.markdown));
+      actions.push(md);
+    }
     if (clip.source) {
       const original = el("button", { className: "link", type: "button", textContent: "Original post ↗" });
       original.addEventListener("click", () => open(clip.source));
@@ -159,7 +193,7 @@ export const clipPlayerHtml = `<!doctype html>
 
   request("ui/initialize", {
     protocolVersion: "2026-01-26",
-    appInfo: { name: "Founder Prism clip player", version: "1.0.0" },
+    appInfo: { name: "Founder Prism clip player", version: "1.1.0" },
     appCapabilities: { availableDisplayModes: ["inline"] },
   })
     .then((result) => {

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Menu } from "@base-ui/react/menu";
-import { ArrowUpRight, Check, Copy, Sparkles } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Plug, Sparkles } from "lucide-react";
 import { clipMarkdown, clock, markdownUrl } from "../shared/clipMarkdown.mjs";
 import { companies } from "./companyCredits";
 import { track } from "./analytics";
@@ -109,6 +109,22 @@ export function AskAi({
                   <ArrowUpRight size={15} aria-hidden="true" />
                 </Menu.LinkItem>
               ))}
+            </Menu.Group>
+            <Menu.Group>
+              <Menu.GroupLabel className="ai-menu-label">
+                Search all 1,364 clips automatically
+              </Menu.GroupLabel>
+              <Menu.LinkItem
+                className="ai-menu-item ai-menu-mcp"
+                href="/mcp#connect"
+                onClick={() => track("mcp_install", { client: "ask_ai_upsell" })}
+              >
+                <Plug size={15} aria-hidden="true" />
+                <span>
+                  <strong>Connect free MCP</strong>
+                  <small>No API key · works in Claude, Cursor, Codex &amp; more</small>
+                </span>
+              </Menu.LinkItem>
             </Menu.Group>
           </Menu.Popup>
         </Menu.Positioner>

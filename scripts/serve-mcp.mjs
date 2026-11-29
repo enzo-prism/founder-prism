@@ -5,6 +5,7 @@ import api from "../api/mcp.mjs";
 import video from "../api/video.mjs";
 import search from "../api/search.mjs";
 import clip from "../api/clip.mjs";
+import page from "../api/page.mjs";
 const port = Number(process.env.PORT || 4398);
 const siteOrigin = process.env.PUBLIC_BASE_URL || "http://localhost:5173";
 createServer(async (req, res) => {
@@ -28,9 +29,11 @@ createServer(async (req, res) => {
         ? video
         : route === "/api/search"
           ? search
-          : route === "/api/clip" || route.startsWith("/clips/")
-            ? clip
-            : api
+          : route === "/api/page"
+            ? page
+            : route === "/api/clip" || route.startsWith("/clips/")
+              ? clip
+              : api
     ).fetch(route.startsWith("/clips/") ? new Request(url, input) : input);
     res.writeHead(out.status, Object.fromEntries(out.headers));
     if (out.body) await pipeline(Readable.fromWeb(out.body), res);

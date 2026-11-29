@@ -11,19 +11,115 @@ const escape = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "
 const link = (href, label) => `<a href="${escape(href)}">${escape(label)}</a>`;
 const watchLink = clip => link("/?clip=" + clip.id, lessonOf(clip) || clip.title);
 const list = items => "<ul>" + items.map(item => "<li>" + item + "</li>").join("") + "</ul>";
-const nav = [link("/", "Founder Prism"), link("/founders", "Founders and clips"),
-  link("/about", "About the archive"), link("/agents", "Agent guides"), link("/llms.txt", "Resources for AI agents")].join(" · ");
+const nav = [
+  link("/", "Founder Prism"),
+  link("/founders", "Founders and clips"),
+  link("/mcp", "MCP Server & API"),
+  link("/agents", "Agent guides"),
+  link("/about", "About"),
+  link("/contact", "Contact"),
+  link("/privacy", "Privacy"),
+  link("/llms.txt", "llms.txt"),
+].join(" · ");
 
 function directory() {
-  const groups = new Map(people.map(person => [person.name, []]));
+  const groups = new Map(people.map(person => [person.name, { person, clips: [] }]));
   const uncredited = [];
   for (const clip of clips) {
-    for (const name of new Set(clip.people)) groups.get(name).push(clip);
+    for (const name of new Set(clip.people)) groups.get(name).clips.push(clip);
     if (!clip.people.length) uncredited.push(clip);
   }
-  if (uncredited.length) groups.set("Unattributed clips", uncredited);
-  return Array.from(groups, ([name, entries]) =>
-    `<details><summary>${escape(name)} (${entries.length})</summary>${list(entries.map(watchLink))}</details>`).join("\n");
+  const rows = Array.from(groups, ([name, { person, clips: entries }]) =>
+    `<details><summary>${link("/founders/" + person.slug, name)} (${entries.length})</summary>${list(entries.map(watchLink))}</details>`);
+  if (uncredited.length)
+    rows.push(`<details><summary>Unattributed clips (${uncredited.length})</summary>${list(uncredited.map(watchLink))}</details>`);
+  return rows.join("\n");
+}
+
+function siteGraph() {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": SITE_ORIGIN + "/#organization",
+        name: "Prism",
+        alternateName: "Design Prism",
+        url: "https://design-prism.com",
+        email: "enzo@design-prism.com",
+        logo: SITE_ORIGIN + "/prism-favicon.png",
+        contactPoint: {
+          "@type": "ContactPoint",
+          contactType: "customer support",
+          email: "enzo@design-prism.com",
+          url: SITE_ORIGIN + "/contact",
+        },
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Silicon Valley",
+          addressRegion: "CA",
+          addressCountry: "US",
+        },
+        sameAs: [
+          "https://design-prism.com",
+          "https://github.com/enzo-prism/founder-prism",
+          "https://www.instagram.com/the_design_prism/",
+          "https://www.tiktok.com/@the_design_prism",
+        ],
+      },
+      {
+        "@type": "WebSite",
+        "@id": SITE_ORIGIN + "/#website",
+        name: "Founder Prism",
+        url: SITE_ORIGIN + "/",
+        description:
+          "Free searchable video library of firsthand founder advice with verbatim timestamped transcripts and a public MCP server for AI agents.",
+        publisher: { "@id": SITE_ORIGIN + "/#organization" },
+        potentialAction: {
+          "@type": "SearchAction",
+          target: SITE_ORIGIN + "/?q={search_term_string}",
+          "query-input": "required name=search_term_string",
+        },
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": SITE_ORIGIN + "/#app",
+        name: "Founder Prism",
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Web, iOS, Model Context Protocol (MCP)",
+        url: SITE_ORIGIN + "/",
+        description:
+          "Searchable video vault of 1,364 curated clips from 188+ founders with word-for-word transcripts, instant playback, and a free zero-auth Streamable HTTP MCP server for AI agents.",
+        keywords:
+          "Founder Prism, founder video library, startup advice transcripts, founder quotes, MCP server for AI agents, entrepreneurship clips",
+        knowsAbout: [
+          "Startup advice",
+          "Founder interviews",
+          "Entrepreneurship",
+          "Model Context Protocol (MCP)",
+          "Hiring",
+          "Fundraising",
+          "Product strategy",
+          "Leadership",
+        ],
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "USD",
+        },
+        author: {
+          "@type": "Person",
+          name: "Enzo Sison",
+          url: SITE_ORIGIN + "/about",
+        },
+        publisher: { "@id": SITE_ORIGIN + "/#organization" },
+        sameAs: [
+          SITE_ORIGIN + "/mcp",
+          "https://github.com/enzo-prism/founder-prism",
+        ],
+      },
+    ],
+  };
 }
 
 // Render ordinary document content so HTML extractors can follow the links.
@@ -31,22 +127,50 @@ function directory() {
 export function discoveryHtml(html, meta) {
   let content = "";
   if (meta.path === "/") {
-    content = "<h2>Handpicked clips</h2>" + list(picks.map(p => link("/?clip=" + p.clipId, p.founder + " — " + p.title)));
+    const topicLinks = topicData.topics.map(t => link("/topics/" + t.id, t.title));
+    content =
+      "<h2>Topics</h2>" +
+      list(topicLinks) +
+      "<h2>Handpicked clips</h2>" +
+      list(picks.map(p => link("/?clip=" + p.clipId, p.founder + " — " + p.title))) +
+      "<p>Built by " + link("https://design-prism.com", "Prism") + " · Open source on " + link("https://github.com/enzo-prism/founder-prism", "GitHub") + " · Public MCP endpoint at " + link("/mcp", "founderprism.app/mcp") + ".</p>";
   } else if (meta.path === "/founders") {
     content = directory();
   } else if (meta.path === "/about") {
-    content = "<p>Enzo Sison collected interviews during his first three years building Prism. The archive grew out of the moments he saved to help make decisions while running the company.</p>" +
-      link("/?clip=ig-18032781932877829&t=4.14", "Watch Brian Chesky on finding a third option");
+    content =
+      "<p>Enzo Sison founded Prism and spent his first three years cutting clips from founder interviews whenever thirty seconds helped him make a hard decision while running a one-person company. Those clips reached 1,364 entries and 22.5 million+ views across Instagram and TikTok before becoming Founder Prism — a permanent, free, transcript-searchable library for both founders and their AI agents.</p>" +
+      "<p>Every clip is indexed word for word across 13 stages of building a company, with verbatim transcripts, verified company credits, and a free public MCP server so AI assistants cite exact timestamps instead of hallucinating founder quotes. " +
+      link("/?clip=ig-18032781932877829&t=4.14", "Watch Brian Chesky on finding a third option") + ".</p>";
+  } else if (meta.path === "/privacy") {
+    content =
+      "<p>Founder Prism is free and requires no account, login, email address, or API key. Both the web library and the public read-only MCP server at https://founderprism.app/mcp operate without user registration.</p>" +
+      "<p>Your Keep watching progress, saved moments, and chosen MCP client live strictly in your browser's localStorage and are never uploaded to a server. In the EEA, UK, Switzerland, or unknown regions, Google Analytics starts in cookieless mode by default; elsewhere GA4 and Hotjar run with advertising storage denied, keystrokes suppressed on search inputs, and Global Privacy Control (GPC) honored automatically. You can opt out anytime from Privacy choices in the site footer.</p>" +
+      "<p>Server-side MCP requests emit only aggregated, low-cardinality operational metrics (tool name, client family, match tier, and latency) without personal identifiers. Contact enzo@design-prism.com with any privacy questions.</p>";
+  } else if (meta.path === "/contact") {
+    content =
+      "<p>Founder Prism is built and maintained by Enzo Sison at Prism (Design Prism LLC, Silicon Valley, California). We welcome speaker attribution corrections, broken-link reports, new founder interview suggestions, MCP integration feedback, and press inquiries.</p>" +
+      "<ul>" +
+      "<li>Email: <a href=\"mailto:enzo@design-prism.com\">enzo@design-prism.com</a></li>" +
+      "<li>Company: " + link("https://design-prism.com", "design-prism.com") + "</li>" +
+      "<li>Source code &amp; issues: " + link("https://github.com/enzo-prism/founder-prism/issues", "github.com/enzo-prism/founder-prism/issues") + "</li>" +
+      "<li>Original social archives: " + link("https://www.instagram.com/the_design_prism/", "@the_design_prism on Instagram") + " and " + link("https://www.tiktok.com/@the_design_prism", "TikTok") + "</li>" +
+      "</ul>" +
+      "<p>Rights holders or featured speakers requesting a credit update or removal can email enzo@design-prism.com with the clip URL or ID for prompt handling.</p>";
   } else {
-    content = "<p>The public, read-only MCP endpoint is https://founderprism.app/mcp. Search a question, read the transcript and cite the linked second.</p>" +
-      list([link("/skills/founder-prism/SKILL.md", "Founder Prism agent skill"), ...Object.values(ROUTE_META).filter(r => r.path.startsWith("/agents/")).map(r => link(r.path, r.title.split(" — ")[0]))]);
+    content =
+      "<p>The public, read-only Founder Prism MCP server and API endpoint is https://founderprism.app/mcp (Streamable HTTP, no API key or sign-in). Call find_advice or compare_founders with any plain-language startup question to retrieve verbatim founder quotes with timestamped watchAt video links, or fetch /api/search?q=… and /clips/{id}.md directly over HTTP.</p>" +
+      list([
+        link("/skills/founder-prism/SKILL.md", "Founder Prism agent skill"),
+        link("/.well-known/mcp/server-card.json", "MCP Server Card"),
+        link("/llms.txt", "llms.txt agent guide"),
+        ...Object.values(ROUTE_META).filter(r => r.path.startsWith("/agents/")).map(r => link(r.path, r.title.split(" — ")[0])),
+      ]);
   }
 
   const body = `<!--route-discovery--><main><h1>${escape(meta.title.split(" — Founder Prism")[0])}</h1><p>${escape(meta.description)}</p><nav>${nav}</nav>${content}</main><!--/route-discovery-->`;
   let out = html.replace('<div id="root"></div>', () => '<div id="root">' + body + '</div>');
   if (meta.path === "/") {
-    const website = { "@context": "https://schema.org", "@type": "WebSite", name: "Founder Prism", url: SITE_ORIGIN + "/" };
-    out = out.replace("</head>", () => `<script id="site-identity" type="application/ld+json">${JSON.stringify(website)}</script></head>`);
+    out = out.replace("</head>", () => `<script id="site-identity" type="application/ld+json">${JSON.stringify(siteGraph())}</script></head>`);
   }
   return out;
 }
@@ -59,6 +183,8 @@ export async function writeDiscoveryFiles(outDir) {
   }
 
   const routeEntries = Object.values(ROUTE_META).map(meta => `<url><loc>${escape(meta.canonical)}</loc></url>`);
+  const founderEntries = people.map(person => `<url><loc>${escape(SITE_ORIGIN + "/founders/" + person.slug)}</loc></url>`);
+  const topicEntries = topicData.topics.map(t => `<url><loc>${escape(SITE_ORIGIN + "/topics/" + t.id)}</loc></url>`);
   const videoEntries = clips.map(clip => {
     const v = videoDetails(clip, lessonOf(clip) || clip.title);
     const tags = v.thumbnailUrl ? [
@@ -68,7 +194,7 @@ export async function writeDiscoveryFiles(outDir) {
     return `<url><loc>${escape(v.url)}</loc>${tags ? "<video:video>" + tags + "</video:video>" : ""}</url>`;
   });
   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n' +
-    [...routeEntries, ...videoEntries].join("\n") + "\n</urlset>\n";
+    [...routeEntries, ...topicEntries, ...founderEntries, ...videoEntries].join("\n") + "\n</urlset>\n";
   await writeFile(path.join(outDir, "sitemap.xml"), xml);
   await writeFile(path.join(outDir, "robots.txt"), `User-agent: *\nAllow: /\nAllow: /api/video?\nDisallow: /api/\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`);
 

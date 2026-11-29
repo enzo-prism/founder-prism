@@ -166,8 +166,12 @@ export default {
     const url = new URL(request.url);
     const base = url.origin;
     const params = url.searchParams;
+    const accept = request.headers.get("accept") ?? "";
     const file = params.get("file");
-    const markdown = file?.endsWith(".md") || params.get("format") === "md";
+    const markdown =
+      file?.endsWith(".md") ||
+      params.get("format") === "md" ||
+      (!file && accept.includes("text/markdown"));
     const id = file ? file.replace(/\.md$/, "") : params.get("clip") ?? params.get("id") ?? "";
     const clip = byId.get(id);
     const seconds = Number(params.get("t"));
@@ -182,12 +186,25 @@ export default {
     if (file && !markdown && clip)
       return Response.redirect(clipUrl(base, clip.id, at), 308);
     if (markdown) {
-      if (!clip) return new Response("Unknown clip.\n", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+      if (!clip)
+        return new Response(
+          request.method === "HEAD"
+            ? null
+            : `# 404 — Clip Not Found\n\nNo clip with ID \`${id}\` exists in Founder Prism. Browse all clips at ${SITE_ORIGIN}/ or read ${SITE_ORIGIN}/llms.txt.\n`,
+          {
+            status: 404,
+            headers: {
+              "content-type": "text/markdown; charset=utf-8",
+              vary: "Accept",
+            },
+          },
+        );
       const body = clipMarkdown({ clip, title: lessonOf(clip) ?? clip.title, cues: clip.segments, base: SITE_ORIGIN, at, companyOf });
       return new Response(request.method === "HEAD" ? null : body, {
         headers: {
           "content-type": "text/markdown; charset=utf-8",
           "cache-control": cache,
+          vary: "Accept",
           "access-control-allow-origin": "*",
           link: `<${clipUrl(SITE_ORIGIN, clip.id)}>; rel="canonical"`,
           "x-robots-tag": "noindex",
@@ -197,7 +214,7 @@ export default {
     if (!clip) {
       return new Response(request.method === "HEAD" ? null :
         '<!doctype html><html lang="en"><meta charset="utf-8"><title>Clip not found — Founder Prism</title><main><h1>Clip not found</h1><a href="/">Browse Founder Prism</a></main></html>', {
-        status: 404, headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" },
+        status: 404, headers: { "content-type": "text/html; charset=utf-8", vary: "Accept", "x-robots-tag": "noindex" },
       });
     }
     const html = await appShell(base);
@@ -206,6 +223,7 @@ export default {
       headers: {
         "content-type": "text/html; charset=utf-8",
         "cache-control": cache,
+        vary: "Accept",
         link: `<${markdownUrl(SITE_ORIGIN, clip.id)}>; rel="alternate"; type="text/markdown"`,
       },
     });

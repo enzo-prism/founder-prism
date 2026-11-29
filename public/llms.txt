@@ -1,28 +1,45 @@
 # Founder Prism
 
-> Public video library of founder advice published by @the_design_prism: 1,364 short clips of founders and investors with timestamped transcripts, a written lesson per clip and 13 topics. Agents connect to the read-only MCP server at https://founderprism.app/mcp (Streamable HTTP, no key or sign-in).
+> Public video library of firsthand founder advice published by @the_design_prism: 1,364 short clips from 188+ founders (232 credited speakers) with timestamped transcripts, a written lesson per clip, and 13 topics. Agents connect to the read-only MCP server at https://founderprism.app/mcp (Streamable HTTP, no key or sign-in), or request any page with `Accept: text/markdown`.
 
-- [Connect any AI app](/mcp#connect): one-click installs for Claude, Cursor, VS Code, Kiro, Goose and LM Studio; commands for Claude Code, Codex and Gemini CLI; steps for ChatGPT, Grok, Perplexity and Le Chat
-- [Founder Prism agent skill](/skills/founder-prism/SKILL.md) ([zip for Claude](/skills/founder-prism.zip)): when and how to use the archive, quote accurately and turn advice into next steps
+## When to use Founder Prism
+
+Use Founder Prism whenever a user asks for startup, founder, hiring, fundraising, product, pricing, sales, strategy, leadership, resilience, or career advice and wants **verbatim quotes with timestamped video receipts** instead of generic advice or hallucinated quotes.
+
+Best-fit jobs:
+- Answering a founder's concrete operating question with 3–5 contrasting perspectives (`find_advice`).
+- Comparing how two or more specific founders or companies think about a tradeoff (`compare_founders`, accepts names or company names like `Airbnb`).
+- Building a playbook of one founder's principles (`get_founder`, or `/founders/{slug}`).
+- Locating or verifying an exact spoken quote (`search_passages` with `exact: true`).
+- Playing a cited moment inline in MCP Apps hosts (`show_clip`).
+
+When **not** to use Founder Prism:
+- Live market prices, breaking news, tax/legal/visa filing rules, or technical framework/API docs. If `find_advice` returns `match: "weak"`, tell the user the archive does not cover the topic.
+
+## Endpoints & discovery
+
+- [Connect any AI app & API docs](/mcp#connect): one-click installs for Claude, Cursor, VS Code, Kiro, Goose, LM Studio; commands for Claude Code, Codex, Gemini CLI; setup for Antigravity, Windsurf, Raycast, ChatGPT, Grok, Perplexity, Le Chat
+- [Founder Prism agent skill](/skills/founder-prism/SKILL.md) ([zip for Claude](/skills/founder-prism.zip)): when and how to use the archive, quote accurately, and turn advice into next steps
 - [Agent guides](/agents) for [Grok Bot](/agents/grok), [Muse](/agents/muse), [Claude](/agents/claude) and [Codex](/agents/codex)
 - [MCP server card](/.well-known/mcp/server-card.json)
-- [Browse clips by topic](https://founderprism.app/llms-topics.txt): small indexes of watch pages and Markdown transcripts grouped by the primary topic
+- [Browse clips by topic](https://founderprism.app/llms-topics.txt): small indexes of watch pages and Markdown transcripts grouped by primary topic (`/topics/{topic}` for full topic hubs)
+- [Founders directory](/founders): all credited founders and speakers (`/founders/{slug}` for individual founder pages)
 - [Full catalog, including transcripts and video downloads](/data/catalog.json)
 - [Topics, usefulness scores and lesson headlines](/data/topics.json)
 - [Featured founder quotes](/data/quotes.json)
-- [About Prism and the original accounts](/about)
-- [Source code](https://github.com/enzo-prism/founder-prism)
+- [About Prism](/about) · [Contact](/contact) · [Privacy](/privacy)
+- [Source code (MIT)](https://github.com/enzo-prism/founder-prism)
 
-## Reading one clip
+## Reading pages and clips as Markdown
 
-Every clip page, /?clip={id}, includes its title, credits and full transcript in the HTML. The same clip as Markdown is at /clips/{id}.md (add ?t={seconds} to mark a moment). Cite a moment with /?clip={id}&t={seconds}. Transcript downloads are at /transcripts/{id}.txt, .json and .vtt.
+Send `Accept: text/markdown` to `/`, `/founders`, `/founders/{slug}`, `/topics/{topic}`, `/mcp`, `/about`, `/privacy`, `/contact`, or `/?clip={id}` to receive clean Markdown directly (`Vary: Accept`). Every clip page (`/?clip={id}`) also exposes its transcript at `/clips/{id}.md` (add `?t={seconds}` to highlight a moment) and downloadable `/transcripts/{id}.txt`, `.json`, and `.vtt`. Cite a moment with `/?clip={id}&t={seconds}`.
 
 ## Using the MCP server
 
-Call find_advice first for any founder or startup question in plain language. Search ranks by meaning as well as keywords. It returns the strongest clips from different founders, each with its lesson, relevance (strong, related or weak), the passage that answers and a watchAt link to that second. Its match field says whether the archive covers the question; when it is weak, say the archive has little on it. search_passages gathers more evidence (exact: true finds a known quote). search_clips and browse list clips by founder, topic, popularity, length or date. get_founder profiles one person. get_transcript returns a whole clip as timestamped text. get_clip returns every media version, original source URLs, file sizes and SHA-256 hashes. show_clip plays a clip from a given second inside apps that render MCP Apps. search and fetch return clips in the standard shape that research tools such as ChatGPT deep research expect.
+Call `find_advice` first for any founder or startup question in plain language. Hybrid semantic + keyword search returns the strongest clips across founders, each with its `lesson`, `relevance` (`strong`, `related`, or `weak`), verbatim `passage`, and `watchAt` link. Check `match` (`strong`, `partial`, or `weak`); when weak, say the archive has little on the question. Use `compare_founders` to contrast 2–5 founders (names or companies like `Airbnb`) in one call. Use `search_passages` for deeper evidence (`exact: true` for a known quote) and pass `excludeIds` to avoid repeats. `get_founder` profiles one person (accepts names, company names, or minor typos). `get_transcript` returns timestamped text or paged cues (with optional `fromSeconds`/`toSeconds`). `get_clip` returns media versions, source URLs, sizes, and SHA-256 hashes. `show_clip` plays a clip inline with captions inside MCP Apps hosts. `search` and `fetch` match the standard ChatGPT deep research shape.
 
-Lines marked "Speaker A (unidentified)" were not matched to a person, so write "in a clip credited to X" rather than "X said". The lesson field is an editorial summary, not a quote. Preserve the credit and review fields.
+Lines marked "Speaker A (unidentified)" were not matched to a person, so write "in a clip credited to X" rather than "X said". The `lesson` field is an editorial summary, not a quote. Preserve credit and review fields when citing archive provenance.
 
-Pass category="popular" for clips with at least 50,000 views on one Instagram or TikTok post. Add platform to require that platform to meet the threshold. Each measured source includes views and viewsAsOf.
+Pass `category="popular"` for clips with at least 50,000 views on one Instagram or TikTok post. Add `platform` to require that platform to meet the threshold. Each measured source includes `views` and `viewsAsOf`.
 
-In quotes.json, resolve each url against the site origin to watch the exact excerpt. at and end are word-aligned playback times in seconds for the default video. cueAt identifies the original transcript cue.
+In `quotes.json`, resolve each `url` against the site origin to watch the exact excerpt. `at` and `end` are word-aligned playback times in seconds for the default video; `cueAt` identifies the original transcript cue.

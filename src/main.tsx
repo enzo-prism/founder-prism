@@ -2,7 +2,16 @@ import { StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.tsx";
-import { About, Agents, Founders, McpPage } from "./pages";
+import {
+  About,
+  Agents,
+  Contact,
+  FounderPage,
+  Founders,
+  McpPage,
+  Privacy,
+  TopicPage,
+} from "./pages";
 import { agentNames, type AgentId } from "./agentClients";
 import { getRouteMeta } from "../shared/seo.mjs";
 import { trackPointer } from "./pointer";
@@ -35,25 +44,41 @@ const path = location.pathname.replace(/\/$/, "");
 const agentId = (Object.keys(agentNames) as AgentId[]).find(
   (id) => path === "/agents/" + id,
 );
+const founderSlug = path.startsWith("/founders/") ? path.slice("/founders/".length) : "";
+const topicId = path.startsWith("/topics/") ? path.slice("/topics/".length) : "";
 const legacy = new URL(location.href);
 if (!path && legacy.searchParams.get("view") === "saved") {
   legacy.searchParams.delete("view");
   legacy.hash = "library";
   history.replaceState(null, "", legacy);
 }
-// A clip link's page arrives with that clip's title and canonical from the
-// server (api/clip), so keep them.
-if (path || !legacy.searchParams.has("clip")) syncDocumentMeta(path || "/");
+// Server-rendered clip, founder, and topic pages arrive with their own title
+// and canonical URL, so preserve them.
+if (
+  !founderSlug &&
+  !topicId &&
+  (path || !legacy.searchParams.has("clip"))
+) {
+  syncDocumentMeta(path || "/");
+}
 // After the title is set, so the first page view carries it.
 initAnalytics();
 const agentPage = path === "/agents" || agentId !== undefined;
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Suspense fallback={null}>
-      {path === "/founders" ? (
+      {founderSlug ? (
+        <FounderPage slug={founderSlug} />
+      ) : topicId ? (
+        <TopicPage topicId={topicId} />
+      ) : path === "/founders" ? (
         <Founders />
       ) : path === "/about" ? (
         <About />
+      ) : path === "/privacy" ? (
+        <Privacy />
+      ) : path === "/contact" ? (
+        <Contact />
       ) : path === "/mcp" ? (
         <McpPage />
       ) : agentPage ? (

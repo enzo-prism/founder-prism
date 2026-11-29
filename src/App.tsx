@@ -4,12 +4,15 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUpRight,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Copy,
   Film,
   Library,
   Plug,
+  Sparkles,
   TrendingUp,
   Play,
   Search,
@@ -74,6 +77,23 @@ const highlights = [
   },
 ];
 type Hit = { t?: number; passage?: string; rank: number };
+type SearchAdvice = {
+  id: string;
+  lesson: string;
+  people: string[];
+  company: string | null;
+  relevance: "strong" | "related" | "weak" | null;
+  at: string;
+  t: number;
+  passage: string;
+  watchAt: string;
+};
+type HomeShelvesPayload = {
+  totalClips: number;
+  people: [string, number][];
+  topicCounts: Record<string, number>;
+  clips: Clip[];
+};
 const readParams = () => new URLSearchParams(window.location.search);
 function navigate(
   params: URLSearchParams,
@@ -107,7 +127,15 @@ export default function App() {
     return () => { if (url) URL.revokeObjectURL(url); };
   }, [playIntent?.prepared]);
   const [data, setData] = useState<Clip[]>([]);
+  const [fullLoaded, setFullLoaded] = useState(false);
+  const [shelfMeta, setShelfMeta] = useState<{
+    totalClips: number;
+    people: [string, number][];
+    topicCounts: Record<string, number>;
+  } | null>(null);
+  const fullPromise = useRef<Promise<void> | null>(null);
   const [failed, setFailed] = useState(false);
+  const [copiedSearchAi, setCopiedSearchAi] = useState(false);
   const [params, setParams] = useState(readParams);
   const [search, setSearch] = useState(params.get("q") ?? "");
   const [showPeople, setShowPeople] = useState(
@@ -163,6 +191,8 @@ export default function App() {
   // Until its answer arrives, names, companies and titles match instantly.
   const [ranked, setRanked] = useState<{
     q: string;
+    match?: "strong" | "partial" | "weak" | "unrated";
+    advice: SearchAdvice[];
     hits: Map<string, Hit>;
   } | null>(null);
   const [failedQuery, setFailedQuery] = useState("");
@@ -177,12 +207,16 @@ export default function App() {
         .then((r) => {
           if (!r.ok) throw Error();
           return r.json() as Promise<{
+            match?: "strong" | "partial" | "weak" | "unrated";
+            advice?: SearchAdvice[];
             items: { id: string; t?: number; passage?: string }[];
           }>;
         })
         .then((body) => {
           setRanked({
             q: query,
+            match: body.match,
+            advice: body.advice ?? [],
             hits: new Map(
               body.items.map(({ id, ...hit }, rank) => [id, { ...hit, rank }]),
             ),
@@ -208,6 +242,8 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [ranked, query]);
   const hits = ranked?.q === query ? ranked.hits : null;
+  const searchMatch = ranked?.q === query ? ranked.match : undefined;
+  const searchAdvice = ranked?.q === query ? ranked.advice : [];
   const [topicData, setTopicData] = useState<TopicData | null>(null);
   const topic = (topicData?.topics.find((t) => t.id === params.get("topic"))
     ?.id ?? "") as TopicId | "";
@@ -217,14 +253,52 @@ export default function App() {
       .then(setTopicData)
       .catch(() => setTopicData({ topics: [], clips: {} }));
   }, []);
-  useEffect(() => {
-    fetch("/data/library.json", { priority: initialClip ? "low" : "auto" })
+  const loadFullCatalog = (priority: "auto" | "low" = "auto") => {
+    if (fullPromise.current) return fullPromise.current;
+    fullPromise.current = fetch("/data/library.json", { priority })
       .then((r) => {
         if (!r.ok) throw Error();
-        return r.json();
+        return r.json() as Promise<Clip[]>;
       })
-      .then(setData)
-      .catch(() => setFailed(true));
+      .then((all) => {
+        setData(all);
+        setFullLoaded(true);
+      })
+      .catch(() => {
+        fullPromise.current = null;
+        setData((curr) => {
+          if (!curr.length) setFailed(true);
+          return curr;
+        });
+      });
+    return fullPromise.current;
+  };
+  useEffect(() => {
+    const p = readParams();
+    const needsFullNow =
+      ["founder", "q", "category", "platform", "topic", "clip"].some((k) => p.has(k)) ||
+      p.get("view") === "all";
+    if (needsFullNow) {
+      void loadFullCatalog(initialClip ? "low" : "auto");
+    } else {
+      fetch("/data/home-shelves.json")
+        .then((r) => {
+          if (!r.ok) throw Error();
+          return r.json() as Promise<HomeShelvesPayload>;
+        })
+        .then((payload) => {
+          setShelfMeta({
+            totalClips: payload.totalClips,
+            people: payload.people,
+            topicCounts: payload.topicCounts,
+          });
+          setData((curr) => (curr.length >= payload.totalClips ? curr : payload.clips));
+          const idle = () => void loadFullCatalog("low");
+          if ("requestIdleCallback" in window) requestIdleCallback(idle, { timeout: 2500 });
+          else setTimeout(idle, 900);
+        })
+        .catch(() => void loadFullCatalog("auto"));
+    }
     const sync = (event: Event) => {
       const p = readParams();
       setPlayIntent(intent => !event.isTrusted && intent?.id === p.get("clip") ? intent : null);
@@ -233,7 +307,17 @@ export default function App() {
     };
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialClip]);
+  useEffect(() => {
+    if (
+      !fullLoaded &&
+      (selected || query || popular || platform || topic || params.get("view") === "all" || params.has("clip") || showPeople)
+    ) {
+      void loadFullCatalog("auto");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fullLoaded, selected, query, popular, platform, topic, params, showPeople]);
   function set(key: string, value: string, replace = false) {
     const p = readParams();
     if (value) p.set(key, value);
@@ -242,12 +326,14 @@ export default function App() {
     setPage(1);
   }
   const people = useMemo(() => {
+    if (!fullLoaded && shelfMeta?.people.length) return shelfMeta.people;
     const counts = new Map<string, number>();
     for (const c of data)
       for (const p of c.people.length ? c.people : ["Unattributed"])
         counts.set(p, (counts.get(p) || 0) + 1);
     return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  }, [data]);
+  }, [data, fullLoaded, shelfMeta]);
+  const totalClipCount = fullLoaded ? data.length : (shelfMeta?.totalClips ?? data.length);
   const topPeople = people
     .filter(([name]) => name !== "Unattributed" && name !== "Enzo Sison")
     .slice(0, 6);
@@ -641,7 +727,7 @@ export default function App() {
                 <span className="archive-count">
                   <Film size={14} />
                   {browsing
-                    ? number(data.length) + " clips"
+                    ? number(totalClipCount) + " clips"
                     : query && searching && !hits
                       ? "Searching…"
                       : number(results.length) +
@@ -790,6 +876,7 @@ export default function App() {
                     picks={picks}
                     topics={topicData!.topics}
                     people={people}
+                    topicCounts={fullLoaded ? undefined : shelfMeta?.topicCounts}
                     play={playClip}
                     showTopic={showTopic}
                     showFounder={selectPerson}
@@ -816,12 +903,101 @@ export default function App() {
                       scrollToLibrary();
                     }}
                   >
-                    Browse all {number(data.length)} clips{" "}
+                    Browse all {number(totalClipCount)} clips{" "}
                     <ArrowRight size={14} />
                   </a>
                 </>
               ) : results.length ? (
                 <>
+                  {query && searchMatch === "weak" && (
+                    <div className="weak-banner" role="status">
+                      <strong>Limited coverage in the archive</strong> — Founder Prism has little specifically on “{search.trim()}”. Closest matches below, or try different words.
+                    </div>
+                  )}
+                  {query &&
+                    !selected &&
+                    !topic &&
+                    !popular &&
+                    searchMatch !== "weak" &&
+                    searchAdvice.length >= 2 &&
+                    (search.trim().includes("?") || search.trim().split(/\s+/).length >= 3) && (
+                      <section className="ask-strip" aria-label="Founder answers">
+                        <div className="ask-strip-head">
+                          <div>
+                            <span className="ask-strip-kicker">Ask the founders</span>
+                            <h3>Top perspectives on “{search.trim()}”</h3>
+                          </div>
+                          <div className="ask-strip-actions">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const md = [
+                                  `# Founder Prism views on: ${search.trim()}`,
+                                  "",
+                                  ...searchAdvice.map(
+                                    (a, i) =>
+                                      `${i + 1}. **${a.people.join(", ") || "Founder"}**${a.company ? ` (${a.company})` : ""} — ${a.lesson}\n> "${a.passage}"\nWatch at [${a.at}](${location.origin}/?clip=${a.id}&t=${a.t})`,
+                                  ),
+                                  "",
+                                  "Synthesize these perspectives, note disagreements, and help me apply them to my situation.",
+                                ].join("\n");
+                                void navigator.clipboard
+                                  ?.writeText(md)
+                                  .then(() => {
+                                    setCopiedSearchAi(true);
+                                    track("copy_for_ai", { item: "search_strip" });
+                                    setTimeout(() => setCopiedSearchAi(false), 2000);
+                                  })
+                                  .catch(() => {});
+                              }}
+                            >
+                              {copiedSearchAi ? <Check size={13} /> : <Copy size={13} />}
+                              {copiedSearchAi ? "Copied for AI" : "Copy all for AI"}
+                            </button>
+                            <a
+                              href={
+                                "https://claude.ai/new?q=" +
+                                encodeURIComponent(
+                                  `Use Founder Prism to answer "${search.trim()}" based on these clips:\n` +
+                                    searchAdvice
+                                      .map(
+                                        (a) =>
+                                          `- ${a.people.join(", ")}: ${location.origin}/clips/${a.id}.md?t=${a.t}`,
+                                      )
+                                      .join("\n") +
+                                    "\n\nSynthesize the key principles with exact quotes and timestamps, then give concrete next steps.",
+                                )
+                              }
+                              target="_blank"
+                              rel="noreferrer"
+                              onClick={() => track("open_in_ai", { target: "claude", item: "search_strip" })}
+                            >
+                              <Sparkles size={13} /> Ask Claude <ArrowUpRight size={13} />
+                            </a>
+                          </div>
+                        </div>
+                        <div className="ask-strip-grid">
+                          {searchAdvice.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              className="ask-strip-card"
+                              onClick={() => playClip(item.id, item.t)}
+                            >
+                              <div className="ask-strip-meta">
+                                <strong>{item.people.join(" & ") || "Founder"}</strong>
+                                {item.company && <span>{item.company}</span>}
+                              </div>
+                              <p className="ask-strip-lesson">{item.lesson}</p>
+                              <blockquote>“{item.passage}”</blockquote>
+                              <span className="ask-strip-play">
+                                <Play size={10} fill="currentColor" /> Watch at {item.at}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </section>
+                    )}
                   <div className="grid-clips" aria-busy={!!query && searching}>
                     {results.slice(0, page * 24).map((c) => {
                       const hit = query ? hits?.get(c.id) : undefined;
@@ -978,8 +1154,11 @@ export default function App() {
         </span>
         <div>
           <a href="/founders">Founders</a>
+          <a href="/mcp">MCP</a>
           <a href="/agents">Agents</a>
           <a href="/about">About</a>
+          <a href="/contact">Contact</a>
+          <a href="/privacy">Privacy</a>
           <a href="https://www.instagram.com/the_design_prism/">
             Instagram <ArrowUpRight />
           </a>
@@ -1005,6 +1184,7 @@ export default function App() {
           expandPlayer={expandPlayer}
           close={close}
           founder={selectPerson}
+          onSelectTopic={showTopic}
           related={related}
           openRelated={playRelated}
         />

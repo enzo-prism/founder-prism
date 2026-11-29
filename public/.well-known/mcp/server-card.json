@@ -4,10 +4,10 @@
   "serverInfo": {
     "name": "founder-prism",
     "title": "Founder Prism",
-    "version": "2.2.0"
+    "version": "2.3.0"
   },
-  "description": "Search what great founders said: plain-language advice, exact timestamped quotes, transcripts, founder profiles and video downloads from 1,364 clips.",
-  "documentationUrl": "https://founderprism.app/agents",
+  "description": "Search what great founders said: plain-language advice, founder comparisons, exact timestamped quotes, transcripts, founder profiles and video downloads from 1,364 clips.",
+  "documentationUrl": "https://founderprism.app/mcp",
   "iconUrl": "https://founderprism.app/prism-favicon.png",
   "transport": {
     "type": "streamable-http",
@@ -24,6 +24,7 @@
   },
   "tools": [
     "find_advice",
+    "compare_founders",
     "search_passages",
     "search_clips",
     "browse",

@@ -48,6 +48,7 @@ export const CLIENTS: ConnectClient[] = [
       "Accept the notice and choose Create as a plugin. Then turn it on from the + menu in a chat.",
     ],
     note: "Which plans can add custom MCP servers is set by OpenAI and changes; check its help article. Founder Prism also provides the search and fetch tools ChatGPT uses for deep research and company knowledge.",
+    ask: (prompt) => "https://chatgpt.com/?hints=search&q=" + encodeURIComponent(prompt),
     docs: "https://help.openai.com/en/articles/12584461",
   },
   {
@@ -60,6 +61,7 @@ export const CLIENTS: ConnectClient[] = [
       "Name it Founder Prism, paste the server URL and save. Leave authentication empty.",
     ],
     note: "Works on the web and in the iOS and Android apps.",
+    ask: (prompt) => "https://grok.com/?q=" + encodeURIComponent(prompt),
     docs: "https://docs.x.ai/grok/connectors",
   },
   {
@@ -72,6 +74,7 @@ export const CLIENTS: ConnectClient[] = [
       "Choose Remote, paste the server URL, set authentication to None and the transport to Streamable HTTP.",
     ],
     note: "In an organization, an admin may need to allow custom connectors first.",
+    ask: (prompt) => "https://www.perplexity.ai/search?q=" + encodeURIComponent(prompt),
     docs: "https://www.perplexity.ai/help-center/en/articles/13915507",
   },
   {
@@ -176,6 +179,42 @@ export const CLIENTS: ConnectClient[] = [
       btoa(JSON.stringify({ url: endpoint })).replaceAll("=", "%3D"),
     steps: ["Choose Add to LM Studio and confirm in LM Studio's MCP settings."],
     docs: "https://lmstudio.ai/docs/app/mcp/deeplink",
+  },
+  {
+    id: "antigravity",
+    name: "Antigravity",
+    group: "code",
+    copy: (endpoint) => ({
+      text: JSON.stringify({ mcpServers: { "founder-prism": { serverUrl: endpoint } } }, null, 2),
+      label: "Antigravity MCP config",
+    }),
+    steps: [
+      "Open MCP Servers → Manage MCP Servers → View raw config (mcp_config.json).",
+      "Merge the founder-prism entry above and refresh tools. No API key needed.",
+    ],
+  },
+  {
+    id: "windsurf",
+    name: "Windsurf",
+    group: "code",
+    copy: (endpoint) => ({
+      text: JSON.stringify({ mcpServers: { "founder-prism": { serverUrl: endpoint } } }, null, 2),
+      label: "Windsurf MCP config",
+    }),
+    steps: [
+      "Open Windsurf Settings → Cascade → MCP Servers → View raw config.",
+      "Add the founder-prism entry above and click Refresh.",
+    ],
+  },
+  {
+    id: "raycast",
+    name: "Raycast",
+    group: "code",
+    copy: url,
+    steps: [
+      "Open Raycast → Install Server (MCP) → Remote HTTP.",
+      "Name it Founder Prism, paste the server URL, leave authentication blank and save.",
+    ],
   },
   {
     id: "other",

@@ -3,12 +3,12 @@
   "name": "app.founderprism/founder-prism",
   "title": "Founder Prism",
   "description": "Ask great founders anything: exact quotes with timestamped video links from 1,364 clips.",
-  "websiteUrl": "https://founderprism.app/agents",
+  "websiteUrl": "https://founderprism.app/mcp",
   "repository": {
     "url": "https://github.com/enzo-prism/founder-prism",
     "source": "github"
   },
-  "version": "2.2.0",
+  "version": "2.3.0",
   "remotes": [
     {
       "type": "streamable-http",

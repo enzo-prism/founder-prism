@@ -11,6 +11,7 @@ await client.connect(new StreamableHTTPClientTransport(endpoint));
 
 const expected = [
   "find_advice",
+  "compare_founders",
   "search_passages",
   "search_clips",
   "browse",
@@ -27,6 +28,7 @@ const { tools } = await client.listTools();
 assert.deepEqual(tools.map((t) => t.name).sort(), [...expected].sort());
 for (const t of tools) {
   assert(t.title && t.description, t.name + " needs a title and description");
+  assert(t.outputSchema, t.name + " needs an outputSchema");
   assert.equal(t.annotations?.readOnlyHint, true, t.name + " must be read-only");
 }
 assert.match(client.getInstructions() ?? "", /find_advice/);
@@ -127,6 +129,24 @@ assert(busiest.items[0].clips >= busiest.items[1].clips);
 const profile = await call("get_founder", { name: "chesky" });
 assert.equal(profile.name, "Brian Chesky");
 assert(profile.bestClips.length && profile.topics.length && profile.portrait?.image);
+const byCompany = await call("get_founder", { name: "Airbnb" });
+assert.equal(byCompany.name, "Brian Chesky");
+const byTypo = await call("get_founder", { name: "Jenson Huang" });
+assert.equal(byTypo.name, "Jensen Huang");
+const compared = await call("compare_founders", {
+  subject: "product focus",
+  founders: ["Airbnb", "Steve Jobs"],
+});
+assert.equal(compared.founders.length, 2);
+assert(compared.founders.every((f) => f.clips.length >= 1));
+const excluded = await call("find_advice", {
+  question: "how do I hire my first engineers?",
+  excludeIds: [hiring.items[0].id],
+  limit: 3,
+});
+assert(excluded.items.every((i) => i.id !== hiring.items[0].id));
+const hiringByViews = await call("search_clips", { query: "hiring", sort: "views", limit: 3 });
+assert(hiringByViews.items.length > 0 && hiringByViews.total < 180);
 assert.equal(new URL(scope.founderDirectory).pathname, "/data/founders.json");
 
 // Clip detail and transcript
@@ -136,7 +156,9 @@ assert(clip.sources[0].downloadUrl && clip.transcript.text);
 const text = await call("get_transcript", { id });
 assert(text.text.startsWith("[0:") && text.cues > 1);
 const cues = await call("get_transcript", { id, format: "cues", limit: 1 });
-assert(cues.items.length === 1 && cues.total === text.cues);
+assert(cues.items.length === 1 && cues.total === text.cues && cues.items[0].watchAt.includes(id));
+const sliced = await call("get_transcript", { id, format: "cues", fromSeconds: 5, toSeconds: 20 });
+assert(sliced.items.every((c) => c.t >= 5 && c.t <= 20));
 const missing = await client.callTool({ name: "get_clip", arguments: { id: "missing" } });
 assert(missing.isError);
 

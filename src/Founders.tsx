@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { ArrowDownAZ, ArrowLeft, ChevronRight, Search } from "lucide-react";
+import { ArrowDownAZ, ArrowLeft, ChevronRight, DollarSign, Search } from "lucide-react";
 import { portraitCredits } from "./portraitCredits";
+import { slugify } from "../shared/slug.mjs";
 import { Input } from "@/components/ui/input";
 import { MobileNavigation } from "./MobileNavigation";
 import PrismMark from "./PrismMark";
@@ -8,6 +9,7 @@ import "./Founders.css";
 
 type Person = {
   name: string;
+  slug?: string;
   clips: number;
   previewClipId: string | null;
   companies: { company: string; source: string }[];
@@ -34,7 +36,7 @@ export default function Founders() {
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
   const [guests, setGuests] = useState(false);
-  const [byName, setByName] = useState(false);
+  const [sortBy, setSortBy] = useState<"clips" | "name" | "worth">("clips");
   useEffect(() => {
     const controller = new AbortController();
     fetch("/data/founders.json", { signal: controller.signal })
@@ -62,7 +64,13 @@ export default function Founders() {
         fold(query.trim()),
       ),
     )
-    .sort((a, b) => (byName ? a.name.localeCompare(b.name) : 0));
+    .sort((a, b) =>
+      sortBy === "name"
+        ? a.name.localeCompare(b.name)
+        : sortBy === "worth"
+          ? (b.netWorth?.usd ?? -1) - (a.netWorth?.usd ?? -1) || b.clips - a.clips
+          : 0,
+    );
 
   return (
     <>
@@ -108,10 +116,17 @@ export default function Founders() {
           </div>
           <button
             className="directory-sort"
-            aria-pressed={byName}
-            onClick={() => setByName(!byName)}
+            aria-pressed={sortBy === "name"}
+            onClick={() => setSortBy(sortBy === "name" ? "clips" : "name")}
           >
             <ArrowDownAZ size={16} aria-hidden="true" /> A–Z
+          </button>
+          <button
+            className="directory-sort"
+            aria-pressed={sortBy === "worth"}
+            onClick={() => setSortBy(sortBy === "worth" ? "clips" : "worth")}
+          >
+            <DollarSign size={15} aria-hidden="true" /> Net worth
           </button>
         </div>
         {failed ? (
@@ -135,8 +150,7 @@ export default function Founders() {
             </thead>
             <tbody>
               {rows.map((p) => {
-                const url =
-                  "/?founder=" + encodeURIComponent(p.name) + "#library";
+                const url = "/founders/" + (p.slug ?? slugify(p.name));
                 return (
                   <tr key={p.name} data-glow>
                     <th scope="row">

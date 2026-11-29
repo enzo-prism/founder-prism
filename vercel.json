@@ -40,11 +40,33 @@
     },
     {
       "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/api/page?md=1&path=/"
+    },
+    {
+      "source": "/",
       "destination": "/home-page/index.html"
     },
     {
       "source": "/clips/:file",
       "destination": "/api/clip?file=:file"
+    },
+    {
+      "source": "/mcp",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/api/mcp"
     },
     {
       "source": "/mcp",
@@ -62,23 +84,90 @@
       "destination": "/api/mcp"
     },
     {
-      "source": "/founders",
-      "destination": "/founders/index.html"
+      "source": "/founders/:slug",
+      "destination": "/api/page?kind=founder&slug=:slug"
+    },
+    {
+      "source": "/topics/:topic",
+      "destination": "/api/page?kind=topic&topic=:topic"
+    },
+    {
+      "source": "/:path(founders|about|agents|privacy|contact)",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/api/page?md=1&path=/:path"
     },
     {
       "source": "/agents/:client(grok|muse|claude|codex)",
-      "destination": "/agents/:client/index.html"
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/api/page?md=1&path=/agents/:client"
+    },
+    {
+      "source": "/founders",
+      "destination": "/_pages/founders/index.html"
+    },
+    {
+      "source": "/agents/:client(grok|muse|claude|codex)",
+      "destination": "/_pages/agents/:client/index.html"
     },
     {
       "source": "/about",
-      "destination": "/about/index.html"
+      "destination": "/_pages/about/index.html"
     },
     {
       "source": "/agents",
-      "destination": "/agents/index.html"
+      "destination": "/_pages/agents/index.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/_pages/privacy/index.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/_pages/contact/index.html"
+    },
+    {
+      "source": "/:path((?!api/|assets/|stills/|portraits/|art/|agent-marks/|transcripts/|data/|skills/|\\.well-known/|clips/|home-page/|mcp-page/|_pages/).*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/api/page?md=1&path=/:path"
     }
   ],
   "headers": [
+    {
+      "source": "/",
+      "headers": [
+        { "key": "vary", "value": "Accept" }
+      ]
+    },
+    {
+      "source": "/(founders|about|agents|mcp|privacy|contact)",
+      "headers": [
+        { "key": "vary", "value": "Accept" }
+      ]
+    },
+    {
+      "source": "/agents/(grok|muse|claude|codex)",
+      "headers": [
+        { "key": "vary", "value": "Accept" }
+      ]
+    },
     {
       "source": "/.well-known/apple-app-site-association",
       "headers": [

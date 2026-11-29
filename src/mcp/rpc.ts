@@ -52,7 +52,28 @@ export type Advice = {
   lesson: string;
   people: string[];
   company: string | null;
+  relevance?: "strong" | "related" | "weak";
+  similarity?: number;
+  secondsIntoClip?: number;
   passage?: string;
   at?: string;
   watchAt?: string;
+};
+export type ComparedFounder = {
+  founder: string;
+  company: string | null;
+  match: "strong" | "partial" | "weak" | "unrated";
+  clips: Advice[];
+};
+export type ShownClip = {
+  id: string;
+  title: string;
+  people: string;
+  at: number;
+  url: string;
+  watchAt: string;
+  video: string;
+  captions: string | null;
+  poster: string | null;
+  cues: { t: number; text: string; label?: string }[];
 };

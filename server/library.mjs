@@ -9,8 +9,9 @@ import {
 } from "../shared/popularity.mjs";
 import { coverage, createIndex, fold, inferTopics, parseQuery as parse } from "./search.mjs";
 import { semanticIndex } from "./semantic.mjs";
+import { slugify } from "../shared/slug.mjs";
 
-export { fold };
+export { fold, slugify };
 const read = (name) =>
   JSON.parse(
     readFileSync(new URL("../public/data/" + name, import.meta.url), "utf8"),
@@ -22,10 +23,10 @@ const picks = read("everyone.json");
 const quotes = read("quotes.json");
 const portraits = read("portraits.json");
 
-export const snapshot = "2026-11-27";
 export const clips = [...catalog].sort(
   (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id),
 );
+export const snapshot = clips[0]?.date ?? "2026-11-27";
 export const byId = new Map(clips.map((c) => [c.id, c]));
 export const topics = topicData.topics;
 export const topicIds = topics.map((t) => t.id);
@@ -60,6 +61,7 @@ export const people = [...directory]
     const credit = companies[name];
     return {
       name,
+      slug: slugify(name),
       clips: count,
       previewClipId: soloPreviews.get(name) ?? null,
       ...(credit && { company: credit.company, source: credit.source }),
@@ -73,22 +75,84 @@ export const people = [...directory]
     };
   });
 const personByName = new Map(people.map((p) => [fold(p.name), p]));
+export const personBySlug = new Map(people.map((p) => [p.slug, p]));
+const companyToPeople = new Map();
+for (const p of people) {
+  for (const c of p.companies) {
+    const key = fold(c.company).trim();
+    if (!key) continue;
+    const list = companyToPeople.get(key) ?? [];
+    if (!list.includes(p)) list.push(p);
+    companyToPeople.set(key, list);
+  }
+}
 
-// Resolve "chesky", "brian chesky" or "Brian Chesky" to one directory name.
+function editDistance(a, b, maxDist = 2) {
+  if (Math.abs(a.length - b.length) > maxDist) return maxDist + 1;
+  const prev = new Int16Array(b.length + 1);
+  const curr = new Int16Array(b.length + 1);
+  for (let j = 0; j <= b.length; j++) prev[j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    curr[0] = i;
+    let rowMin = curr[0];
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+      if (curr[j] < rowMin) rowMin = curr[j];
+    }
+    if (rowMin > maxDist) return maxDist + 1;
+    prev.set(curr);
+  }
+  return prev[b.length];
+}
+
+// Resolve "chesky", "Brian Chesky", "Airbnb" or minor typos ("Jenson Huang")
+// to one directory name.
 export function resolveFounder(input) {
   const q = fold(input.trim());
   if (!q) return { matches: [] };
   if (q === "unattributed") return { name: "Unattributed", matches: [] };
   const exact = personByName.get(q);
   if (exact) return { name: exact.name, matches: [exact] };
+  const bySlug = personBySlug.get(slugify(q));
+  if (bySlug) return { name: bySlug.name, matches: [bySlug] };
   const parts = q.split(/\s+/);
   const matches = people.filter((p) => {
     const name = fold(p.name);
     return parts.every((part) => name.split(/\s+/).some((w) => w.startsWith(part)));
   });
-  return matches.length === 1
-    ? { name: matches[0].name, matches }
-    : { matches: matches.sort((a, b) => b.clips - a.clips).slice(0, 8) };
+  if (matches.length === 1) return { name: matches[0].name, matches };
+  if (matches.length > 1)
+    return { matches: matches.sort((a, b) => b.clips - a.clips).slice(0, 8) };
+  // Company name lookup (e.g. "Airbnb" -> Brian Chesky, "Apple" -> candidates).
+  const byCompany = companyToPeople.get(q);
+  if (byCompany?.length === 1) return { name: byCompany[0].name, matches: byCompany };
+  if (byCompany && byCompany.length > 1)
+    return { matches: [...byCompany].sort((a, b) => b.clips - a.clips).slice(0, 8), byCompany: true };
+  // Fuzzy typo fallback (e.g. "Jenson Huang" -> "Jensen Huang").
+  if (q.length >= 4) {
+    const limit = q.length >= 7 ? 2 : 1;
+    let bestDist = limit + 1;
+    let fuzzy = [];
+    for (const p of people) {
+      const full = fold(p.name);
+      let d = editDistance(q, full, limit);
+      if (parts.length === 1) {
+        for (const w of full.split(/\s+/))
+          if (w.length >= 4) d = Math.min(d, editDistance(q, w, limit));
+      }
+      if (d < bestDist) {
+        bestDist = d;
+        fuzzy = [p];
+      } else if (d === bestDist && d <= limit) {
+        fuzzy.push(p);
+      }
+    }
+    if (fuzzy.length === 1) return { name: fuzzy[0].name, matches: fuzzy };
+    if (fuzzy.length > 1)
+      return { matches: fuzzy.sort((a, b) => b.clips - a.clips).slice(0, 6), fuzzy: true };
+  }
+  return { matches: [] };
 }
 
 // ---------- Records ----------
@@ -143,12 +207,14 @@ export function paginate(arr, offset, limit) {
 }
 
 // ---------- Filters ----------
-function filterFor({ founder, topic, platform, category, maxSeconds }) {
+function filterFor({ founder, topic, platform, category, maxSeconds, excludeIds }) {
   const name = founder ? resolveFounder(founder).name : undefined;
   if (founder && !name) return { error: founderError(founder) };
+  const excluded = excludeIds?.length ? new Set(excludeIds) : null;
   return {
     name,
     test: (c) =>
+      (!excluded || !excluded.has(c.id)) &&
       (!name ||
         (name === "Unattributed"
           ? c.people.length === 0
@@ -159,11 +225,11 @@ function filterFor({ founder, topic, platform, category, maxSeconds }) {
   };
 }
 function founderError(founder) {
-  const { matches } = resolveFounder(founder);
+  const { matches, byCompany } = resolveFounder(founder);
   return matches.length
-    ? "More than one person matches " +
-        JSON.stringify(founder) +
-        ": " +
+    ? (byCompany
+        ? "Multiple founders are credited for " + JSON.stringify(founder) + ": "
+        : "More than one person matches " + JSON.stringify(founder) + ": ") +
         matches.map((m) => m.name).join(", ") +
         ". Pass one exact name."
     : "No person named " +
@@ -332,8 +398,8 @@ export async function searchClips(args, base) {
   if (filter.error) return filter;
   const parsed = parseQuery(query);
   let ranked;
-  if (query.trim() && sort === "relevance") ranked = await relevantClips(parsed, query, filter.test);
-  else if (query.trim() && parsed.terms.size) ranked = rankClips(parsed, filter.test).map((h) => h.c);
+  if (query.trim())
+    ranked = await relevantClips(parsed, query, filter.test, { strict: sort !== "relevance" });
   else ranked = clips.filter(filter.test);
   if (sort === "views" || (sort === "relevance" && !query.trim() && args.category === "popular"))
     ranked = [...ranked].sort((a, b) => views(b, args.platform) - views(a, args.platform));
@@ -353,14 +419,24 @@ export async function searchClips(args, base) {
 
 // Every clip that matches a query, best first: the blended ranking for clips
 // that match by keyword or clearly by meaning, then the remaining keyword hits.
-async function relevantClips(parsed, query, test) {
+// When strict is true (non-relevance sorts), require a direct core-term match
+// or semantic match so weak synonym noise cannot float to the top by views.
+async function relevantClips(parsed, query, test, { strict = false } = {}) {
   const meaning = await meaningOf(query);
-  if (!meaning) return rankClips(parsed, test).map((h) => h.c);
-  const blended = hybridClips(parsed, test, meaning).filter(
-    (h) => h.matched.size > 0 || h.meaning >= TUNING.related,
+  if (!meaning) {
+    const hits = rankClips(parsed, test);
+    return (strict ? hits.filter((h) => h.matched.size > 0) : hits).map((h) => h.c);
+  }
+  const blended = hybridClips(parsed, test, meaning).filter((h) =>
+    strict
+      ? h.meaning >= TUNING.related || (h.matched.size > 0 && h.meaning >= TUNING.related - 0.04)
+      : h.matched.size > 0 || h.meaning >= TUNING.related,
   );
+  if (strict) return blended.map((h) => h.c);
   const seen = new Set(blended.map((h) => h.i));
-  const rest = parsed.terms.size ? rankClips(parsed, test).filter((h) => !seen.has(h.i)) : [];
+  const rest = parsed.terms.size
+    ? rankClips(parsed, test).filter((h) => !seen.has(h.i) && h.matched.size > 0)
+    : [];
   return [...blended, ...rest].map((h) => h.c);
 }
 
@@ -526,10 +602,12 @@ function bestWindows(parsed, clipSet, meaning) {
   return best;
 }
 
-// People a question names: a full name, or a first or last name that is
-// unique in the directory and rare in the transcripts (so "jobs" or "rose"
-// never count as a name).
+// People a question names: a full name, a unique/rare first or last name, or
+// a distinctive company name from founder-companies.json (so "Airbnb founder"
+// or "Stripe" boosts the right founder while common words like "scale" never do).
 const nameKeys = new Map();
+const companyKeys = new Map();
+const explicitCompanyKeys = new Map();
 {
   const counts = new Map();
   for (const p of people)
@@ -547,11 +625,37 @@ const nameKeys = new Map();
       if (mentions <= Math.max(8, p.clips / 2)) nameKeys.set(part, p.name);
     }
   }
+  const commonCompanyWords = new Set(["scale", "square", "meta", "frame", "ramp", "linear", "prism", "apple", "amazon", "google", "uber", "facebook", "microsoft", "twitter", "tesla"]);
+  for (const [companyKey, founders] of companyToPeople) {
+    if (companyKey.length < 4) continue;
+    const names = founders.map((p) => p.name);
+    explicitCompanyKeys.set(companyKey, names);
+    if (commonCompanyWords.has(companyKey)) continue;
+    let mentions = 0;
+    const founderSet = new Set(names);
+    folded.forEach((text, i) => {
+      if (!clips[i].people.some((n) => founderSet.has(n)) && text.includes(" " + companyKey + " ")) mentions++;
+    });
+    if (mentions <= 8) companyKeys.set(companyKey, names);
+  }
 }
 export function namedPeople(question) {
   const q = " " + fold(question).replace(/[^\p{L}\p{N}.\s-]/gu, " ").replace(/\s+/g, " ") + " ";
   const found = new Set();
   for (const [key, name] of nameKeys) if (q.includes(" " + key + " ")) found.add(name);
+  for (const [key, names] of companyKeys)
+    if (q.includes(" " + key + " ")) for (const name of names) found.add(name);
+  for (const [key, names] of explicitCompanyKeys) {
+    if (
+      q.includes(" " + key + " founder ") ||
+      q.includes(" " + key + " cofounder ") ||
+      q.includes(" " + key + " ceo ") ||
+      q.includes(" founder of " + key + " ") ||
+      q.includes(" ceo of " + key + " ")
+    ) {
+      for (const name of names) found.add(name);
+    }
+  }
   return found;
 }
 
@@ -573,16 +677,19 @@ function matchOf(parsed, items, named) {
 // The one call for a question: the strongest clips, each with the passage
 // that answers it, spread across different founders. Each result says how
 // closely it matches, and match says whether the archive covers the question.
-export async function findAdvice(args, base, { meaning: useMeaning = true } = {}) {
+export async function findAdvice(args, base, { meaning: useMeaning = true, keepWeak = false } = {}) {
   const { question, limit = 5, context = 1 } = args;
   const filter = filterFor(args);
   if (filter.error) return filter;
   const parsed = parseQuery(question);
   const meaning = useMeaning ? await meaningOf(question) : null;
   // A question that names someone ("Naval on getting rich") wants their clips
-  // first, and more than one of them.
+  // first, and more than one of them. When multiple people are named, balance
+  // slots across them so one person cannot crowd out the others.
   const named = args.founder ? new Set() : namedPeople(question);
-  const perFounder = args.perFounder ?? (named.size ? limit : 1);
+  const perFounder =
+    args.perFounder ??
+    (named.size > 1 ? Math.max(1, Math.ceil(limit / named.size)) : named.size === 1 ? limit : 1);
   if (!parsed.terms.size && !meaning)
     return { error: "Ask a question with at least one meaningful word." };
   let ranked;
@@ -596,21 +703,47 @@ export async function findAdvice(args, base, { meaning: useMeaning = true } = {}
       .map((h) => ({ ...h, final: h.score / top + 0.6 * (wins.get(h.i)?.score ?? 0) }))
       .sort((a, b) => b.final - a.final);
   }
+  // Keep curator commentary from crowding out credited founders on general questions.
+  if (!args.founder && !named.has("Enzo Sison"))
+    ranked = ranked
+      .map((h) =>
+        h.c.people.length === 1 && h.c.people[0] === "Enzo Sison"
+          ? { ...h, final: h.final * 0.85 }
+          : h,
+      )
+      .sort((a, b) => b.final - a.final);
   if (named.size)
     ranked = ranked
       .map((h) => (h.c.people.some((p) => named.has(p)) ? { ...h, final: h.final * 1.6 + 0.2 } : h))
       .sort((a, b) => b.final - a.final);
   const perPerson = new Map();
   const chosen = [];
+  const chosenIds = new Set();
+  // When comparing 2+ named founders, reserve at least one top slot per founder first.
+  if (named.size > 1) {
+    for (const target of named) {
+      const hit = ranked.find(
+        (h) => !chosenIds.has(h.c.id) && h.c.people.includes(target),
+      );
+      if (hit && chosen.length < limit) {
+        chosen.push(hit);
+        chosenIds.add(hit.c.id);
+        const key = hit.c.people[0] ?? "unattributed:" + hit.c.id;
+        perPerson.set(key, (perPerson.get(key) ?? 0) + 1);
+      }
+    }
+  }
   for (const h of ranked) {
+    if (chosen.length >= limit) break;
+    if (chosenIds.has(h.c.id)) continue;
     const key = h.c.people[0] ?? "unattributed:" + h.c.id;
     if ((perPerson.get(key) ?? 0) >= perFounder) continue;
     perPerson.set(key, (perPerson.get(key) ?? 0) + 1);
     chosen.push(h);
-    if (chosen.length >= limit) break;
+    chosenIds.add(h.c.id);
   }
   const wins = bestWindows(parsed, new Set(chosen.map((h) => h.i)), meaning);
-  const items = chosen.map((h, index) => {
+  let items = chosen.map((h, index) => {
     const c = h.c;
     const w = wins.get(h.i)?.w ?? windows[windowsOf.get(h.i)?.[0]];
     const s = summary(c, base);
@@ -631,6 +764,13 @@ export async function findAdvice(args, base, { meaning: useMeaning = true } = {}
     };
   });
   const match = meaning ? matchOf(parsed, items, named) : "unrated";
+  // Drop genuinely off-topic weak tail padding on general queries when solid
+  // results already answer, while keeping named-founder clips intact.
+  if (meaning && !keepWeak && match !== "weak" && named.size === 0 && !args.founder) {
+    const solid = items.filter((it) => it.relevance !== "weak" || it.similarity >= 0.55);
+    if (solid.length >= Math.min(3, limit))
+      items = solid.map((it, i) => ({ ...it, rank: i + 1 }));
+  }
   return {
     question,
     match: match === "related" ? "partial" : match,
@@ -639,26 +779,110 @@ export async function findAdvice(args, base, { meaning: useMeaning = true } = {}
     next:
       match === "weak"
         ? "The archive has little on this question. Tell the user so, and don't present these clips as answers."
-        : "For more evidence, call search_passages with other wordings, or narrow with topic or founder.",
+        : "For more evidence, call search_passages with other wordings, pass excludeIds for fresh clips, or narrow with topic or founder.",
+  };
+}
+
+// Compare 2-5 named founders (or top contrasting founders automatically) on one subject.
+export async function compareFounders({ subject, founders, clipsPerFounder = 2, context = 0 }, base) {
+  if (founders?.length) {
+    const viewsList = [];
+    const unresolved = [];
+    for (const raw of founders.slice(0, 5)) {
+      const resolved = resolveFounder(raw);
+      if (!resolved.name || resolved.name === "Unattributed") {
+        unresolved.push({ query: raw, error: founderError(raw) });
+        continue;
+      }
+      const res = await findAdvice(
+        { question: subject, founder: resolved.name, limit: clipsPerFounder, perFounder: clipsPerFounder, context },
+        base,
+      );
+      const person = personByName.get(fold(resolved.name));
+      viewsList.push({
+        founder: resolved.name,
+        company: person?.company ?? null,
+        match: res.match ?? "weak",
+        clips: res.items ?? [],
+      });
+    }
+    if (!viewsList.length)
+      return { error: unresolved.map((u) => u.error).join(" ") || "Provide at least one founder name." };
+    const topMatch = viewsList.some((v) => v.match === "strong")
+      ? "strong"
+      : viewsList.some((v) => v.match === "partial")
+        ? "partial"
+        : "weak";
+    return {
+      subject,
+      match: topMatch,
+      founders: viewsList,
+      ...(unresolved.length && { unresolved }),
+      next:
+        topMatch === "weak"
+          ? "These founders have little on this subject in the archive. Say so instead of stretching weak clips."
+          : "Contrast where these founders agree, where they diverge, and why their contexts differ. Cite every quote with watchAt.",
+    };
+  }
+  const broad = await findAdvice(
+    { question: subject, limit: Math.min(8, Math.max(4, clipsPerFounder * 3)), perFounder: 1, context },
+    base,
+  );
+  if (broad.error) return broad;
+  return {
+    subject,
+    match: broad.match,
+    founders: (broad.items ?? []).map((item) => ({
+      founder: item.people[0] ?? "Unattributed",
+      company: item.company,
+      match: item.relevance === "strong" ? "strong" : item.relevance === "related" ? "partial" : "weak",
+      clips: [item],
+    })),
+    next:
+      broad.match === "weak"
+        ? broad.next
+        : "Contrast these perspectives, note disagreements, and cite each quote with its watchAt link.",
   };
 }
 
 // The website's search box: every matching clip in relevance order, with the
-// best passage and its start time for the strongest ones. Filters run in the
-// browser, so this ranks the whole archive.
-export async function siteSearch(query, { limit = 400, passages = 60 } = {}) {
+// best passage and its start time for the strongest ones, plus honest coverage
+// signaling and diversified top answers for question-style searches.
+export async function siteSearch(query, { limit = 400, passages = 60 } = {}, base = "") {
   const parsed = parseQuery(query);
   const meaning = await meaningOf(query);
-  if (!parsed.terms.size && !meaning) return { query, total: 0, items: [] };
-  const ranked = meaning
+  if (!parsed.terms.size && !meaning) return { query, match: "weak", total: 0, items: [], advice: [] };
+  const adviceRes = await findAdvice({ question: query, limit: 4, context: 0 }, base, { meaning: !!meaning });
+  const match = adviceRes.match ?? "unrated";
+  let ranked = meaning
     ? await relevantClips(parsed, query, () => true)
     : rankClips(parsed, () => true).filter((h) => h.matched.size > 0).map((h) => h.c);
+  if (match === "weak") ranked = ranked.slice(0, 12);
   const index = new Map(clips.map((c, i) => [c.id, i]));
   const lead = new Set(ranked.slice(0, passages).map((c) => index.get(c.id)));
   const best = bestWindows(parsed, lead, meaning);
+  const advice =
+    match === "weak"
+      ? []
+      : (adviceRes.items ?? [])
+          .filter((it) => it.relevance !== "weak" && it.passage)
+          .slice(0, 4)
+          .map((it) => ({
+            id: it.id,
+            lesson: it.lesson,
+            people: it.people,
+            company: it.company,
+            relevance: it.relevance ?? null,
+            at: it.at ?? "0:00",
+            t: it.secondsIntoClip ?? 0,
+            passage: it.passage,
+            watchAt: it.watchAt ?? "/?clip=" + it.id,
+          }));
   return {
     query,
+    match,
     total: ranked.length,
+    advice,
     items: ranked.slice(0, limit).map((c) => {
       const w = best.get(index.get(c.id))?.w;
       if (!w) return { id: c.id };

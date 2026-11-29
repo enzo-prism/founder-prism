@@ -4,7 +4,7 @@ description: Ground startup and career advice in what great founders actually sa
 license: MIT
 metadata:
   homepage: https://founderprism.app/mcp
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Founder Prism: advice from great founders, with receipts
@@ -13,20 +13,20 @@ Founder Prism is a free archive of 1,300+ short clips of founders and investors 
 
 ## Check the connection
 
-Look for the Founder Prism tools (find_advice, search_passages, get_transcript, show_clip).
+Look for the Founder Prism tools (find_advice, compare_founders, search_passages, get_transcript, show_clip).
 
 - If they are missing, tell the user they can connect it in one step at https://founderprism.app/mcp (free, no key or sign-in), then continue with the fallback below.
-- Fallback without MCP: fetch `https://founderprism.app/api/search?q=<words>` (JSON: clip ids in relevance order, with the best passage and its start second `t`), then read a clip as Markdown at `https://founderprism.app/clips/<id>.md`.
+- Fallback without MCP: fetch `https://founderprism.app/api/search?q=<words>` (JSON: clip ids in relevance order, `match` coverage rating, top `advice` passages, and start second `t`), then read a clip as Markdown at `https://founderprism.app/clips/<id>.md`.
 
 ## How to help
 
 1. **Understand the situation.** If the answer depends on it and you don't know it, ask one short question about stage, team or constraint. Otherwise go straight to the archive.
-2. **Gather views.** Call `find_advice` with the user's question in plain language. It returns the strongest clips from different founders, each with the passage that answers, `at` and a `watchAt` link. For more evidence call `search_passages` with one or two other wordings; with `exact: true` it locates a known quote. Read the whole clip with `get_transcript` when a passage needs context.
+2. **Gather views.** Call `find_advice` with the user's question in plain language. It returns the strongest clips from different founders, each with the passage that answers, `at` and a `watchAt` link. To contrast specific founders (or companies like Airbnb vs Apple), call `compare_founders`. For more evidence call `search_passages` with other wordings (or pass `excludeIds` to skip clips you already have); with `exact: true` it locates a known quote. Read a clip or time window with `get_transcript` (`fromSeconds` / `toSeconds`) when context matters.
 3. **Synthesize.** Group what you found into two to four principles. Under each, name the founder, quote a short line, and link the moment. Say where founders disagree and why their situations might differ.
 4. **Apply it.** End with concrete next steps for the user's situation, not a summary of the clips.
-5. **Offer the moment.** When the user wants to see a clip, call `show_clip` with the clip `id` and the passage's `secondsIntoClip`. Apps that support MCP Apps play the video in the chat; others get the link.
+5. **Offer the moment.** When the user wants to see a clip, call `show_clip` with the clip `id` and the passage's `secondsIntoClip`. Apps that support MCP Apps play the video with captions in the chat; others get the link.
 
-For one founder's thinking, start with `get_founder`, then `search_clips` with `founder` set and `sort: "usefulness"`.
+For one founder's thinking, start with `get_founder` (accepts names or company names like `Airbnb`), then `search_clips` with `founder` set and `sort: "usefulness"`.
 
 ## Accuracy rules
 

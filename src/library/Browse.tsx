@@ -1,8 +1,8 @@
-import { memo, useMemo, type CSSProperties } from "react";
-import { ArrowRight, ChevronRight } from "lucide-react";
+import { memo, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { ArrowRight, Check, ChevronRight, Copy, Play } from "lucide-react";
 import { portraitCredits } from "../portraitCredits";
 import { companies } from "../companyCredits";
-import type { Clip } from "../types";
+import { clock, type Clip } from "../types";
 import { Card } from "./Card";
 import { Row } from "./Row";
 import {
@@ -15,7 +15,18 @@ import {
   type Topic,
   type TopicId,
 } from "./topics";
-import { readWatched } from "./watched";
+import {
+  onWatchedChange,
+  readWatched,
+  readWatchedMap,
+  resumeSecondFor,
+} from "./watched";
+import {
+  exportMomentsMarkdown,
+  onMomentsChange,
+  readMoments,
+  type SavedMoment,
+} from "./moments";
 import "./Library.css";
 
 const number = (n: number) => n.toLocaleString("en-US");
@@ -45,6 +56,7 @@ function BrowseRows({
   picks,
   topics,
   people,
+  topicCounts,
   play,
   showTopic,
   showFounder,
@@ -55,11 +67,25 @@ function BrowseRows({
   picks: Clip[];
   topics: Topic[];
   people: [string, number][];
-  play: (id: string) => void;
+  topicCounts?: Record<string, number>;
+  play: (id: string, at?: number) => void;
   showTopic: (id: TopicId) => void;
   showFounder: (name: string) => void;
   showPopular: () => void;
 }) {
+  const [watchedTick, setWatchedTick] = useState(0);
+  const [moments, setMoments] = useState<SavedMoment[]>(readMoments);
+  const [copiedMoments, setCopiedMoments] = useState(false);
+
+  useEffect(() => {
+    const offW = onWatchedChange(() => setWatchedTick((n) => n + 1));
+    const offM = onMomentsChange(() => setMoments(readMoments()));
+    return () => {
+      offW();
+      offM();
+    };
+  }, []);
+
   const shelves = useMemo(() => {
     const top = diversify(
       [...data]
@@ -73,7 +99,16 @@ function BrowseRows({
       ORDER.flatMap((key) => {
         const topic = topics.find((t) => t.id === key);
         return topic
-          ? [[topic.id, { topic, clips: topicRow(data, topic.id, 24, used), size: topicSize(data, topic.id) }] as const]
+          ? [
+              [
+                topic.id,
+                {
+                  topic,
+                  clips: topicRow(data, topic.id, 24, used),
+                  size: topicCounts?.[topic.id] ?? topicSize(data, topic.id),
+                },
+              ] as const,
+            ]
           : [];
       }),
     );
@@ -102,13 +137,30 @@ function BrowseRows({
           "/stills/" + (data.find((clip) => clip.people.includes(name) && clip.poster)?.id ?? "") + ".webp",
       }));
     return { byTopic, top, quick, recent, founders };
-  }, [data, picks, topics, people]);
+  }, [data, picks, topics, people, topicCounts]);
 
-  const watchedIds = readWatched();
+  const watchedMap = useMemo(() => {
+    void watchedTick;
+    return readWatchedMap();
+  }, [watchedTick]);
+  const watchedIds = useMemo(() => {
+    void watchedTick;
+    return readWatched();
+  }, [watchedTick]);
   const watched = watchedIds
     .map((id) => data.find((clip) => clip.id === id))
     .filter((clip): clip is Clip => !!clip)
     .slice(0, 16);
+
+  async function copyMoments() {
+    try {
+      await navigator.clipboard.writeText(exportMomentsMarkdown(location.origin));
+      setCopiedMoments(true);
+      setTimeout(() => setCopiedMoments(false), 2000);
+    } catch {
+      /* ignore */
+    }
+  }
 
   const seeAll = (label: string, onClick: () => void) => (
     <button className="shelf-all" onClick={onClick}>
@@ -132,9 +184,51 @@ function BrowseRows({
 
       {watched.length > 0 && (
         <Row title="Keep watching" note="Picked up where you left off">
-          {watched.map((clip) => (
-            <li key={clip.id}>
-              <Card c={clip} curated={false} open={() => play(clip.id)} />
+          {watched.map((clip) => {
+            const entry = watchedMap.get(clip.id);
+            const dur = entry?.duration || clip.seconds;
+            const prog = entry && dur > 0 ? entry.t / dur : undefined;
+            return (
+              <li key={clip.id}>
+                <Card
+                  c={clip}
+                  curated={false}
+                  progress={prog}
+                  open={() => play(clip.id, resumeSecondFor(clip.id))}
+                />
+              </li>
+            );
+          })}
+        </Row>
+      )}
+
+      {moments.length > 0 && (
+        <Row
+          title="Saved moments"
+          note="Bookmarked transcript lines kept in this browser"
+          action={
+            <button className="shelf-all" type="button" onClick={copyMoments}>
+              {copiedMoments ? <Check size={13} /> : <Copy size={13} />}
+              {copiedMoments ? "Copied Markdown" : "Export Markdown"}
+            </button>
+          }
+        >
+          {moments.slice(0, 16).map((m) => (
+            <li key={m.clipId + "@" + m.t}>
+              <button
+                type="button"
+                className="saved-moment-card"
+                onClick={() => play(m.clipId, m.t)}
+              >
+                <span className="saved-moment-time">
+                  <Play size={10} fill="currentColor" /> {clock(m.t)}
+                </span>
+                <blockquote>“{m.text}”</blockquote>
+                <span className="saved-moment-meta">
+                  <strong>{m.founder || "Founder Prism"}</strong>
+                  <small>{m.title}</small>
+                </span>
+              </button>
             </li>
           ))}
         </Row>

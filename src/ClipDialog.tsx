@@ -9,9 +9,11 @@ import {
   type Ref,
 } from "react";
 import {
+  Bookmark,
   Check,
   ChevronDown,
   ChevronRight,
+  Copy,
   Download,
   FileText,
   Maximize,
@@ -28,8 +30,27 @@ import { portraitCredits } from "./portraitCredits";
 import { track } from "./analytics";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { clock, still, type Clip, type Cue } from "./types";
+import { topicsFor, type TopicId } from "./library/topics";
+import { rememberWatched } from "./library/watched";
+import { hasMoment, onMomentsChange, toggleMoment } from "./library/moments";
 
 import { usesMobilePlayer } from "./mobilePlayer";
+
+const TOPIC_LABELS: Record<TopicId, string> = {
+  ideas: "Starting",
+  product: "Product",
+  growth: "Growth",
+  hiring: "Hiring",
+  leadership: "Leadership",
+  fundraising: "Fundraising",
+  strategy: "Strategy",
+  resilience: "Resilience",
+  mindset: "Mindset",
+  ai: "AI",
+  wealth: "Wealth",
+  life: "Life",
+  stories: "Stories",
+};
 
 // Transcript cues start with "Name: " when the speaker changes. The label is
 // shown once per change, and only when more than one person speaks.
@@ -91,6 +112,7 @@ export function ClipDialog({
   clip,
   close,
   founder,
+  onSelectTopic,
   expandPlayer,
   related = [],
   openRelated,
@@ -100,6 +122,7 @@ export function ClipDialog({
   clip: Clip;
   close: () => void;
   founder: (name: string) => void;
+  onSelectTopic?: (id: TopicId) => void;
   expandPlayer: Ref<(prepared?: PreparedOpen) => boolean>;
   related?: Clip[];
   openRelated?: (id: string, expand?: boolean) => void;
@@ -292,6 +315,15 @@ export function ClipDialog({
   }
 
   const [activeCue, setActiveCue] = useState(-1);
+  const [copiedCue, setCopiedCue] = useState(-1);
+  const [momentTick, setMomentTick] = useState(0);
+  const cueRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const lastSavedAt = useRef(0);
+  useEffect(() => onMomentsChange(() => setMomentTick((n) => n + 1)), []);
+  useEffect(() => {
+    if (standby || activeCue < 0) return;
+    cueRefs.current[activeCue]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [activeCue, standby]);
   const transcript = "/transcripts/" + clip.id;
   // The library list leaves transcripts out; each clip fetches its own.
   const hasCues = (clip.cues ?? clip.segments?.length ?? 0) > 0;
@@ -394,8 +426,43 @@ export function ClipDialog({
       }
     }
   }
-  // Lock screen and Control Center show the clip and can skip to the next one.
+  // Keyboard playback shortcuts while the dialog is open.
   const next = related[0]?.id;
+  useEffect(() => {
+    if (standby) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const media = video.current;
+      if (!media) return;
+      const k = e.key.toLowerCase();
+      if (k === "k" || (e.key === " " && tag !== "BUTTON" && tag !== "A")) {
+        e.preventDefault();
+        if (media.paused) void media.play().catch(() => {});
+        else media.pause();
+      } else if (k === "j" || (e.key === "ArrowLeft" && tag !== "BUTTON")) {
+        e.preventDefault();
+        media.currentTime = Math.max(0, media.currentTime - 5);
+      } else if (k === "l" || (e.key === "ArrowRight" && tag !== "BUTTON")) {
+        e.preventDefault();
+        media.currentTime = Math.min(media.duration || media.currentTime + 5, media.currentTime + 5);
+      } else if (k === "m") {
+        e.preventDefault();
+        media.muted = !media.muted;
+      } else if (k === "c" && media.textTracks[0]) {
+        e.preventDefault();
+        media.textTracks[0].mode = media.textTracks[0].mode === "showing" ? "hidden" : "showing";
+      } else if (k === "n" && next && openRelated) {
+        e.preventDefault();
+        openRelated(next, false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [standby, next, openRelated]);
+
+  // Lock screen and Control Center show the clip and can skip to the next one.
   useEffect(() => {
     if (standby || !("mediaSession" in navigator)) return;
     const session = navigator.mediaSession;
@@ -572,6 +639,11 @@ export function ClipDialog({
                 if (media.readyState >= 1 && !media.error) {
                   position.current = media.currentTime;
                   highlightCue(media.currentTime);
+                  const now = performance.now();
+                  if (!standby && now - lastSavedAt.current > 2000) {
+                    lastSavedAt.current = now;
+                    rememberWatched(clip.id, media.currentTime, media.duration || clip.seconds);
+                  }
                 }
               }}
               onLoadedMetadata={(e) => {
@@ -656,6 +728,23 @@ export function ClipDialog({
               })}
             </div>
           )}
+          {(() => {
+            const clipTopics = topicsFor(clip.id)?.s ? topicsFor(clip.id)?.t ?? [] : [];
+            if (!clipTopics.length || !onSelectTopic) return null;
+            return (
+              <div className="clip-topics" aria-label="Clip topics">
+                {clipTopics.map((tid) => (
+                  <button
+                    key={tid}
+                    type="button"
+                    onClick={() => onSelectTopic(tid)}
+                  >
+                    {TOPIC_LABELS[tid] ?? tid}
+                  </button>
+                ))}
+              </div>
+            );
+          })()}
           <div className="clip-actions">
             <button className="share-clip" onClick={share}>
               {shareNote ? <Check size={16} /> : <Share size={16} />}
@@ -773,22 +862,78 @@ export function ClipDialog({
               ) : segments.length === 0 ? (
                 <p className="transcript-empty">No spoken transcript for this clip.</p>
               ) : (
-                <div className="cues">
-                  {lines.map((s, i) => (
-                    <button
-                      className="cue-row"
-                      key={i}
-                      aria-current={activeCue === i ? "time" : undefined}
-                      aria-label={`Play from ${clock(s.t)}: ${s.text}`}
-                      onClick={() => seek(s.t)}
-                    >
-                      <time>{clock(s.t)}</time>
-                      <span>
-                        {s.label && <b className="cue-speaker">{s.label}</b>}
-                        {s.text}
-                      </span>
-                    </button>
-                  ))}
+                <div className="cues" data-moment-tick={momentTick}>
+                  {lines.map((s, i) => {
+                    const bookmarked = hasMoment(clip.id, s.t);
+                    return (
+                      <div
+                        className="cue-item"
+                        key={i}
+                        ref={(el) => {
+                          cueRefs.current[i] = el;
+                        }}
+                        aria-current={activeCue === i ? "time" : undefined}
+                      >
+                        <button
+                          className="cue-row"
+                          type="button"
+                          aria-label={`Play from ${clock(s.t)}: ${s.text}`}
+                          onClick={() => seek(s.t)}
+                        >
+                          <time>{clock(s.t)}</time>
+                          <span>
+                            {s.label && <b className="cue-speaker">{s.label}</b>}
+                            {s.text}
+                          </span>
+                        </button>
+                        <span className="cue-tools">
+                          <button
+                            type="button"
+                            className="cue-tool"
+                            aria-label={`Copy quote at ${clock(s.t)}`}
+                            title="Copy quote and link"
+                            onClick={() => {
+                              const url =
+                                location.origin +
+                                "/?clip=" +
+                                clip.id +
+                                (Math.floor(s.t) > 0 ? "&t=" + Math.floor(s.t) : "");
+                              const by = s.label || clip.people.join(" & ") || "Founder Prism";
+                              const quote = `"${s.text}" — ${by} (${clock(s.t)}) ${url}`;
+                              void navigator.clipboard
+                                ?.writeText(quote)
+                                .then(() => {
+                                  setCopiedCue(i);
+                                  track("share", { method: "cue_quote", item_id: clip.id });
+                                  setTimeout(() => setCopiedCue((curr) => (curr === i ? -1 : curr)), 1600);
+                                })
+                                .catch(() => {});
+                            }}
+                          >
+                            {copiedCue === i ? <Check size={13} /> : <Copy size={13} />}
+                          </button>
+                          <button
+                            type="button"
+                            className="cue-tool"
+                            aria-pressed={bookmarked}
+                            aria-label={bookmarked ? `Remove bookmark at ${clock(s.t)}` : `Bookmark moment at ${clock(s.t)}`}
+                            title={bookmarked ? "Bookmarked" : "Bookmark moment"}
+                            onClick={() => {
+                              toggleMoment({
+                                clipId: clip.id,
+                                t: s.t,
+                                text: s.text,
+                                founder: s.label || clip.people.join(" & "),
+                                title,
+                              });
+                            }}
+                          >
+                            <Bookmark size={13} fill={bookmarked ? "currentColor" : "none"} />
+                          </button>
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
