@@ -164,7 +164,7 @@ The build writes `sitemap.xml` (every route in `shared/seo.mjs`) and `robots.txt
 
 ## Brand assets
 
-The navigation, favicon, and social preview use the official Design Prism artwork. The site serves local copies of the [original favicon](https://www.design-prism.com/favicon-rounded.png) and [1200 × 630 sharing image](https://www.design-prism.com/prism-opengraph.png). Open Graph and X cards read the image from the static HTML head, including on clip deep links.
+The navigation and [favicon](https://www.design-prism.com/favicon-rounded.png) use the official Design Prism artwork. The [1200 × 630 sharing image](public/founder-prism-share.png) pairs the Founder Prism title with the ASCII brain from the homepage. Open Graph and X cards read the image from the static HTML head, including on clip deep links.
 
 ## Hero artwork
 
