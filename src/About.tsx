@@ -24,25 +24,53 @@ export default function About() {
           <span aria-hidden="true" className="heading-period">.</span>
         </h1>
         <p className="about-lead">
-          Founder Prism is a free, searchable video library of firsthand advice
-          from the world’s best builders — created by{" "}
-          <a href="https://design-prism.com">Prism</a> for founders and the AI
-          agents working alongside them.
+          I spent my first three years building Prism cutting clips from founder
+          interviews. Whenever thirty seconds helped me make a decision, I saved
+          those thirty seconds so I could watch them again.
+        </p>
+        <p className="about-byline">
+          Enzo Sison, founder of <a href="https://design-prism.com">Prism</a>
+        </p>
+        <h2>How the study folder became a library</h2>
+        <p>
+          Running a one-person company meant I had no co-founder across the desk
+          when I needed to talk through pricing or decide which project to keep.
+          I’d ask ChatGPT, then go looking for a founder who had faced the same
+          decision. Sometimes the part I needed was buried in a three-hour interview.
         </p>
         <p>
-          It started with short clips Prism shared on Instagram and TikTok. A
-          founder would explain a hard call in fifteen seconds, then disappear
-          into the feed. Founder Prism gives those moments a permanent home.
+          I started posting my clips on Instagram and TikTok. By the time the
+          collection reached 1,364 clips, those posts had been watched more than
+          22.5 million times. People were saving the same moments I was. I wanted
+          someone who remembered a few words from a clip to be able to find it
+          months later. That’s why Founder Prism is free and searchable by transcript.
+        </p>
+        <figure className="about-lineage">
+          <img
+            src="/art/avatar-lineage.webp"
+            width={1448}
+            height={1086}
+            alt="Aang faces a long line of past Avatars stretching into the distance."
+          />
+          <figcaption>
+            In <cite>Avatar: The Last Airbender</cite>, Aang can draw on the lives
+            of the Avatars who came before him. That’s how I picture using this archive.
+          </figcaption>
+        </figure>
+        <h2>A clip to bring to your next decision</h2>
+        <p>
+          Say you’re stuck between two bad options. In one of my saved clips,
+          Airbnb co-founder Brian Chesky says, “The third option is one you
+          haven’t come up with yet.” You can{" "}
+          <a href="/?clip=ig-18032781932877829&amp;t=4.14">hear him say it at 0:04</a>{" "}
+          or play the whole clip to hear how he gets there.
         </p>
         <p>
-          Every clip is indexed word for word. Browse by founder or topic,
-          search the transcripts, and jump to the exact second someone said it —
-          no algorithm, no paywall, no sign-in.
-        </p>
-        <p>
-          Your AI agent can read the exact same archive over MCP to compare
-          perspectives, check the original wording, and bring back a timestamped
-          clip you can watch for yourself.
+          You can give your AI agent the same archive through the free MCP
+          connection. Tell it the two options you’re weighing and ask it to find
+          founders who approached a similar choice differently. It can bring back
+          their words and links to the exact moments, so you can judge which
+          advice fits your situation.
         </p>
         <div className="about-links">
           <a href="/#library">

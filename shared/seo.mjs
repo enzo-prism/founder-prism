@@ -23,10 +23,10 @@ export const ROUTE_META = {
     path: "/about",
     title: "About — Founder Prism",
     description:
-      "The story behind Founder Prism: a free, permanent video archive of 1,300+ founder clips and transcripts by Prism — built for builders and AI agents.",
+      "How Enzo Sison turned three years of saved founder interviews into a free, searchable clip library for founders and their AI agents.",
     ogTitle: "About — Founder Prism",
     ogDescription:
-      "A free, permanent home for 1,300+ founder video clips and full transcripts — built by Prism for founders and AI agents.",
+      "Enzo Sison started clipping interviews to help him run Prism solo. Those moments became a free library you and your AI agent can search.",
     canonical: SITE_ORIGIN + "/about",
   },
   "/founders": {
