@@ -12,12 +12,13 @@ for (const value of urlList) {
   const url = new URL(value);
   if (url.origin !== SITE_ORIGIN || url.username || url.password || url.hash) throw new Error("Expected canonical Founder Prism URLs.");
 }
-const proof = await fetch(SITE_ORIGIN + "/" + key + ".txt");
+const keyLocation = SITE_ORIGIN + "/" + key + ".txt";
+const proof = await fetch(keyLocation);
 if (!proof.ok || (await proof.text()).trim() !== key) throw new Error("The live site is not serving the configured verification file.");
 const result = await fetch("https://api.indexnow.org/indexnow", {
   method: "POST",
-  headers: { "content-type": "application/json; charset=utf-8" },
-  body: JSON.stringify({ host: new URL(SITE_ORIGIN).host, key, urlList }),
+  headers: { "content-type": "application/json; charset=utf-8", "user-agent": "FounderPrism-IndexNow/1.0" },
+  body: JSON.stringify({ host: new URL(SITE_ORIGIN).host, key, keyLocation, urlList }),
 });
 if (!result.ok) throw new Error("IndexNow returned HTTP " + result.status);
 console.log("IndexNow received " + urlList.length + " changed URLs (HTTP " + result.status + ").");
