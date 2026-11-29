@@ -228,3 +228,11 @@ The application and MCP server code are MIT licensed. Video recordings, stills, 
 ### Native iPhone watch links
 
 The production hosts `founderprism.app` and `open.founderprism.app` serve the Apple association file for `app.founderprism.ios`. A shared watch URL carries the clip ID and optional `t` in seconds. The iPhone clip action points to the second host so a tap from Safari can hand off to the native player. A browser that handles the link follows a temporary redirect back to the same web clip and time. The app can fetch one lightweight record from `/api/clip?format=json&clip={id}` without waiting for the full catalog.
+
+## Founder Club for iPhone
+
+The optional TestFlight membership uses Clerk for identity and a dedicated Neon database for private saved-video lists. Public playback, search and the public MCP server work independently. Member requests to `/api/club` require a current Clerk session. The private MCP endpoint at `/api/club-agent` accepts a member-issued read-only bearer key. It lists only that member’s saved clips, with public watch and transcript links. The database stores only the key digest. Replacement, revocation and account deletion disable future reads. See the [Founder Club privacy page](https://founderprism.app/club-privacy/).
+
+Apply `scripts/club/schema.sql` to the dedicated database for the deployment. The service reads `DATABASE_URL`, `CLERK_SECRET_KEY`, and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`. The TestFlight pilot uses an isolated Clerk development instance. A public App Store release needs a production issuer, matching native registration, production Google credentials and matching backend keys.
+
+`node --env-file=<private-env-file> scripts/club/check.mjs` exercises duplicate saves, two-member isolation, read-only agent access, revocation, and account deletion using disposable Clerk development users. Supply `CLUB_CHECK_ORIGIN` to exercise a deployed API using the same beta instance. The script removes its test records.

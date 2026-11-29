@@ -15,8 +15,10 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@clerk/backend": "^3.33.1",
     "@huggingface/tokenizers": "0.2.0",
     "@modelcontextprotocol/server": "^2.4.0",
+    "@neondatabase/serverless": "^1.2.2",
     "@tailwindcss/vite": "^4.3.5",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
