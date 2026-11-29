@@ -175,7 +175,7 @@ try {
   assert.equal(sample.status(), 206);
   assert((await sample.body()).includes(Buffer.from("ftyp")));
   const transcript = await dialog
-    .getByRole("link", { name: "Download TXT" })
+    .getByRole("link", { name: "Download transcript" })
     .getAttribute("href");
   assert(
     (

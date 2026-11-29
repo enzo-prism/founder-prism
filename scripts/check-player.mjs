@@ -178,7 +178,7 @@ async function verify(engineName) {
         () => window.testVideo === document.querySelector(".player-pane video"),
       ),
     );
-    await phone.getByRole("link", { name: "Download TXT" }).waitFor();
+    await phone.getByRole("link", { name: "Download transcript" }).waitFor();
     console.log(
       engineName +
         " passed playback, seeking, version changes, recovery, and phone rotation.",

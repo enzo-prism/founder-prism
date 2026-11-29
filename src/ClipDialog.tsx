@@ -4,24 +4,64 @@ import {
   useImperativeHandle,
   useRef,
   useState,
+  type CSSProperties,
   type Ref,
 } from "react";
 import {
   Check,
   ChevronDown,
+  ChevronRight,
   Download,
   FileText,
   Maximize,
-  Play,
   RotateCw,
   Share,
   X,
 } from "lucide-react";
 import { CoverArt } from "./CoverArt";
+import { companies } from "./companyCredits";
+import { portraitCredits } from "./portraitCredits";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { clock, still, type Clip, type Cue } from "./types";
 
 import { usesMobilePlayer } from "./mobilePlayer";
+
+// Transcript cues start with "Name: " when the speaker changes. The label is
+// shown once per change, and only when more than one person speaks.
+function speakerCues(cues: Cue[], people: string[]) {
+  let current: string | null = null;
+  const rows = cues.map((cue) => {
+    const match = /^([^:]{2,60}):\s+/.exec(cue.text);
+    let text = cue.text;
+    if (match) {
+      const name = match[1];
+      const known =
+        people.includes(name) ||
+        portraitCredits.has(name) ||
+        companies.has(name) ||
+        /^Speaker [A-Z] \(unidentified\)$/.test(name) ||
+        name === "Unassigned speaker";
+      if (known) {
+        current = name.replace(/ \(unidentified\)$/, "").replace("Unassigned speaker", "Unknown speaker");
+        text = cue.text.slice(match[0].length);
+      }
+    }
+    return { ...cue, text, speaker: current };
+  });
+  const voices = new Set(rows.map((r) => r.speaker).filter(Boolean));
+  return rows.map((row, i) => ({
+    ...row,
+    label: voices.size > 1 && row.speaker && row.speaker !== rows[i - 1]?.speaker ? row.speaker : null,
+  }));
+}
+
+function shortDate(date?: string) {
+  if (!date) return "";
+  const d = new Date(date + "T12:00:00");
+  return Number.isNaN(d.getTime())
+    ? ""
+    : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
 
 type SafariVideo = HTMLVideoElement & {
   webkitEnterFullscreen?: () => void;
@@ -48,7 +88,10 @@ export function ClipDialog({
   const [fallback, setFallback] = useState(false);
   const video = useRef<SafariVideo>(null);
   const pane = useRef<HTMLDivElement>(null);
+  const copy = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
+  // Width over height, learned from the video; most clips are vertical.
+  const [ratio, setRatio] = useState(9 / 16);
   const trySafariOnLoad = useRef(false);
   const tappedVideo = useRef(false);
   const hasExpanded = useRef(false);
@@ -187,6 +230,10 @@ export function ClipDialog({
     };
   }, [segments, transcript]);
   const cues = segments ?? [];
+  const lines = speakerCues(cues, clip.people);
+  const [tab, setTab] = useState<"transcript" | "next">(
+    !hasCues && related.length > 0 ? "next" : "transcript",
+  );
   function highlightCue(time: number) {
     let index = cues.length - 1;
     while (index >= 0 && cues[index].t > time) index--;
@@ -276,8 +323,29 @@ export function ClipDialog({
         aria-label={title}
         showCloseButton={!expanded}
         finalFocus={false}
+        // Start on the scrolling details, not a ring around the first button.
+        initialFocus={() => (copy.current?.offsetParent ? copy.current : true)}
       >
-        <div className="player-pane" ref={pane}>
+        {!expanded && (
+          <div className="clip-bar">
+            <button type="button" onClick={close} aria-label="Close clip">
+              <ChevronDown size={26} strokeWidth={2} />
+            </button>
+            <button type="button" onClick={share} aria-label="Share clip">
+              {shareNote ? <Check size={21} /> : <Share size={21} />}
+            </button>
+            {shareNote && (
+              <span className="clip-toast" role="status">
+                {shareNote}
+              </span>
+            )}
+          </div>
+        )}
+        <div
+          className="player-pane"
+          ref={pane}
+          style={{ "--ratio": ratio } as CSSProperties}
+        >
           {expanded && (
             <>
               <button className="watch-details" onClick={showDetails}>
@@ -365,6 +433,8 @@ export function ClipDialog({
                   }
                 }
                 const media = e.currentTarget;
+                if (media.videoWidth && media.videoHeight)
+                  setRatio(media.videoWidth / media.videoHeight);
                 const saved = playback.current;
                 media.playbackRate = saved.rate;
                 if (media.volume !== saved.volume) media.volume = saved.volume;
@@ -397,32 +467,62 @@ export function ClipDialog({
             </div>
           )}
         </div>
-        <div className="clip-copy">
+        <div className="clip-copy" ref={copy} tabIndex={-1}>
           <DialogTitle className="detail-heading">{title}</DialogTitle>
-          {(clip.people.length > 0 || clip.tags?.includes("Popular")) && (
+          <p className="clip-meta">
+            {[clip.seconds > 0 ? clock(clip.seconds) : "", shortDate(clip.date)]
+              .filter(Boolean)
+              .join(" · ")}
+            {clip.tags?.includes("Popular") && (
+              <span className="detail-popular">Popular</span>
+            )}
+          </p>
+          {clip.people.length > 0 && (
             <div className="credits">
-              {clip.people.map((name) => (
-                <button key={name} onClick={() => founder(name)}>
-                  {name}
-                </button>
-              ))}
-              {clip.tags?.includes("Popular") && (
-                <span className="detail-popular">Popular</span>
-              )}
+              {clip.people.map((name) => {
+                const portrait = portraitCredits.get(name)?.image;
+                const company = companies.get(name)?.company;
+                return (
+                  <button
+                    key={name}
+                    onClick={() => founder(name)}
+                    aria-label={"More clips from " + name}
+                  >
+                    {portrait ? (
+                      <img src={portrait} alt="" loading="lazy" />
+                    ) : (
+                      <span className="credit-initial" aria-hidden="true">
+                        {name.charAt(0)}
+                      </span>
+                    )}
+                    <span className="credit-name">
+                      <strong>{name}</strong>
+                      {company && <small>{company}</small>}
+                    </span>
+                    <ChevronRight size={18} className="credit-go" aria-hidden="true" />
+                  </button>
+                );
+              })}
             </div>
           )}
           <div className="clip-actions">
             <button className="share-clip" onClick={share}>
-              {shareNote ? <Check size={15} /> : <Share size={15} />}
+              {shareNote ? <Check size={16} /> : <Share size={16} />}
               <span aria-live="polite">{shareNote || "Share"}</span>
             </button>
             <button className="phone-expand" onClick={expand}>
-              <Maximize size={15} /> Full screen
+              <Maximize size={16} /> Full screen
             </button>
-            <a href={source.downloadUrl} download>
-              <Download size={15} />
-              Download video
+            <a href={source.downloadUrl} download aria-label="Download video">
+              <Download size={16} />
+              Download
             </a>
+            {hasCues && (
+              <a href={transcript + ".txt"} download aria-label="Download transcript">
+                <FileText size={16} />
+                Transcript
+              </a>
+            )}
             {clip.sources.length > 1 && (
               <select
                 aria-label="Video version"
@@ -444,43 +544,83 @@ export function ClipDialog({
               </select>
             )}
           </div>
-          <div className="transcript-head">
-            <h3>Transcript</h3>
-            <a className="transcript-link" href={transcript + ".txt"} download>
-              <FileText size={14} />
-              Download TXT
-            </a>
+          <div
+            className="clip-tabs"
+            role="tablist"
+            aria-label="Clip sections"
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+              if (!related.length || !openRelated) return;
+              const nextTab = tab === "transcript" ? "next" : "transcript";
+              setTab(nextTab);
+              document.getElementById("clip-tab-" + nextTab)?.focus();
+            }}
+          >
+            <button
+              id="clip-tab-transcript"
+              role="tab"
+              aria-selected={tab === "transcript"}
+              aria-controls="clip-panel-transcript"
+              tabIndex={tab === "transcript" ? 0 : -1}
+              onClick={() => setTab("transcript")}
+            >
+              Transcript
+            </button>
+            {related.length > 0 && openRelated && (
+              <button
+                id="clip-tab-next"
+                role="tab"
+                aria-selected={tab === "next"}
+                aria-controls="clip-panel-next"
+                tabIndex={tab === "next" ? 0 : -1}
+                onClick={() => setTab("next")}
+              >
+                Up next
+              </button>
+            )}
           </div>
-          {!segments ? (
-            <p className="transcript-empty" role="status">Loading transcript…</p>
-          ) : segments.length === 0 ? (
-            <p className="transcript-empty">No spoken transcript available.</p>
-          ) : (
-            <div className="cues">
-              {segments.map((s, i) => (
-                <button
-                  className="cue-row"
-                  key={i}
-                  aria-current={activeCue === i ? "time" : undefined}
-                  aria-label={`Play from ${clock(s.t)}: ${s.text}`}
-                  onClick={() => seek(s.t)}
-                >
-                  <time>
-                    <Play size={9} />
-                    {clock(s.t)}
-                  </time>
-                  <span>{s.text}</span>
-                </button>
-              ))}
+          {tab === "transcript" ? (
+            <div
+              id="clip-panel-transcript"
+              role="tabpanel"
+              aria-labelledby="clip-tab-transcript"
+              className="clip-panel"
+            >
+              {!segments ? (
+                <p className="transcript-empty" role="status">Loading transcript…</p>
+              ) : segments.length === 0 ? (
+                <p className="transcript-empty">No spoken transcript for this clip.</p>
+              ) : (
+                <div className="cues">
+                  {lines.map((s, i) => (
+                    <button
+                      className="cue-row"
+                      key={i}
+                      aria-current={activeCue === i ? "time" : undefined}
+                      aria-label={`Play from ${clock(s.t)}: ${s.text}`}
+                      onClick={() => seek(s.t)}
+                    >
+                      <time>{clock(s.t)}</time>
+                      <span>
+                        {s.label && <b className="cue-speaker">{s.label}</b>}
+                        {s.text}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
-          {related.length > 0 && openRelated && (
-            <section className="up-next" aria-labelledby="up-next-title">
-              <h3 id="up-next-title">Up next</h3>
+          ) : (
+            <div
+              id="clip-panel-next"
+              role="tabpanel"
+              aria-labelledby="clip-tab-next"
+              className="clip-panel up-next"
+            >
               <ul>
                 {related.map((c) => (
                   <li key={c.id}>
-                    <button onClick={() => openRelated(c.id)}>
+                    <button onClick={() => openRelated?.(c.id)}>
                       <span className="up-next-art">
                         <CoverArt clip={c} />
                         {c.seconds > 0 && <span className="duration">{clock(c.seconds)}</span>}
@@ -493,7 +633,7 @@ export function ClipDialog({
                   </li>
                 ))}
               </ul>
-            </section>
+            </div>
           )}
         </div>
       </DialogContent>

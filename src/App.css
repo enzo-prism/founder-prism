@@ -771,24 +771,6 @@ footer a svg {
   .people-list {
     grid-template-columns: repeat(2, 1fr);
   }
-  .clip-dialog {
-    display: block !important;
-    overflow: auto;
-    max-height: 92dvh;
-  }
-  .player-pane {
-    height: 35dvh;
-    min-height: 220px;
-  }
-  .clip-copy {
-    max-height: unset;
-    padding: 20px;
-  }
-  .clip-dialog > [data-slot="dialog-close"] {
-    position: fixed;
-    top: 9px;
-    right: 9px;
-  }
   .archive-count {
     font-size: 10px;
   }
@@ -896,19 +878,6 @@ footer a svg {
 .clip-actions a:hover,
 .transcript-link:hover {
   background: #303030;
-}
-.transcript-head {
-  border-top: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 18px;
-  padding-top: 12px;
-}
-.transcript-head h3 {
-  border: 0;
-  padding: 0;
-  margin: 0;
 }
 .player-pane video {
   background: #000;
@@ -1019,9 +988,6 @@ body {
   }
   .spotlight h2 {
     font-size: 32px;
-  }
-  .clip-dialog .clip-copy {
-    background: #101010;
   }
   .agent-link svg {
     display: none;
@@ -1220,40 +1186,12 @@ nav > a {
 }
 
 @media (max-width: 670px) {
-  .clip-dialog {
-    display: flex !important;
-    flex-direction: column;
-    max-height: min(94dvh, 880px);
-    overflow: hidden;
-  }
-  .clip-dialog .player-pane {
-    height: clamp(155px, 29dvh, 300px);
-    min-height: 0;
-    flex: none;
-  }
-  .clip-dialog .clip-copy {
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 19px max(16px, 4vw) max(20px, env(safe-area-inset-bottom));
-  }
-  .clip-dialog > [data-slot="dialog-close"] {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    width: 44px;
-    height: 44px;
-    background: #111e;
-  }
   .clip-actions a,
   .clip-actions button,
   .clip-actions select,
   .transcript-link,
   .code-box button {
     min-height: 44px;
-  }
-  .credits button {
-    min-height: 32px;
   }
   .code-box button {
     min-width: 44px;
@@ -1389,9 +1327,6 @@ nav > a {
     min-height: 44px;
     display: grid;
     place-items: center;
-  }
-  .clip-dialog .player-pane {
-    height: clamp(155px, 34dvh, 345px);
   }
 }
 
@@ -1582,16 +1517,6 @@ nav > a {
 .clip-actions .share-clip {
   display: inline-flex;
 }
-.clip-actions .share-clip,
-.clip-actions .phone-expand {
-  align-items: center;
-  gap: 6px;
-  border: 1px solid #444;
-  border-radius: 5px;
-  padding: 6px 10px;
-  color: #eee;
-  font-size: 12px;
-}
 .clip-actions .share-clip {
   border-color: #ededed;
   background: #ededed;
@@ -1699,41 +1624,6 @@ nav > a {
   color: #fff;
 }
 
-/* On phones the clip opens as a full-height sheet, with the video at its own
-   (usually vertical) shape and the transcript scrolling beneath. */
-@media (max-width: 670px) {
-  .clip-dialog:not(.watch-mode) {
-    top: 0 !important;
-    left: 0 !important;
-    translate: none !important;
-    width: 100% !important;
-    max-width: none !important;
-    height: 100dvh;
-    max-height: none !important;
-    border: 0;
-    border-radius: 0;
-  }
-  .clip-dialog:not(.watch-mode) .player-pane {
-    height: min(52svh, calc(100vw * 16 / 9));
-    padding-top: env(safe-area-inset-top);
-    background: #000;
-  }
-  .clip-dialog > [data-slot="dialog-close"] {
-    top: max(8px, env(safe-area-inset-top));
-    right: 8px;
-  }
-  .clip-actions .share-clip,
-  .clip-actions .phone-expand,
-  .clip-actions a {
-    min-height: 44px;
-    padding-inline: 14px;
-    font-size: 14px;
-  }
-  .up-next button {
-    min-height: 72px;
-  }
-}
-
 /* ---------- Library header on phones ---------- */
 @media (max-width: 670px) {
   .archive {
@@ -1802,5 +1692,390 @@ nav > a {
   .about-links a {
     display: inline-flex;
     align-items: center;
+  }
+}
+
+/* ---------- Clip view ---------- */
+.clip-dialog {
+  outline: none;
+}
+.clip-bar {
+  display: none;
+}
+.clip-copy {
+  --pad: 27px;
+  --clip-bg: #111;
+  /* Safari insets sticky children by the scroller's padding, so the top gap
+     lives on the heading instead. */
+  padding-top: 0 !important;
+  outline: none;
+}
+.clip-copy > .detail-heading {
+  padding-top: 31px;
+}
+.clip-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  color: #8c8c8c;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.clip-meta .detail-popular {
+  align-self: auto;
+}
+
+.credits {
+  display: grid;
+  gap: 0;
+  margin: 12px 0 0;
+}
+.credits button {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 16px);
+  min-height: 56px;
+  margin-inline: -8px;
+  padding: 8px;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  transition: background-color 0.2s;
+}
+.credits button:hover,
+.credits button:focus-visible {
+  background: #1c1c1c;
+}
+.credits img,
+.credit-initial {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #222;
+  object-fit: cover;
+  object-position: 50% 25%;
+  filter: grayscale(1) contrast(1.05);
+}
+.credit-initial {
+  display: grid;
+  place-items: center;
+  color: #bbb;
+  font-size: 16px;
+  font-weight: 600;
+}
+.credit-name {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.credit-name strong,
+.credit-name small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.credit-name strong {
+  color: #f2f2f2;
+  font-size: 15px;
+  font-weight: 600;
+}
+.credit-name small {
+  color: #8c8c8c;
+  font-size: 13px;
+}
+.credit-go {
+  color: #5f5f5f;
+}
+
+.clip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.clip-actions a,
+.clip-actions button,
+.clip-actions select {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 999px;
+  background: #232323;
+  color: #f0f0f0;
+  font-size: 13.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background-color 0.2s,
+    scale 0.15s;
+}
+.clip-actions a:hover,
+.clip-actions button:hover {
+  background: #303030;
+}
+.clip-actions a:active,
+.clip-actions button:active {
+  scale: 0.97;
+}
+.clip-actions .share-clip {
+  border: 0;
+  background: #ededed;
+  color: #080808;
+  font-weight: 600;
+}
+.clip-actions .share-clip:hover {
+  background: #fff;
+}
+.clip-actions .phone-expand {
+  border: 0;
+}
+.clip-actions select {
+  appearance: auto;
+  padding-inline: 12px;
+}
+
+.clip-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 24px;
+  margin: 20px calc(-1 * var(--pad)) 0;
+  padding: 0 var(--pad);
+  border-bottom: 1px solid #262626;
+  background: var(--clip-bg);
+}
+.clip-tabs button {
+  position: relative;
+  height: 46px;
+  padding: 0 1px;
+  color: #8c8c8c;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: color 0.2s;
+}
+.clip-tabs button:hover {
+  color: #ddd;
+}
+.clip-tabs button[aria-selected="true"] {
+  color: #fff;
+}
+.clip-tabs button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: #fff;
+}
+.clip-panel {
+  padding-top: 6px;
+}
+.clip-copy .transcript-empty {
+  margin: 18px 0;
+}
+
+.clip-copy .cues {
+  margin: 0;
+}
+.clip-copy .cue-row {
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 12px;
+  width: calc(100% + 16px);
+  min-height: 0;
+  margin-inline: -8px;
+  padding: 10px 8px;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: #9a9a9a;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.clip-copy .cue-row time {
+  display: block;
+  padding-top: 1px;
+  color: #6b6b6b;
+  font: 500 12px/1.95 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.clip-copy .cue-row[aria-current="time"] {
+  background: none;
+  box-shadow: none;
+  color: #fff;
+}
+.clip-copy .cue-row[aria-current="time"] time {
+  color: #fff;
+}
+.cue-speaker {
+  display: block;
+  margin-bottom: 2px;
+  color: #d4d4d4;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .clip-copy .cue-row:hover {
+    background: #1a1a1a;
+    color: #e8e8e8;
+  }
+}
+
+.up-next.clip-panel {
+  margin: 0;
+  padding-top: 8px;
+  border: 0;
+}
+.up-next.clip-panel button {
+  width: calc(100% + 16px);
+  margin-inline: -8px;
+  padding: 8px;
+}
+
+/* On phones the clip is its own full-screen page: a slim bar, the video at its
+   own shape, then everything else scrolling beneath. */
+@media (max-width: 670px) {
+  .clip-dialog:not(.watch-mode) {
+    top: 0 !important;
+    left: 0 !important;
+    translate: none !important;
+    display: flex !important;
+    flex-direction: column;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100dvh;
+    max-height: none !important;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background: #000;
+    box-shadow: none;
+  }
+  .clip-dialog:not(.watch-mode)[data-open] {
+    animation: clip-sheet-in 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .clip-dialog > [data-slot="dialog-close"] {
+    display: none;
+  }
+  .clip-bar {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    height: calc(48px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) max(4px, env(safe-area-inset-right)) 0
+      max(4px, env(safe-area-inset-left));
+    background: #000;
+  }
+  .clip-bar button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: #f2f2f2;
+    transition: background-color 0.15s;
+  }
+  .clip-bar button:active {
+    background: #1f1f1f;
+  }
+  .clip-toast {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + 9px);
+    left: 50%;
+    translate: -50% 0;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: #ededed;
+    color: #080808;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .clip-dialog:not(.watch-mode) .player-pane {
+    flex: none;
+    height: min(56svh, calc(100vw / var(--ratio, 0.5625)));
+    min-height: 0;
+    padding: 0;
+    background: #000;
+  }
+  .clip-dialog:not(.watch-mode) .player-pane video {
+    height: 100%;
+    max-height: none;
+  }
+  .clip-dialog .clip-copy {
+    --pad: 16px;
+    --clip-bg: #000;
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 var(--pad) calc(32px + env(safe-area-inset-bottom));
+    background: #000;
+  }
+  .clip-dialog .clip-copy > .detail-heading {
+    padding: 16px 0 0;
+    color: #f5f5f5;
+    font-family: var(--font-sans);
+    font-size: 20px;
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -0.022em;
+  }
+  .clip-actions {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--pad));
+    padding-inline: var(--pad);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .clip-actions::-webkit-scrollbar {
+    display: none;
+  }
+  .clip-actions .share-clip {
+    display: none;
+  }
+  .clip-actions a,
+  .clip-actions button,
+  .clip-actions select {
+    flex: none;
+    height: 40px;
+    min-height: 40px;
+    font-size: 14px;
+  }
+  .clip-tabs {
+    margin-top: 18px;
+  }
+  .clip-tabs button {
+    height: 48px;
+    font-size: 15px;
+  }
+  .up-next.clip-panel button {
+    grid-template-columns: 124px minmax(0, 1fr);
+    min-height: 0;
+  }
+}
+@keyframes clip-sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clip-dialog:not(.watch-mode)[data-open] {
+    animation: none;
   }
 }
