@@ -44,4 +44,27 @@ try {
   });
   assert.match(await deep.locator("video").evaluate(v => v.currentSrc), /\.public\.blob\.vercel-storage\.com\/avc\//);
   console.log("The timestamped clip reached 60 seconds with the catalog unavailable.");
+
+  if (new URL(base).hostname === "founderprism.app") {
+    // Exercise the real production measurement settings while keeping this test out of GA.
+    const metrics = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await metrics.route("**/*", route => {
+      const host = new URL(route.request().url()).hostname;
+      return host === "founderprism.app" || host.endsWith(".public.blob.vercel-storage.com")
+        ? route.continue() : route.abort();
+    });
+    await metrics.route("**/api/analytics-default", route => route.fulfill({ json: { mode: "cookieless" } }));
+    const measured = await metrics.newPage();
+    await measured.goto(base);
+    await measured.waitForFunction(() => typeof window.gtag === "function");
+    await measured.locator(".card-open").first().tap();
+    await measured.waitForFunction(() => window.dataLayer?.some(event => event[1] === "video_first_frame"));
+    const events = await measured.evaluate(() => window.dataLayer.filter(e => e[1] === "video_first_frame").map(e => e[2]));
+    assert.equal(events.length, 1);
+    assert.equal(events[0].delivery, "cdn");
+    assert.equal(events[0].clip_id, picks[0].clipId);
+    assert(events[0].startup_ms > 0);
+    console.log("First-frame event captured in", events[0].startup_ms, "ms.");
+    await metrics.close();
+  }
 } finally { await browser.close(); }

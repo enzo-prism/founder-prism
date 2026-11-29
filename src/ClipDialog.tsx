@@ -2,7 +2,7 @@ import { displayTitle } from "./discovery";
 import {
   useEffect,
   useImperativeHandle,
-  useLayoutEffect,
+  useCallback,
   useRef,
   useState,
   type CSSProperties,
@@ -208,8 +208,8 @@ export function ClipDialog({
   const prepared = source.id === clip.sources[0].id && attempt === 0 ? intent?.prepared : undefined;
   const delivery = !useProxy && source.playbackUrl ? (prepared ? "prepared" : "cdn") : "proxy";
   const measured = useRef(false);
-  useLayoutEffect(() => {
-    const media = video.current;
+  const attachVideo = useCallback((media: SafariVideo | null) => {
+    video.current = media;
     if (!intent || !media?.requestVideoFrameCallback || measured.current) return;
     const { at, start, from } = intent;
     const ready: VideoFrameRequestCallback = (_, metadata) => {
@@ -226,8 +226,11 @@ export function ClipDialog({
       });
     };
     let frame = media.requestVideoFrameCallback(ready);
-    return () => media.cancelVideoFrameCallback(frame);
-  }, [clip.id, intent, delivery, source.id, attempt, fallback]);
+    return () => {
+      media.cancelVideoFrameCallback(frame);
+      if (video.current === media) video.current = null;
+    };
+  }, [clip.id, intent, delivery]);
 
   function remember(media: HTMLVideoElement | null) {
     if (!media || media.readyState < 1) return;
@@ -437,7 +440,7 @@ export function ClipDialog({
           ) : (
             <video
               key={source.id + "/" + attempt}
-              ref={video}
+              ref={attachVideo}
               src={
                 (!useProxy && (prepared || source.playbackUrl)) || "/api/video?format=avc&id=" +
                 (source.platform === "TikTok" ? "tt-" : "ig-") +
