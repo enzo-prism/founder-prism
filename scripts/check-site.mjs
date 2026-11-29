@@ -51,7 +51,10 @@ try {
   await page.reload();
   await page.evaluate(() => window.scrollTo(0, 90));
   await page.waitForFunction(() => document.querySelector(".mobile-bar")?.dataset.quiet === "false");
-  await tabs.getByRole("link", { name: "Founders" }).click();
+  assert.equal(await tabs.getByRole("link", { name: "MCP" }).getAttribute("href"), "/mcp");
+  // Founders lives in the More sheet.
+  await menu.click();
+  await drawer.getByRole("link", { name: "Founders" }).click();
   await page.getByRole("heading", { name: "Founders", exact: true }).waitFor();
   await page.goto(origin);
   await page.locator(".card-open").first().waitFor();

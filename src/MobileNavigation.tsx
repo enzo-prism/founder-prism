@@ -18,7 +18,7 @@ const tabs = [
   { id: "home", label: "Home", href: "/", icon: House },
   { id: "library", label: "Library", href: "/#library", icon: Library },
   { id: "search", label: "Search", href: "/#search", icon: Search },
-  { id: "founders", label: "Founders", href: "/founders", icon: Users },
+  { id: "mcp", label: "MCP", href: "/mcp", icon: Plug },
 ] as const;
 
 export type LibraryDestination = "home" | "library" | "search";
@@ -119,7 +119,7 @@ export function MobileNavigation({ quietHero = false, current, onNavigate }: Pro
               aria-current={current === id ? "page" : undefined}
               onClick={(event) => {
                 if (!onNavigate || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                if (id === "founders") return;
+                if (id === "mcp") return;
                 event.preventDefault();
                 onNavigate(id);
               }}
