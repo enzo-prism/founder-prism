@@ -49,6 +49,10 @@ try {
   const [status,result]=await rpc(token,{method:"tools/call",params:{name:"list_saved_clips",arguments:{}}});
   assert.equal(status,200);
   assert.equal(JSON.parse(result.result.content[0].text).clips[0].id,clip);
+  const [searchStatus, searchReply]=await rpc(token,{method:"tools/call",params:{name:"search_saved_passages",arguments:{query:"incumbent"}}});
+  assert.equal(searchStatus,200);
+  const hits=JSON.parse(searchReply.result.content[0].text).items;
+  assert.ok(hits.length && hits.every(hit=>hit.id===clip && hit.passage && Number.isFinite(hit.secondsIntoClip)));
   const rotated=(await(await call(a.token,"POST","?action=agent")).json()).token;
   assert.equal((await rpc(token,{method:"tools/list"}))[0],401);
   assert.equal((await call(a.token,"DELETE","?action=agent")).status,200);

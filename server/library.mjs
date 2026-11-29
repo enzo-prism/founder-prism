@@ -364,15 +364,16 @@ async function relevantClips(parsed, query, test) {
   return [...blended, ...rest].map((h) => h.c);
 }
 
-export async function searchPassages(args, base) {
+export async function searchPassages(args, base, clipIDs) {
   const { query, exact = false, context = 1, perClip = 2, offset, limit } = args;
   const filter = filterFor(args);
   if (filter.error) return filter;
   const parsed = parseQuery(query);
   const meaning = exact ? null : await meaningOf(query);
+  const allow = ci => (!clipIDs || clipIDs.has(clips[ci].id)) && filter.test(clips[ci]);
   const ranked = meaning
-    ? blendedWindows(parsed, (ci) => filter.test(clips[ci]), meaning)
-    : rankWindows(parsed, (ci) => filter.test(clips[ci]), exact);
+    ? blendedWindows(parsed, allow, meaning)
+    : rankWindows(parsed, allow, exact);
   // Keep the best non-overlapping windows of each clip.
   const taken = new Map();
   const hits = [];

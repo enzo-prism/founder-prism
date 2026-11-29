@@ -16,6 +16,19 @@ export default { async fetch(request) {
         const result = agentLibrary(await savedClips(subject),offset,limit);
         return {content:[{type:"text",text:JSON.stringify(result)}]};
       });
+      server.registerTool("search_saved_passages", {
+        description:"Find spoken passages relevant to the member’s question within their saved videos. Cite clips using the returned timestamped links.",
+        inputSchema:z.object({query:z.string().trim().min(1).max(240),limit:z.number().int().min(1).max(12).default(5)}),
+        annotations:{readOnlyHint:true, destructiveHint:false}
+      },async ({query,limit}) => {
+        const ids=new Set((await savedClips(subject)).map(c=>c.id));
+        let result = {items:[],total:0};
+        if (ids.size) {
+          const {searchPassages}=await import("../server/library.mjs");
+          result=await searchPassages({query,limit,offset:0,context:1,perClip:2},"https://founderprism.app",ids);
+        }
+        return {content:[{type:"text",text:JSON.stringify(result)}]};
+      });
       return server;
     });
     const result = await handler.fetch(request);
