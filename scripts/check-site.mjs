@@ -239,8 +239,27 @@ try {
     assert.equal(await player.getAttribute("poster"), image);
     assert.equal((await page.request.get(origin + image)).status(), 200);
   }
+  await page.goto(origin + "/mcp");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  const preview = page.getByRole("button", { name: "Preview MCP App" }).first();
+  await preview.waitFor();
+  await page.route("**/mcp", route => route.fulfill({ status: 503, body: "Unavailable" }), { times: 1 });
+  await preview.click();
+  await page.getByRole("alert").filter({ hasText: "Couldn’t load this clip" }).waitFor();
+  await preview.click();
+  await page.waitForFunction(() => document.querySelector(".mcp-app-preview video")?.readyState >= 2);
+  assert.equal(await page.locator(".mcp-error").count(), 0);
+  await page.getByRole("tab", { name: /Compare founders/ }).click();
+  assert.equal(await page.locator(".mcp-answer, .mcp-app-preview").count(), 0);
+  await page.getByLabel("Founders to compare").fill("Airbnb");
+  await page.getByRole("button", { name: "Compare", exact: true }).click();
+  await page.getByRole("alert").filter({ hasText: "Enter 2–5 founders" }).waitFor();
+  await page.getByLabel("Founders to compare").fill("Airbnb, Steve Jobs");
+  await page.getByRole("button", { name: "Compare", exact: true }).click();
+  await page.locator(".mcp-compare-group").first().waitFor();
+  assert.equal(await page.locator(".mcp-compare-group").count(), 2);
   console.log(
-    "Verified mobile hero, clipboard, library navigation, downloads, Popular filters and agent setup.",
+    "Verified mobile hero, clipboard, library navigation, downloads, Popular filters, agent setup, MCP preview recovery and founder comparison.",
   );
 } finally {
   await browser.close();

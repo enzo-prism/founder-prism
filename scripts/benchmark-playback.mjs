@@ -7,7 +7,7 @@ const engine = process.env.PLAYER_ENGINE || "chromium";
 const picks = JSON.parse(readFileSync(new URL("../public/data/everyone.json", import.meta.url))).slice(0, 20);
 const browser = engine === "webkit" ? await webkit.launch() : await chromium.launch({ channel: "chrome" });
 try {
-  for (const { clipId, title } of picks) {
+  for (const [index, { clipId }] of picks.entries()) {
     if (process.env.PLAYER_CLIP && clipId !== process.env.PLAYER_CLIP) continue;
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     let row = { engine, clipId };
@@ -34,7 +34,7 @@ try {
       const library = page.waitForResponse(r => r.url().endsWith("/data/library.json"));
       await page.goto(origin, { waitUntil: "domcontentloaded" });
       await (await library).finished();
-      const card = page.locator(".card-open").filter({ has: page.getByRole("heading", { name: title, exact: true }) }).first();
+      const card = page.getByRole("region", { name: "Handpicked", exact: true }).locator(".card-open").nth(index);
       await card.tap({timeout:12000});
       await page.waitForFunction(() => window.playbackBenchmark.moving !== undefined, undefined, { timeout:15000 });
       if (new URL(page.url()).searchParams.get("clip") !== clipId) throw Error("Wrong clip opened");

@@ -11,23 +11,25 @@ try {
   const page = await ctx.newPage();
   const video = page.locator(".player-pane video");
   await page.goto(base);
-  const card = page.locator(".card-open").filter({has: page.getByRole("heading", {name: picks[0].title, exact: true})}).first();
+  const card = page.getByRole("region", { name: "Handpicked", exact: true }).locator(".card-open").first();
   const download = page.waitForResponse(r => r.url().includes(".public.blob.vercel-storage.com/avc/") && r.request().resourceType() === "fetch");
-  await card.hover();
-  assert.equal(await (await download).finished(), null);
+  const [response] = await Promise.all([download, card.hover()]);
+  assert.equal(await response.finished(), null);
   await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
   await card.click();
   await page.waitForFunction(() => document.querySelector("video")?.currentTime > 0.1);
   assert.match(await video.evaluate(v => v.currentSrc), /^blob:/);
+  assert.equal(new URL(page.url()).searchParams.get("clip"), picks[0].clipId);
   console.log("Prepared video played from the claimed bytes.");
   await page.close();
 
   const failover = await ctx.newPage();
   await failover.route("**/*.public.blob.vercel-storage.com/avc/**", route => route.abort());
   await failover.goto(base);
-  await failover.locator(".card-open").filter({has: failover.getByRole("heading", {name: picks[1].title, exact: true})}).first().click();
+  await failover.getByRole("region", { name: "Handpicked", exact: true }).locator(".card-open").nth(1).click();
   await failover.waitForFunction(() => document.querySelector("video")?.currentTime > 0.1);
   assert.match(await failover.locator("video").evaluate(v => v.currentSrc), /\/api\/video\?format=avc/);
+  assert.equal(new URL(failover.url()).searchParams.get("clip"), picks[1].clipId);
   console.log("A failed CDN request recovered and played through the archive proxy.");
   await failover.close();
 

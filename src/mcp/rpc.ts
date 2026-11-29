@@ -4,10 +4,11 @@ let next = 0;
 
 export type RpcExchange = { request: unknown; response: unknown };
 
-export async function rpc<T>(method: string, params?: unknown) {
+export async function rpc<T>(method: string, params?: unknown, signal?: AbortSignal) {
   const request = { jsonrpc: "2.0", id: ++next, method, ...(params ? { params } : {}) };
   const response = await fetch("/mcp", {
     method: "POST",
+    signal,
     headers: {
       "content-type": "application/json",
       accept: "application/json, text/event-stream",

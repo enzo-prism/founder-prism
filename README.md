@@ -204,7 +204,7 @@ Provider references: [Google AI search guidance](https://developers.google.com/s
 
 ## Brand assets
 
-The navigation and [favicon](https://www.design-prism.com/favicon-rounded.png) use the official Design Prism artwork. The [1200 × 630 sharing image](public/founder-prism-share.png) pairs the Founder Prism title with the ASCII brain from the homepage. Open Graph and X cards read the image from the static HTML head, including on clip deep links.
+The navigation and [favicon](https://www.design-prism.com/favicon-rounded.png) use the official Design Prism artwork. The [1200 × 630 sharing image](public/founder-prism-share.png) pairs the Founder Prism title with the ASCII brain from the homepage. The homepage serves this image in its Open Graph and X metadata. Clip deep links serve clip-specific metadata, including the video still when available.
 
 ## Hero artwork
 

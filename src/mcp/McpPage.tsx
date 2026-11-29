@@ -66,6 +66,7 @@ export default function McpPage() {
   const [exchange, setExchange] = useState<RpcExchange | null>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
+  const activeRequest = useRef<AbortController | null>(null);
   const results = useRef<HTMLDivElement>(null);
   const previewVideo = useRef<HTMLVideoElement>(null);
 
@@ -87,31 +88,52 @@ export default function McpPage() {
       .catch(() => setStatus({ state: "down" }));
   }, []);
 
+  useEffect(() => () => activeRequest.current?.abort(), []);
+
+  function resetResults() {
+    activeRequest.current?.abort();
+    setAnswer(null);
+    setCompared(null);
+    setPreview(null);
+    setPreviewLoading("");
+    setMatchTier(null);
+    setExchange(null);
+    setError("");
+    setRunning(false);
+  }
+
+  function startRequest() {
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    return controller.signal;
+  }
+
   async function runAdvice(text = question, event?: FormEvent) {
     event?.preventDefault();
     const q = text.trim();
     if (q.length < 2 || running) return;
     setQuestion(q);
+    resetResults();
+    const signal = startRequest();
     setRunning(true);
-    setCompared(null);
-    setPreview(null);
     track("mcp_try", { sample: SAMPLES.includes(q) ? "preset" : "custom" });
-    setError("");
     try {
       const { result, exchange } = await rpc<{
         structuredContent?: { match?: string; items: Advice[] };
         isError?: boolean;
         content?: { text: string }[];
-      }>("tools/call", { name: "find_advice", arguments: { question: q, limit: 4, context: 0 } });
+      }>("tools/call", { name: "find_advice", arguments: { question: q, limit: 4, context: 0 } }, signal);
+      if (signal.aborted) return;
       if (result.isError) throw Error(result.content?.[0]?.text ?? "The tool returned an error.");
       setMatchTier(result.structuredContent?.match ?? null);
       setAnswer(result.structuredContent?.items ?? []);
       setExchange(exchange);
       requestAnimationFrame(() => results.current?.focus({ preventScroll: true }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The request failed.");
+      if (!signal.aborted) setError(err instanceof Error ? err.message : "The request failed.");
     } finally {
-      setRunning(false);
+      if (!signal.aborted) setRunning(false);
     }
   }
 
@@ -125,11 +147,14 @@ export default function McpPage() {
       .filter(Boolean);
     setQuestion(subject);
     setCompareFoundersText(foundersRaw);
+    resetResults();
+    if (names.length === 1 || names.length > 5) {
+      setError("Enter 2–5 founders or companies, or leave the field empty for an automatic comparison.");
+      return;
+    }
+    const signal = startRequest();
     setRunning(true);
-    setAnswer(null);
-    setPreview(null);
     track("mcp_try", { sample: "compare" });
-    setError("");
     try {
       const { result, exchange } = await rpc<{
         structuredContent?: { match?: string; founders: ComparedFounder[] };
@@ -139,33 +164,42 @@ export default function McpPage() {
         name: "compare_founders",
         arguments: {
           subject,
-          ...(names.length >= 2 && { founders: names.slice(0, 5) }),
+          ...(names.length && { founders: names }),
           clipsPerFounder: 2,
           context: 0,
         },
-      });
+      }, signal);
+      if (signal.aborted) return;
       if (result.isError) throw Error(result.content?.[0]?.text ?? "The tool returned an error.");
       setMatchTier(result.structuredContent?.match ?? null);
       setCompared(result.structuredContent?.founders ?? []);
       setExchange(exchange);
       requestAnimationFrame(() => results.current?.focus({ preventScroll: true }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The request failed.");
+      if (!signal.aborted) setError(err instanceof Error ? err.message : "The request failed.");
     } finally {
-      setRunning(false);
+      if (!signal.aborted) setRunning(false);
     }
   }
 
   async function openShowClip(id: string, at = 0) {
+    const signal = startRequest();
     setPreviewLoading(id);
+    setPreview(null);
+    setError("");
     try {
       const { result } = await rpc<{ structuredContent?: ShownClip; isError?: boolean }>(
         "tools/call",
         { name: "show_clip", arguments: { id, at } },
+        signal,
       );
-      if (!result.isError && result.structuredContent) setPreview(result.structuredContent);
+      if (signal.aborted) return;
+      if (result.isError || !result.structuredContent) throw Error("Clip unavailable");
+      setPreview(result.structuredContent);
+    } catch {
+      if (!signal.aborted) setError("Couldn’t load this clip. Select Preview MCP App to try again.");
     } finally {
-      setPreviewLoading("");
+      if (!signal.aborted) setPreviewLoading("");
     }
   }
 
@@ -304,6 +338,8 @@ export default function McpPage() {
               role="tab"
               aria-selected={mode === "advice"}
               onClick={() => {
+                if (mode === "advice") return;
+                resetResults();
                 setMode("advice");
                 setQuestion(SAMPLES[0]);
               }}
@@ -315,6 +351,8 @@ export default function McpPage() {
               role="tab"
               aria-selected={mode === "compare"}
               onClick={() => {
+                if (mode === "compare") return;
+                resetResults();
                 setMode("compare");
                 setQuestion(COMPARE_SAMPLES[0].subject);
                 setCompareFoundersText(COMPARE_SAMPLES[0].founders.join(", "));

@@ -197,13 +197,14 @@ assert.equal(typeof doc.metadata.founders, "string");
 // Clip player (MCP App): the tool points at a ui:// resource served as an MCP App.
 const show = tools.find((t) => t.name === "show_clip");
 assert.equal(show._meta?.ui?.resourceUri, "ui://founder-prism/clip-player.html");
+const siteOrigin = new URL(scope.founderDirectory).origin;
 const shown = await call("show_clip", { id: hiring.items[0].id, at: hiring.items[0].secondsIntoClip });
-assert.equal(shown.video, playbackUrls(byId.get(shown.id).sources[0], endpoint.origin).video);
+assert.equal(shown.video, playbackUrls(byId.get(shown.id).sources[0], siteOrigin).video);
 assert(shown.cues.length && shown.watchAt.includes("&t="));
 const player = await client.readResource({ uri: "ui://founder-prism/clip-player.html" });
 assert.equal(player.contents[0].mimeType, "text/html;profile=mcp-app");
 assert(player.contents[0].text.includes("ui/initialize"));
-assert.deepEqual(player.contents[0]._meta.ui.csp.resourceDomains, [endpoint.origin, playbackOrigin]);
+assert.deepEqual(player.contents[0]._meta.ui.csp.resourceDomains, [siteOrigin, playbackOrigin]);
 assert.equal(tools.find((t) => t.name === "find_advice")._meta?.["anthropic/alwaysLoad"], true);
 
 console.log(
