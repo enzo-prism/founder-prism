@@ -7,15 +7,19 @@ import {
   type Ref,
 } from "react";
 import {
+  Check,
   ChevronDown,
   Download,
   FileText,
   Maximize,
   Play,
   RotateCw,
+  Share,
+  X,
 } from "lucide-react";
+import { CoverArt } from "./CoverArt";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { clock, still, type Clip } from "./types";
+import { clock, still, type Clip, type Cue } from "./types";
 
 import { usesMobilePlayer } from "./mobilePlayer";
 
@@ -30,11 +34,15 @@ export function ClipDialog({
   close,
   founder,
   expandPlayer,
+  related = [],
+  openRelated,
 }: {
   clip: Clip;
   close: () => void;
   founder: (name: string) => void;
   expandPlayer: Ref<() => void>;
+  related?: Clip[];
+  openRelated?: (id: string, expand?: boolean) => void;
 }) {
   const [source, setSource] = useState(clip.sources[0]);
   const [fallback, setFallback] = useState(false);
@@ -163,12 +171,27 @@ export function ClipDialog({
   }
 
   const [activeCue, setActiveCue] = useState(-1);
+  const transcript = "/transcripts/" + clip.id;
+  // The library list leaves transcripts out; each clip fetches its own.
+  const hasCues = (clip.cues ?? clip.segments?.length ?? 0) > 0;
+  const [segments, setSegments] = useState<Cue[] | null>(clip.segments ?? (hasCues ? null : []));
+  useEffect(() => {
+    if (segments) return;
+    let live = true;
+    fetch(transcript + ".json")
+      .then((r) => (r.ok ? (r.json() as Promise<{ segments: Cue[] }>) : Promise.reject()))
+      .then((body) => live && setSegments(body.segments ?? []))
+      .catch(() => live && setSegments([]));
+    return () => {
+      live = false;
+    };
+  }, [segments, transcript]);
+  const cues = segments ?? [];
   function highlightCue(time: number) {
-    let index = clip.segments.length - 1;
-    while (index >= 0 && clip.segments[index].t > time) index--;
+    let index = cues.length - 1;
+    while (index >= 0 && cues[index].t > time) index--;
     setActiveCue(index);
   }
-  const transcript = "/transcripts/" + clip.id;
   function seek(t: number) {
     position.current = t;
     highlightCue(t);
@@ -181,6 +204,58 @@ export function ClipDialog({
     }
   }
   const title = displayTitle(clip);
+  const [shareNote, setShareNote] = useState("");
+  async function share() {
+    const at = Math.floor(video.current?.currentTime ?? 0);
+    const url = location.origin + "/?clip=" + clip.id + (at >= 3 ? "&t=" + at : "");
+    const by = clip.people.join(" & ");
+    const note = (text: string) => {
+      setShareNote(text);
+      setTimeout(() => setShareNote(""), 2200);
+    };
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, text: by ? by + ": " + title : title, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      note("Link copied");
+    } catch (err) {
+      if ((err as Error).name === "AbortError") return;
+      try {
+        await navigator.clipboard.writeText(url);
+        note("Link copied");
+      } catch {
+        note("Copy failed");
+      }
+    }
+  }
+  // Lock screen and Control Center show the clip and can skip to the next one.
+  const next = related[0]?.id;
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const session = navigator.mediaSession;
+    session.metadata = new MediaMetadata({
+      title,
+      artist: clip.people.join(" & ") || "Founder Prism",
+      album: "Founder Prism",
+      artwork: clip.poster ? [{ src: location.origin + still(clip), type: "image/webp" }] : [],
+    });
+    const skip = next && openRelated ? () => openRelated(next, false) : null;
+    try {
+      session.setActionHandler("nexttrack", skip);
+    } catch {
+      /* unsupported action */
+    }
+    return () => {
+      session.metadata = null;
+      try {
+        session.setActionHandler("nexttrack", null);
+      } catch {
+        /* unsupported action */
+      }
+    };
+  }, [clip, title, next, openRelated]);
   return (
     <Dialog
       open
@@ -204,9 +279,14 @@ export function ClipDialog({
       >
         <div className="player-pane" ref={pane}>
           {expanded && (
-            <button className="watch-details" onClick={showDetails}>
-              <ChevronDown size={18} /> Clip details
-            </button>
+            <>
+              <button className="watch-details" onClick={showDetails}>
+                <ChevronDown size={18} /> Clip details
+              </button>
+              <button className="watch-close" onClick={close} aria-label="Close clip">
+                <X size={20} />
+              </button>
+            </>
           )}
           {fallback ? (
             <iframe
@@ -298,7 +378,7 @@ export function ClipDialog({
                   );
               }}
             >
-              {clip.segments.length > 0 && (
+              {hasCues && (
                 <track
                   kind="captions"
                   src={transcript + ".vtt"}
@@ -332,6 +412,10 @@ export function ClipDialog({
             </div>
           )}
           <div className="clip-actions">
+            <button className="share-clip" onClick={share}>
+              {shareNote ? <Check size={15} /> : <Share size={15} />}
+              <span aria-live="polite">{shareNote || "Share"}</span>
+            </button>
             <button className="phone-expand" onClick={expand}>
               <Maximize size={15} /> Full screen
             </button>
@@ -367,11 +451,13 @@ export function ClipDialog({
               Download TXT
             </a>
           </div>
-          {clip.segments.length === 0 ? (
+          {!segments ? (
+            <p className="transcript-empty" role="status">Loading transcript…</p>
+          ) : segments.length === 0 ? (
             <p className="transcript-empty">No spoken transcript available.</p>
           ) : (
             <div className="cues">
-              {clip.segments.map((s, i) => (
+              {segments.map((s, i) => (
                 <button
                   className="cue-row"
                   key={i}
@@ -387,6 +473,27 @@ export function ClipDialog({
                 </button>
               ))}
             </div>
+          )}
+          {related.length > 0 && openRelated && (
+            <section className="up-next" aria-labelledby="up-next-title">
+              <h3 id="up-next-title">Up next</h3>
+              <ul>
+                {related.map((c) => (
+                  <li key={c.id}>
+                    <button onClick={() => openRelated(c.id)}>
+                      <span className="up-next-art">
+                        <CoverArt clip={c} />
+                        {c.seconds > 0 && <span className="duration">{clock(c.seconds)}</span>}
+                      </span>
+                      <span className="up-next-copy">
+                        <strong>{displayTitle(c)}</strong>
+                        {c.people.length > 0 && <small>{c.people.join(" & ")}</small>}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
         </div>
       </DialogContent>

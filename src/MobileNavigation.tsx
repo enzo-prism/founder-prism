@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { House, Info, Library, Menu, Plug, Terminal, Users, X } from "lucide-react";
+import { Ellipsis, House, Info, Library, Plug, Search, Terminal, Users, X } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import PrismMark from "./PrismMark";
 import "./MobileNavigation.css";
@@ -13,10 +13,18 @@ const items = [
   { id: "mcp", label: "MCP", href: "/mcp", icon: Plug },
 ] as const;
 
-export type LibraryDestination = "home" | "library";
+// The tab bar keeps the main places one tap away; More holds the rest.
+const tabs = [
+  { id: "home", label: "Home", href: "/", icon: House },
+  { id: "library", label: "Library", href: "/#library", icon: Library },
+  { id: "search", label: "Search", href: "/#search", icon: Search },
+  { id: "founders", label: "Founders", href: "/founders", icon: Users },
+] as const;
+
+export type LibraryDestination = "home" | "library" | "search";
 type Props = {
   quietHero?: boolean;
-  current?: (typeof items)[number]["id"];
+  current?: (typeof items)[number]["id"] | "search";
   onNavigate?: (destination: LibraryDestination) => void;
 };
 
@@ -90,9 +98,6 @@ export function MobileNavigation({ quietHero = false, current, onNavigate }: Pro
           data-tucked={tucked && !open}
           data-scrolled={scrolled}
         >
-          <DialogTrigger className="menu-trigger" data-quiet={quietHero && !revealed} aria-label="Open navigation">
-            <Menu size={20} />
-          </DialogTrigger>
           <a
             className="mobile-brand"
             href="/"
@@ -106,6 +111,28 @@ export function MobileNavigation({ quietHero = false, current, onNavigate }: Pro
             Founder Prism
           </a>
         </div>
+        <nav className="tab-bar" aria-label="Tabs">
+          {tabs.map(({ id, label, href, icon: Icon }) => (
+            <a
+              key={id}
+              href={href}
+              aria-current={current === id ? "page" : undefined}
+              onClick={(event) => {
+                if (!onNavigate || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                if (id === "founders") return;
+                event.preventDefault();
+                onNavigate(id);
+              }}
+            >
+              <Icon size={21} aria-hidden="true" />
+              <span>{label}</span>
+            </a>
+          ))}
+          <DialogTrigger className="tab-more" aria-label="More pages" aria-current={current && !tabs.some((t) => t.id === current) ? "page" : undefined}>
+            <Ellipsis size={21} aria-hidden="true" />
+            <span>More</span>
+          </DialogTrigger>
+        </nav>
         <DialogContent className="mobile-drawer top-0 left-0 translate-x-0 translate-y-0" showCloseButton={false} aria-describedby={undefined}>
           <div className="drawer-heading">
             <DialogTitle><PrismMark />Founder Prism</DialogTitle>

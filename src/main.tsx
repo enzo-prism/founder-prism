@@ -1,11 +1,8 @@
-import { StrictMode } from "react";
+import { StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.tsx";
-import Agents from "./Agents.tsx";
-import Founders from "./Founders";
-import About from "./About";
-import McpPage from "./mcp/McpPage";
+import { About, Agents, Founders, McpPage } from "./pages";
 import { agentNames, type AgentId } from "./agentClients";
 import { getRouteMeta } from "../shared/seo.mjs";
 import { trackPointer } from "./pointer";
@@ -26,7 +23,9 @@ function syncDocumentMeta(pathname: string) {
   setMeta('meta[property="og:description"]', meta.ogDescription);
   setMeta('meta[name="twitter:title"]', meta.ogTitle);
   setMeta('meta[name="twitter:description"]', meta.ogDescription);
-  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  const canonical = document.querySelector<HTMLLinkElement>(
+    'link[rel="canonical"]',
+  );
   if (canonical) canonical.href = meta.canonical;
 }
 
@@ -44,16 +43,18 @@ syncDocumentMeta(path || "/");
 const agentPage = path === "/agents" || agentId !== undefined;
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {path === "/founders" ? (
-      <Founders />
-    ) : path === "/about" ? (
-      <About />
-    ) : path === "/mcp" ? (
-      <McpPage />
-    ) : agentPage ? (
-      <Agents client={agentId} />
-    ) : (
-      <App />
-    )}
+    <Suspense fallback={null}>
+      {path === "/founders" ? (
+        <Founders />
+      ) : path === "/about" ? (
+        <About />
+      ) : path === "/mcp" ? (
+        <McpPage />
+      ) : agentPage ? (
+        <Agents client={agentId} />
+      ) : (
+        <App />
+      )}
+    </Suspense>
   </StrictMode>,
 );

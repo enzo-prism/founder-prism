@@ -12,10 +12,16 @@ try {
     reducedMotion: "reduce",
   });
   await page.goto(origin);
-  const menu = page.getByRole("button", { name: "Open navigation" });
+  const menu = page.getByRole("button", { name: "More pages" });
   const drawer = page.getByRole("dialog", { name: "Founder Prism" });
-  await menu.waitFor({ state: "attached" });
-  assert.equal(await menu.evaluate((el) => getComputedStyle(el).opacity), "0");
+  const tabs = page.getByRole("navigation", { name: "Tabs" });
+  // The tab bar is in reach from the first screen; the top bar stays quiet.
+  await tabs.waitFor();
+  assert.equal(await tabs.getByRole("link").count(), 4);
+  assert.equal(
+    await page.locator(".mobile-bar").evaluate((el) => getComputedStyle(el).opacity),
+    "0",
+  );
   assert.equal(await page.locator(".site-header").isVisible(), false);
   const hero = page.getByRole("region", { name: "Founder Prism", exact: true });
   const statement = hero.getByRole("heading", {
@@ -36,16 +42,16 @@ try {
     const drawer = document.querySelector(".mobile-drawer");
     return drawer && !drawer.hasAttribute("data-starting-style");
   });
+  // More opens a sheet from the bottom edge.
   const panel = await drawer.boundingBox();
-  assert(panel && Math.abs(panel.x) < 1 && panel.width < 390 && panel.height >= 840);
+  assert(panel && Math.abs(panel.x) < 1 && panel.width >= 389 && Math.abs(panel.y + panel.height - 844) < 2);
   await page.keyboard.press("Escape");
   await drawer.waitFor({ state: "hidden" });
   assert(await menu.evaluate((el) => el === document.activeElement));
   await page.reload();
   await page.evaluate(() => window.scrollTo(0, 90));
-  await page.waitForFunction(() => document.querySelector(".menu-trigger")?.dataset.quiet === "false");
-  await menu.click();
-  await drawer.getByRole("link", { name: "Founders" }).click();
+  await page.waitForFunction(() => document.querySelector(".mobile-bar")?.dataset.quiet === "false");
+  await tabs.getByRole("link", { name: "Founders" }).click();
   await page.getByRole("heading", { name: "Founders", exact: true }).waitFor();
   await page.goto(origin);
   await page.locator(".card-open").first().waitFor();
@@ -105,7 +111,7 @@ try {
   assert.equal(await page.locator(".archive-count").innerText(), fullCatalog.length.toLocaleString("en-US") + " clips");
   const offShelf = fullCatalog.find((clip) => !picks.some((pick) => pick.clipId === clip.id));
   await page.getByRole("button", { name: "All", exact: true }).click();
-  await page.getByRole("textbox", { name: "Search clips by founder, company or transcript" }).fill(offShelf.title);
+  await page.getByRole("searchbox", { name: "Search clips by founder, company or transcript" }).fill(offShelf.title);
   const offShelfMeta = topicData.clips[offShelf.id];
   const offShelfHeading = offShelfMeta.s >= 1 ? offShelfMeta.h : offShelf.title;
   await page.getByRole("heading", { name: offShelfHeading, exact: true }).first().waitFor();

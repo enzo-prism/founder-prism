@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { defineConfig, type Plugin } from "vite";
@@ -28,8 +29,39 @@ function routeMetaHtml(): Plugin {
   };
 }
 
+// The site loads a light catalog: transcripts load per clip and search runs on
+// the server, so cues, checksums and credit links stay out of the first load.
+function libraryData(): Plugin {
+  const build = () =>
+    JSON.stringify(
+      (
+        JSON.parse(readFileSync("public/data/catalog.json", "utf8")) as {
+          segments: unknown[];
+          creditSources?: string[];
+          sources: { sha256?: string; viewsPostId?: string }[];
+        }[]
+      ).map(({ segments, creditSources: _credits, sources, ...clip }) => ({
+        ...clip,
+        cues: segments.length,
+        sources: sources.map(({ sha256: _sha, viewsPostId: _post, ...source }) => source),
+      })),
+    );
+  return {
+    name: "library-data",
+    configureServer(server) {
+      server.middlewares.use("/data/library.json", (_req, res) => {
+        res.setHeader("content-type", "application/json");
+        res.end(build());
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "data/library.json", source: build() });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), routeMetaHtml()],
+  plugins: [react(), tailwindcss(), routeMetaHtml(), libraryData()],
   server: {
     proxy: {
       // Browsers get the MCP page; agents reach the local MCP service.
@@ -41,6 +73,7 @@ export default defineConfig({
             : undefined,
       },
       "/api/video": "http://127.0.0.1:4398",
+      "/api/search": "http://127.0.0.1:4398",
     },
   },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },

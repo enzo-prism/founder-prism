@@ -437,6 +437,35 @@ export function findAdvice(args, base) {
   };
 }
 
+// The website's search box: every matching clip in relevance order, with the
+// best passage and its start time for the strongest ones. Filters run in the
+// browser, so this ranks the whole archive.
+export function siteSearch(query, { limit = 400, passages = 60 } = {}) {
+  const parsed = parseQuery(query);
+  if (!parsed.terms.size) return { query, total: 0, items: [] };
+  const hits = rankClips(parsed, () => true).filter((h) => h.matched.size > 0);
+  const lead = new Set(hits.slice(0, passages).map((h) => h.i));
+  const best = new Map();
+  for (const hit of rankWindows(parsed, (ci) => lead.has(ci), false))
+    if (!best.has(hit.w.clip)) best.set(hit.w.clip, hit.w);
+  return {
+    query,
+    total: hits.length,
+    items: hits.slice(0, limit).map(({ i, c }) => {
+      const w = best.get(i);
+      if (!w) return { id: c.id };
+      return {
+        id: c.id,
+        t: c.segments[w.from].t,
+        passage: c.segments
+          .slice(w.from, w.to + 1)
+          .map((s) => spoken(s.text))
+          .join(" "),
+      };
+    }),
+  };
+}
+
 function interpretation(parsed, exact) {
   return exact
     ? { exactPhrase: parsed.phrase }

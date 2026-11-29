@@ -218,3 +218,102 @@
     margin-left: 5px;
   }
 }
+
+.directory-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 7px;
+  color: #aaa;
+  font-size: 13px;
+}
+.directory-sort[aria-pressed="true"] {
+  background: #202020;
+  color: #fff;
+}
+
+/* Phones: compact rows where the whole row opens that person's clips. */
+@media (max-width: 670px) {
+  .directory-tools {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px 4px;
+    margin-bottom: 12px;
+  }
+  .directory-search {
+    flex-basis: 100%;
+  }
+  .directory-sort {
+    margin-left: auto;
+  }
+  .founder-table tbody tr {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 2px;
+    min-height: 76px;
+    padding: 12px 0;
+  }
+  /* The avatar and the stretched link both measure from the row. */
+  .directory-person {
+    position: static;
+    min-height: 26px;
+    padding-left: 60px;
+    font-size: 16.5px;
+  }
+  .directory-person::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .directory-person img,
+  .directory-initial {
+    top: 50%;
+    width: 48px;
+    height: 48px;
+    translate: 0 -50%;
+    object-fit: cover;
+    object-position: 50% 25%;
+  }
+  .founder-table tbody th {
+    position: static;
+  }
+  .directory-companies,
+  .directory-worth {
+    grid-column: 1;
+    margin-left: 60px;
+  }
+  .directory-companies {
+    overflow: hidden;
+    color: #999;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  /* Source links stay on larger screens; on a phone the row is one target. */
+  .directory-companies a {
+    pointer-events: none;
+    color: inherit;
+  }
+  .directory-worth:has(.unreported) {
+    display: none;
+  }
+  .directory-worth a {
+    position: relative;
+    z-index: 1;
+    padding-block: 4px;
+  }
+  .directory-count {
+    position: relative;
+    z-index: 1;
+    grid-row: 1 / span 3;
+    align-self: center;
+  }
+  .directory-count a {
+    gap: 2px;
+    margin-block: 0;
+    padding-left: 10px;
+    color: #bbb;
+  }
+}

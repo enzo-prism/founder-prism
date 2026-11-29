@@ -26,7 +26,9 @@ export type Clip = {
   date: string;
   seconds: number;
   sources: Source[];
-  segments: Cue[];
+  // Transcript cues load with the clip; the library list carries only a count.
+  segments?: Cue[];
+  cues?: number;
   poster: boolean;
 };
 export function clock(seconds: number) {

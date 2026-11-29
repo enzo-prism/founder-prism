@@ -54,25 +54,35 @@
   }
   .mobile-brand .mark { width: 21px; height: auto; margin: 0; transform: none; }
   .mobile-navigation ~ main #library { scroll-margin-top: calc(64px + env(safe-area-inset-top)); }
+  /* More opens a sheet from the tab bar. */
   .mobile-drawer {
-    inset: 0 auto 0 0;
+    inset: auto 0 0 0;
     translate: none;
     display: block;
-    width: min(82vw, 320px);
-    height: 100dvh;
+    width: 100%;
     max-width: none;
+    max-height: 86dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: calc(10px + env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
-    border-radius: 0 16px 16px 0;
-    border-right: 1px solid #333;
+    padding: 10px max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    border-radius: 18px 18px 0 0;
+    border-top: 1px solid #333;
     background: #101010;
     animation: none;
-    transition: transform 190ms cubic-bezier(.2,.8,.2,1);
+    transition: transform 240ms cubic-bezier(.2,.8,.2,1);
   }
-  .mobile-drawer[data-starting-style], .mobile-drawer[data-ending-style] { transform: translateX(-100%); }
+  .mobile-drawer::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 10px;
+    border-radius: 2px;
+    background: #3a3a3a;
+  }
+  .mobile-drawer[data-starting-style], .mobile-drawer[data-ending-style] { transform: translateY(100%); }
   .drawer-heading, .drawer-heading [data-slot="dialog-title"] { display: flex; align-items: center; }
-  .drawer-heading { justify-content: space-between; margin-bottom: 22px; }
+  .drawer-heading { justify-content: space-between; margin-bottom: 12px; }
   .drawer-heading [data-slot="dialog-title"] { gap: 8px; font-size: 20px; font-weight: 650; letter-spacing: -.055em; }
   .drawer-heading .mark { width: 25px; transform: none; margin: 0; }
   .drawer-close { color: #bbb; }
@@ -104,10 +114,60 @@
     animation-delay: calc(70ms + var(--i, 0) * 38ms);
   }
   @keyframes drawer-item {
-    from { opacity: 0; translate: -14px 0; }
+    from { opacity: 0; translate: 0 10px; }
+  }
+}
+@media (max-width: 670px) {
+  /* A tab bar at the thumb, always in reach. It sits on a solid surface so
+     Safari's floating toolbar tints to match. */
+  body { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
+  .tab-bar {
+    position: fixed;
+    z-index: 40;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: auto;
+    padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left));
+    border-top: 1px solid #1f1f1f;
+    background: #080808;
+  }
+  .tab-bar a, .tab-bar .tab-more {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 58px;
+    color: #8a8a8a;
+    font-size: 11px;
+    font-weight: 560;
+    letter-spacing: 0;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 160ms ease;
+  }
+  .tab-bar a::after, .tab-bar .tab-more::after { display: none; }
+  /* Desktop nav rules for button badges and icons do not apply here. */
+  .tab-bar .tab-more { height: auto; font-size: 11px; color: #8a8a8a; }
+  .tab-bar .tab-more[aria-current] { color: #fff; }
+  .tab-bar .tab-more svg { display: block; }
+  .tab-bar .tab-more span { padding: 0; border-radius: 0; background: none; font-size: 11px; }
+  .tab-bar svg { transition: scale 160ms ease; }
+  .tab-bar a:active svg, .tab-bar .tab-more:active svg { scale: 0.88; }
+  .tab-bar [aria-current] { color: #fff; }
+  .tab-bar [aria-current]::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 30%;
+    right: 30%;
+    height: 2px;
+    border-radius: 0 0 2px 2px;
+    background: linear-gradient(90deg, #57d9ff, #b39cff, #ff4fd8);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .menu-trigger, .mobile-drawer, .mobile-bar { transition: none; }
+  .menu-trigger, .mobile-drawer, .mobile-bar, .tab-bar svg { transition: none; }
   .mobile-drawer nav a { animation: none; }
 }

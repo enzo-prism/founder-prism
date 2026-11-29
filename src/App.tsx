@@ -28,7 +28,14 @@ import { ClipDialog } from "./ClipDialog";
 import { CoverArt } from "./CoverArt";
 import { Card } from "./library/Card";
 import { Browse } from "./library/Browse";
-import { loadTopics, rank, inTopic, type TopicData, type TopicId } from "./library/topics";
+import {
+  loadTopics,
+  rank,
+  inTopic,
+  topicsFor,
+  type TopicData,
+  type TopicId,
+} from "./library/topics";
 import { rememberWatched } from "./library/watched";
 import type { Clip } from "./types";
 import { matchesSource, mostViewedSource } from "../shared/popularity.mjs";
@@ -64,6 +71,7 @@ const highlights = [
     quote: "",
   },
 ];
+type Hit = { t?: number; passage?: string; rank: number };
 const readParams = () => new URLSearchParams(window.location.search);
 function navigate(
   params: URLSearchParams,
@@ -103,8 +111,10 @@ export default function App() {
   const swipe = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const directoryToggle = useRef<HTMLButtonElement>(null);
   const directoryInput = useRef<HTMLInputElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const startInLibrary = useRef(
     location.hash === "#library" ||
+      location.hash === "#search" ||
       ["founder", "q", "category", "platform", "topic"].some((key) =>
         readParams().has(key),
       ),
@@ -116,8 +126,20 @@ export default function App() {
     ) {
       startInLibrary.current = false;
       section.current?.scrollIntoView({ block: "start", behavior: "instant" });
+      if (location.hash === "#search")
+        searchInput.current?.focus({ preventScroll: true });
     }
   }, [data]);
+  // Phones reach the library before the section about AI agents.
+  const [phone, setPhone] = useState(
+    () => matchMedia("(max-width: 670px)").matches,
+  );
+  useEffect(() => {
+    const query = matchMedia("(max-width: 670px)");
+    const update = () => setPhone(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   useEffect(() => {
     if (showPeople) directoryInput.current?.focus({ preventScroll: true });
   }, [showPeople, data.length]);
@@ -125,9 +147,48 @@ export default function App() {
   const popular = params.get("category") === "popular";
   const platform = params.get("platform") || "";
   const query = useDeferredValue(fold(search.trim()));
+  // Transcripts are searched on the server with the same ranking agents get.
+  // Until its answer arrives, names, companies and titles match instantly.
+  const [ranked, setRanked] = useState<{
+    q: string;
+    hits: Map<string, Hit>;
+  } | null>(null);
+  const [failedQuery, setFailedQuery] = useState("");
+  const searching = !!query && ranked?.q !== query && failedQuery !== query;
+  useEffect(() => {
+    if (!query) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetch("/api/search?q=" + encodeURIComponent(query), {
+        signal: controller.signal,
+      })
+        .then((r) => {
+          if (!r.ok) throw Error();
+          return r.json() as Promise<{
+            items: { id: string; t?: number; passage?: string }[];
+          }>;
+        })
+        .then((body) => {
+          setRanked({
+            q: query,
+            hits: new Map(
+              body.items.map(({ id, ...hit }, rank) => [id, { ...hit, rank }]),
+            ),
+          });
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setFailedQuery(query);
+        });
+    }, 180);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+  const hits = ranked?.q === query ? ranked.hits : null;
   const [topicData, setTopicData] = useState<TopicData | null>(null);
-  const topic = (topicData?.topics.find((t) => t.id === params.get("topic"))?.id ??
-    "") as TopicId | "";
+  const topic = (topicData?.topics.find((t) => t.id === params.get("topic"))
+    ?.id ?? "") as TopicId | "";
   const topicMeta = topicData?.topics.find((t) => t.id === topic);
   useEffect(() => {
     loadTopics()
@@ -135,7 +196,7 @@ export default function App() {
       .catch(() => setTopicData({ topics: [], clips: {} }));
   }, []);
   useEffect(() => {
-    fetch("/data/catalog.json")
+    fetch("/data/library.json")
       .then((r) => {
         if (!r.ok) throw Error();
         return r.json();
@@ -181,7 +242,11 @@ export default function App() {
       people
         .map(([name]) => name)
         .sort((a, b) =>
-          a === "Unattributed" ? 1 : b === "Unattributed" ? -1 : a.localeCompare(b),
+          a === "Unattributed"
+            ? 1
+            : b === "Unattributed"
+              ? -1
+              : a.localeCompare(b),
         ),
     [people],
   );
@@ -195,7 +260,6 @@ export default function App() {
             displayTitle(c),
             ...c.people,
             ...c.people.map((n) => companies.get(n)?.company),
-            ...c.segments.map((s) => s.text),
           ].join(" "),
         ),
       })),
@@ -214,11 +278,16 @@ export default function App() {
                 : c.people.includes(selected))) &&
             matchesSource(c.sources, platform, popular ? "popular" : "") &&
             (!topic || inTopic(c, topic)) &&
-            (!query || text.includes(query)),
+            (!query || text.includes(query) || !!hits?.has(c.id)),
         )
         .map((x) => x.c)
         .sort(
           (a, b) =>
+            // Server order first; instant local matches it did not rank follow.
+            (hits
+              ? (hits.get(a.id)?.rank ?? hits.size) -
+                (hits.get(b.id)?.rank ?? hits.size)
+              : 0) ||
             (popular
               ? (mostViewedSource(b.sources, platform)?.views ?? 0) -
                 (mostViewedSource(a.sources, platform)?.views ?? 0)
@@ -226,10 +295,17 @@ export default function App() {
             b.date.localeCompare(a.date) ||
             b.id.localeCompare(a.id),
         ),
-    [indexed, selected, platform, popular, query, topic],
+    [indexed, selected, platform, popular, query, topic, hits],
   );
   const allClips = params.get("view") === "all";
-  const curated = !(selected || query || popular || platform || allClips || topic);
+  const curated = !(
+    selected ||
+    query ||
+    popular ||
+    platform ||
+    allClips ||
+    topic
+  );
   const picks = useMemo(() => everyoneClips(data), [data]);
   // A topic on its own reads best with its strongest lessons first.
   const results = curated
@@ -239,6 +315,34 @@ export default function App() {
       : filtered;
   const browsing = curated && !!topicData?.topics.length;
   const active = data.find((c) => c.id === params.get("clip"));
+  // More from the same founder, then the clip's main topic.
+  const related = useMemo(() => {
+    if (!active) return [];
+    const seen = new Set([active.id]);
+    const out: Clip[] = [];
+    const add = (list: Clip[]) => {
+      for (const c of list) {
+        if (out.length >= 6) return;
+        if (!seen.has(c.id)) {
+          seen.add(c.id);
+          out.push(c);
+        }
+      }
+    };
+    const lead = active.people[0];
+    if (lead) add(rank(data.filter((c) => c.people.includes(lead))));
+    const main = topicsFor(active.id)?.t[0];
+    if (main)
+      add(
+        rank(
+          data.filter((c) => inTopic(c, main)),
+          main,
+        ),
+      );
+    return out;
+    // Topic scores arrive separately from the catalog.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, data, topicData]);
   useEffect(() => {
     if (!active && initialFocus.current) {
       const opener = initialFocus.current;
@@ -288,7 +392,18 @@ export default function App() {
     setPage(1);
     scrollToLibrary();
   }
-  function view(v: "home" | "library") {
+  function view(v: "home" | "library" | "search") {
+    if (v === "search") {
+      // Focus inside the tap so phones raise the keyboard.
+      const input = searchInput.current;
+      if (!input) {
+        location.hash = "search";
+        return;
+      }
+      input.focus({ preventScroll: true });
+      scrollToLibrary();
+      return;
+    }
     navigate(new URLSearchParams(), false, v === "library" ? "#library" : "");
     setShowPeople(false);
     setPage(1);
@@ -314,6 +429,17 @@ export default function App() {
     flushSync(() => open(id, at));
     expandPlayer.current?.();
   }
+  // Up next replaces the open clip, so Back and close still return to the list.
+  function playRelated(id: string, expand = true) {
+    rememberWatched(id);
+    const p = readParams();
+    p.set("clip", id);
+    p.delete("t");
+    const go = () => navigate(p, true, "", !!window.history.state?.fromCard);
+    if (!expand || !usesMobilePlayer()) return go();
+    flushSync(go);
+    expandPlayer.current?.();
+  }
   function close() {
     const p = readParams();
     p.delete("clip");
@@ -329,6 +455,61 @@ export default function App() {
     setShowPeople(false);
     directoryToggle.current?.focus({ preventScroll: true });
   }
+  // On phones the founder and Popular filters join the topic chips, so clips
+  // reach the first screen.
+  const founderFilter = touchPicker ? (
+    <label
+      className={buttonVariants({
+        variant: "outline",
+        className: "filter-button founder-picker",
+      })}
+    >
+      <Library size={15} />
+      <span className="filter-name">{selected || "All founders"}</span>
+      <ChevronDown size={14} />
+      <select
+        aria-label="Filter by founder"
+        value={selected}
+        onChange={(e) => selectPerson(e.target.value)}
+      >
+        <option value="">All founders</option>
+        {pickerPeople.map((n) => (
+          <option key={n} value={n}>
+            {n}
+          </option>
+        ))}
+      </select>
+    </label>
+  ) : (
+    <Button
+      variant="outline"
+      className="filter-button"
+      data-glow
+      ref={directoryToggle}
+      aria-controls="founder-directory"
+      aria-expanded={showPeople}
+      onClick={() => {
+        setShowPeople(!showPeople);
+        setNameFilter("");
+      }}
+    >
+      <Library size={15} />
+      <span className="filter-name">{selected || "All founders"}</span>
+      <ChevronDown size={14} />
+    </Button>
+  );
+  const popularFilter = (
+    <Button
+      variant="outline"
+      className="popular-filter"
+      data-glow
+      aria-pressed={popular}
+      title="50,000 or more views on one original post"
+      onClick={() => set("category", popular ? "" : "popular")}
+    >
+      <TrendingUp size={15} /> Popular
+    </Button>
+  );
   return (
     <>
       <a className="skip" href="#library">
@@ -336,7 +517,13 @@ export default function App() {
       </a>
       <MobileNavigation
         quietHero={!failed}
-        current={location.hash === "#library" || filters ? "library" : "home"}
+        current={
+          location.hash === "#search"
+            ? "search"
+            : location.hash === "#library" || filters
+              ? "library"
+              : "home"
+        }
         onNavigate={view}
       />
       <header className="site-header">
@@ -375,7 +562,7 @@ export default function App() {
           <>
             <Hero />
             <QuoteReel modalOpen={params.has("clip")} openClip={playClip} />
-            <AgentSection />
+            {!phone && <AgentSection />}
           </>
         )}
         {failed ? (
@@ -417,15 +604,27 @@ export default function App() {
                   <Film size={14} />
                   {browsing
                     ? number(data.length) + " clips"
-                    : number(results.length) + (curated ? " picks" : " clips")}
+                    : query && searching && !hits
+                      ? "Searching…"
+                      : number(results.length) +
+                        (curated ? " picks" : " clips")}
                 </span>
               </div>
               <div className="filter-row">
                 <div className="search">
                   <Search size={18} />
                   <Input
+                    ref={searchInput}
+                    type="search"
+                    enterKeyHint="search"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
                     aria-label="Search clips by founder, company or transcript"
-                    placeholder="Search clips"
+                    placeholder="Search clips or ask a question"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.currentTarget.blur();
+                    }}
                     value={search}
                     onChange={(e) => {
                       setSearch(e.target.value);
@@ -441,61 +640,8 @@ export default function App() {
                     </button>
                   )}
                 </div>
-                {touchPicker ? (
-                  <label
-                    className={buttonVariants({
-                      variant: "outline",
-                      className: "filter-button founder-picker",
-                    })}
-                  >
-                    <Library size={15} />
-                    <span className="filter-name">
-                      {selected || "All founders"}
-                    </span>
-                    <ChevronDown size={14} />
-                    <select
-                      aria-label="Filter by founder"
-                      value={selected}
-                      onChange={(e) => selectPerson(e.target.value)}
-                    >
-                      <option value="">All founders</option>
-                      {pickerPeople.map((n) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : (
-                  <Button
-                    variant="outline"
-                    className="filter-button"
-                    data-glow
-                    ref={directoryToggle}
-                    aria-controls="founder-directory"
-                    aria-expanded={showPeople}
-                    onClick={() => {
-                      setShowPeople(!showPeople);
-                      setNameFilter("");
-                    }}
-                  >
-                    <Library size={15} />
-                    <span className="filter-name">
-                      {selected || "All founders"}
-                    </span>
-                    <ChevronDown size={14} />
-                  </Button>
-                )}
-                <Button
-                  variant="outline"
-                  className="popular-filter"
-                  data-glow
-                  aria-pressed={popular}
-                  title="50,000 or more views on one original post"
-                  onClick={() => set("category", popular ? "" : "popular")}
-                >
-                  <TrendingUp size={15} /> Popular
-                </Button>
+                {!phone && founderFilter}
+                {!phone && popularFilter}
               </div>
               {showPeople && (
                 <div
@@ -544,8 +690,15 @@ export default function App() {
               <div
                 className="chips"
                 role="group"
-                aria-label={topicData?.topics.length ? "Browse by topic" : "Browse by founder"}
+                aria-label={
+                  topicData?.topics.length
+                    ? "Browse by topic"
+                    : "Browse by founder"
+                }
               >
+                {phone && founderFilter}
+                {phone && popularFilter}
+                {phone && <span className="chip-divider" aria-hidden="true" />}
                 <button
                   className={curated ? "chosen" : ""}
                   aria-pressed={curated}
@@ -606,28 +759,42 @@ export default function App() {
                     className="full-archive-link"
                     href="/?view=all#library"
                     onClick={(event) => {
-                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                      if (
+                        event.metaKey ||
+                        event.ctrlKey ||
+                        event.shiftKey ||
+                        event.altKey
+                      )
                         return;
                       event.preventDefault();
-                      navigate(new URLSearchParams({ view: "all" }), false, "#library");
+                      navigate(
+                        new URLSearchParams({ view: "all" }),
+                        false,
+                        "#library",
+                      );
                       setPage(1);
                       scrollToLibrary();
                     }}
                   >
-                    Browse all {number(data.length)} clips <ArrowRight size={14} />
+                    Browse all {number(data.length)} clips{" "}
+                    <ArrowRight size={14} />
                   </a>
                 </>
               ) : results.length ? (
                 <>
-                  <div className="grid-clips">
-                    {results.slice(0, page * 24).map((c) => (
-                      <Card
-                        key={c.id}
-                        c={c}
-                        curated={curated}
-                        open={() => playClip(c.id)}
-                      />
-                    ))}
+                  <div className="grid-clips" aria-busy={!!query && searching}>
+                    {results.slice(0, page * 24).map((c) => {
+                      const hit = query ? hits?.get(c.id) : undefined;
+                      return (
+                        <Card
+                          key={c.id}
+                          c={c}
+                          curated={curated}
+                          hit={hit}
+                          open={() => playClip(c.id, hit?.t)}
+                        />
+                      );
+                    })}
                   </div>
                   {page * 24 < results.length && (
                     <Button
@@ -667,11 +834,16 @@ export default function App() {
                     </a>
                   )}
                 </>
+              ) : query && searching && !hits ? (
+                <div className="empty" role="status">
+                  <Search />
+                  <h3>Searching every transcript…</h3>
+                </div>
               ) : (
                 <div className="empty">
                   <Search />
                   <h3>No clips match these filters.</h3>
-                  <p>Try another name or a shorter phrase.</p>
+                  <p>Try other words, or ask it as a question.</p>
                 </div>
               )}
             </section>
@@ -681,7 +853,11 @@ export default function App() {
                 aria-label="Featured clips"
                 onTouchStart={(event) => {
                   const touch = event.touches[0];
-                  swipe.current = { x: touch.clientX, y: touch.clientY, moved: false };
+                  swipe.current = {
+                    x: touch.clientX,
+                    y: touch.clientY,
+                    moved: false,
+                  };
                 }}
                 onTouchEnd={(event) => {
                   const start = swipe.current;
@@ -689,7 +865,8 @@ export default function App() {
                   if (!start || !touch) return;
                   const dx = touch.clientX - start.x;
                   const dy = touch.clientY - start.y;
-                  if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+                  if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.4)
+                    return;
                   start.moved = true;
                   setSlide(
                     (slide + (dx < 0 ? 1 : highlights.length - 1)) %
@@ -752,6 +929,7 @@ export default function App() {
             )}
           </>
         )}
+        {phone && !failed && data.length > 0 && <AgentSection />}
       </main>
       <footer>
         <span className="footer-brand">
@@ -778,6 +956,8 @@ export default function App() {
           expandPlayer={expandPlayer}
           close={close}
           founder={selectPerson}
+          related={related}
+          openRelated={playRelated}
         />
       )}
       {data.length > 0 && params.has("clip") && !active && (

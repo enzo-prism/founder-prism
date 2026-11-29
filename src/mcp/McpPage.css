@@ -415,3 +415,18 @@
     animation: none;
   }
 }
+@media (max-width: 670px) {
+  .agents-page .client-guides a,
+  .agents-page .mcp-facts a {
+    min-height: 40px;
+  }
+  .agents-page .mcp-facts li:has(a) {
+    padding-block: 0;
+  }
+  .mcp-samples button {
+    min-height: 40px;
+  }
+  .client-list .install-link {
+    min-height: 44px;
+  }
+}

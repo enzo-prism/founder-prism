@@ -3,6 +3,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import api from "../api/mcp.mjs";
 import video from "../api/video.mjs";
+import search from "../api/search.mjs";
 const port = Number(process.env.PORT || 4398);
 const siteOrigin = process.env.PUBLIC_BASE_URL || "http://localhost:5173";
 createServer(async (req, res) => {
@@ -17,8 +18,9 @@ createServer(async (req, res) => {
         ? {}
         : { body: req, duplex: "half" }),
     });
+    const route = new URL(input.url).pathname;
     const out = await (
-      new URL(input.url).pathname === "/api/video" ? video : api
+      route === "/api/video" ? video : route === "/api/search" ? search : api
     ).fetch(input);
     res.writeHead(out.status, Object.fromEntries(out.headers));
     if (out.body) await pipeline(Readable.fromWeb(out.body), res);

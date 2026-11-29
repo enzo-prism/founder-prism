@@ -7,10 +7,12 @@ import { clock, type Clip } from "../types";
 export function Card({
   c,
   curated,
+  hit,
   open,
 }: {
   c: Clip;
   curated: boolean;
+  hit?: { t?: number; passage?: string };
   open: () => void;
 }) {
   const title = displayTitle(c);
@@ -56,6 +58,14 @@ export function Card({
                 </span>
               );
             })}
+          </p>
+        )}
+        {hit?.passage && (
+          <p className="card-passage">
+            <span className="card-at">
+              <Play size={9} fill="currentColor" /> {clock(hit.t ?? 0)}
+            </span>
+            “{hit.passage}”
           </p>
         )}
       </button>

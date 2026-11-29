@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowUpRight, Search } from "lucide-react";
+import { ArrowDownAZ, ArrowLeft, ChevronRight, Search } from "lucide-react";
+import { portraitCredits } from "./portraitCredits";
 import { Input } from "@/components/ui/input";
 import { MobileNavigation } from "./MobileNavigation";
 import PrismMark from "./PrismMark";
@@ -33,6 +34,7 @@ export default function Founders() {
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
   const [guests, setGuests] = useState(false);
+  const [byName, setByName] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     fetch("/data/founders.json", { signal: controller.signal })
@@ -54,11 +56,13 @@ export default function Founders() {
   }, []);
   const founders = people.filter((p) => p.companies.length);
   const group = guests ? people.filter((p) => !p.companies.length) : founders;
-  const rows = group.filter((p) =>
-    fold([p.name, ...p.companies.map((c) => c.company)].join(" ")).includes(
-      fold(query.trim()),
-    ),
-  );
+  const rows = group
+    .filter((p) =>
+      fold([p.name, ...p.companies.map((c) => c.company)].join(" ")).includes(
+        fold(query.trim()),
+      ),
+    )
+    .sort((a, b) => (byName ? a.name.localeCompare(b.name) : 0));
 
   return (
     <>
@@ -102,6 +106,13 @@ export default function Founders() {
               )}
             </button>
           </div>
+          <button
+            className="directory-sort"
+            aria-pressed={byName}
+            onClick={() => setByName(!byName)}
+          >
+            <ArrowDownAZ size={16} aria-hidden="true" /> A–Z
+          </button>
         </div>
         {failed ? (
           <p role="alert">
@@ -130,13 +141,16 @@ export default function Founders() {
                   <tr key={p.name} data-glow>
                     <th scope="row">
                       <a className="directory-person" href={url}>
-                        {p.previewClipId ? (
+                        {portraitCredits.get(p.name) || p.previewClipId ? (
                           <img
                             loading="lazy"
                             alt=""
                             width="42"
                             height="42"
-                            src={"/stills/" + p.previewClipId + ".webp"}
+                            src={
+                              portraitCredits.get(p.name)?.image ??
+                              "/stills/" + p.previewClipId + ".webp"
+                            }
                           />
                         ) : (
                           <span
@@ -180,7 +194,7 @@ export default function Founders() {
                       >
                         {p.clips}
                         <span className="mobile-field"> videos</span>
-                        <ArrowUpRight size={14} />
+                        <ChevronRight size={15} />
                       </a>
                     </td>
                   </tr>
