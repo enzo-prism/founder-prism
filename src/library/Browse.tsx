@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from "react";
+import { memo, useMemo, type CSSProperties } from "react";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { portraitCredits } from "../portraitCredits";
 import { companies } from "../companyCredits";
@@ -40,7 +40,7 @@ const ORDER: (TopicId | "founders" | "quick")[] = [
   "stories",
 ];
 
-export function Browse({
+function BrowseRows({
   data,
   picks,
   topics,
@@ -50,6 +50,7 @@ export function Browse({
   showFounder,
   showPopular,
 }: {
+  coveredByPlayer: boolean;
   data: Clip[];
   picks: Clip[];
   topics: Topic[];
@@ -251,3 +252,6 @@ export function Browse({
   );
 }
 
+// The modal makes these cards inert. Refresh the shelves (including Keep watching)
+// when they become visible again, outside the tap-to-frame path.
+export const Browse = memo(BrowseRows, (_previous, next) => next.coveredByPlayer);

@@ -572,6 +572,7 @@ footer a svg {
   overflow: hidden;
   background: var(--paper);
 }
+.clip-dialog[hidden] { display: none !important; }
 .clip-dialog > [data-slot="dialog-close"] {
   z-index: 2;
   background: var(--paper);

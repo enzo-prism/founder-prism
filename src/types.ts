@@ -8,6 +8,7 @@ export type Source = {
   slide?: number;
   playbackUrl?: string;
   preloadBytes?: number;
+  standbyBytes?: number;
   archiveUrl: string;
   downloadUrl: string;
   bytes: number;

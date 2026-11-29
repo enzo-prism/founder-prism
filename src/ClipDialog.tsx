@@ -73,15 +73,19 @@ type SafariVideo = HTMLVideoElement & {
   webkitDisplayingFullscreen?: boolean;
 };
 
+export type PreparedOpen = { start: number; commit: () => void };
+
 export type PlaybackIntent = {
   id: string;
   start: number;
   at: number;
   from: "library" | "up_next";
   prepared?: string;
+  standby?: boolean;
 };
 
 export function ClipDialog({
+  standby,
   intent,
   clip,
   close,
@@ -90,14 +94,16 @@ export function ClipDialog({
   related = [],
   openRelated,
 }: {
+  standby: boolean;
   intent: PlaybackIntent | null;
   clip: Clip;
   close: () => void;
   founder: (name: string) => void;
-  expandPlayer: Ref<() => void>;
+  expandPlayer: Ref<(prepared?: PreparedOpen) => boolean>;
   related?: Clip[];
   openRelated?: (id: string, expand?: boolean) => void;
 }) {
+  const [startedOnShelf] = useState(standby);
   const [source, setSource] = useState(clip.sources[0]);
   const [useProxy, setUseProxy] = useState(false);
   const [fallback, setFallback] = useState(false);
@@ -138,24 +144,38 @@ export function ClipDialog({
 
   useEffect(() => () => clearTimeout(waitTimer.current), []);
 
-  useEffect(() => {
+  const cancelOpening = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => () => cancelOpening.current?.(), []);
+  function expand(opening?: PreparedOpen) {
     const media = video.current;
-    return () => {
-      // A detached Safari video can retain its decoder and continue fetching.
-      queueMicrotask(() => {
-        if (!media || media.isConnected) return;
-        media.pause();
-        media.removeAttribute("src");
-        media.load();
-      });
-    };
-  }, [source.id, attempt, fallback]);
-
-  function expand() {
+    if (opening && (!standby || !media?.requestVideoFrameCallback || media.readyState < 1 || media.error)) return false;
     hasExpanded.current = true;
     setExpanded(true);
-    const media = video.current;
     // The viewport-sized player is also usable in browsers that deny native fullscreen.
+    if (opening && media) {
+      const finish = () => {
+        if (!cancelOpening.current) return;
+        cancelOpening.current();
+        opening.commit();
+      };
+      const frame = media.requestVideoFrameCallback(() => {
+        measured.current = true;
+        track("video_first_frame", {
+          clip_id: clip.id, startup_ms: Math.round(performance.now() - opening.start),
+          from: "library", delivery: "cdn_standby",
+        });
+        finish();
+      });
+      // If the decoder stalls or Safari declines play, expose normal player recovery.
+      const timer = setTimeout(finish, 350);
+      cancelOpening.current = () => {
+        clearTimeout(timer);
+        media.cancelVideoFrameCallback(frame);
+        cancelOpening.current = undefined;
+      };
+      void media.play().catch(finish);
+      return true;
+    }
     if (
       document.fullscreenEnabled &&
       !document.fullscreenElement &&
@@ -170,6 +190,7 @@ export function ClipDialog({
       }
     }
     if (media?.paused) void media.play().catch(() => {});
+    return true;
   }
   useImperativeHandle(expandPlayer, () => expand);
 
@@ -206,29 +227,43 @@ export function ClipDialog({
   const initial = Number(new URLSearchParams(location.search).get("t"));
   const position = useRef(Number.isFinite(initial) ? Math.max(0, initial) : 0);
   const prepared = source.id === clip.sources[0].id && attempt === 0 ? intent?.prepared : undefined;
-  const delivery = !useProxy && source.playbackUrl ? (prepared ? "prepared" : "cdn") : "proxy";
+  let delivery = "proxy";
+  if (!useProxy && source.playbackUrl) {
+    delivery = prepared ? "prepared" : "cdn";
+    if (intent?.standby) delivery = "cdn_standby";
+  }
   const measured = useRef(false);
   const attachVideo = useCallback((media: SafariVideo | null) => {
     video.current = media;
-    if (!intent || !media?.requestVideoFrameCallback || measured.current) return;
-    const { at, start, from } = intent;
-    const ready: VideoFrameRequestCallback = (_, metadata) => {
-      // A shared quote or search hit can briefly decode the opening frame before seeking.
-      const target = Math.min(at, Number.isFinite(media.duration) ? media.duration : at);
-      if (metadata.mediaTime + 0.12 < target) {
-        frame = media.requestVideoFrameCallback(ready);
-        return;
-      }
-      measured.current = true;
-      track("video_first_frame", {
-        clip_id: clip.id, startup_ms: Math.round(performance.now() - start),
-        from, delivery,
-      });
-    };
-    let frame = media.requestVideoFrameCallback(ready);
+    if (!media) return;
+    let frame: number | undefined;
+    if (intent && media.requestVideoFrameCallback && !measured.current) {
+      const { at, start, from } = intent;
+      const ready: VideoFrameRequestCallback = (_, metadata) => {
+        // A shared quote or search hit can briefly decode the opening frame before seeking.
+        const target = Math.min(at, Number.isFinite(media.duration) ? media.duration : at);
+        if (metadata.mediaTime + 0.12 < target) {
+          frame = media.requestVideoFrameCallback(ready);
+          return;
+        }
+        measured.current = true;
+        track("video_first_frame", {
+          clip_id: clip.id, startup_ms: Math.round(performance.now() - start),
+          from, delivery,
+        });
+      };
+      frame = media.requestVideoFrameCallback(ready);
+    }
     return () => {
-      media.cancelVideoFrameCallback(frame);
+      if (frame !== undefined) media.cancelVideoFrameCallback(frame);
       if (video.current === media) video.current = null;
+      // A ref may change while the prepared element stays mounted for playback.
+      queueMicrotask(() => {
+        if (media.isConnected) return;
+        media.pause();
+        media.removeAttribute("src");
+        media.load();
+      });
     };
   }, [clip.id, intent, delivery]);
 
@@ -261,7 +296,7 @@ export function ClipDialog({
   const hasCues = (clip.cues ?? clip.segments?.length ?? 0) > 0;
   const [segments, setSegments] = useState<Cue[] | null>(clip.segments ?? (hasCues ? null : []));
   useEffect(() => {
-    if (segments) return;
+    if (standby || segments) return;
     let live = true;
     fetch(transcript + ".json")
       .then((r) => (r.ok ? (r.json() as Promise<{ segments: Cue[] }>) : Promise.reject()))
@@ -270,7 +305,7 @@ export function ClipDialog({
     return () => {
       live = false;
     };
-  }, [segments, transcript]);
+  }, [standby, segments, transcript]);
   const cues = segments ?? [];
   const lines = speakerCues(cues, clip.people);
   const [tab, setTab] = useState<"transcript" | "next">(
@@ -296,11 +331,12 @@ export function ClipDialog({
   const title = displayTitle(clip);
   // The tab and history show the open clip; closing it restores the page title.
   useEffect(() => {
+    if (standby) return;
     document.title = title + " — Founder Prism";
     return () => {
       document.title = ROUTE_META["/"].title;
     };
-  }, [title]);
+  }, [standby, title]);
   // GA4's video fields, so clips report like any other video.
   const videoInfo = (media?: HTMLVideoElement | null) => ({
     video_title: title,
@@ -312,6 +348,7 @@ export function ClipDialog({
   });
   const progress = useRef({ started: false, sent: new Set<number>(), done: false });
   useEffect(() => {
+    if (standby) return;
     track("clip_open", {
       clip_id: clip.id,
       video_title: title,
@@ -320,7 +357,7 @@ export function ClipDialog({
     });
     // Once per opened clip.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [standby]);
   const [shareNote, setShareNote] = useState("");
   async function share() {
     const at = Math.floor(video.current?.currentTime ?? 0);
@@ -353,7 +390,7 @@ export function ClipDialog({
   // Lock screen and Control Center show the clip and can skip to the next one.
   const next = related[0]?.id;
   useEffect(() => {
-    if (!("mediaSession" in navigator)) return;
+    if (standby || !("mediaSession" in navigator)) return;
     const session = navigator.mediaSession;
     session.metadata = new MediaMetadata({
       title,
@@ -375,18 +412,19 @@ export function ClipDialog({
         /* unsupported action */
       }
     };
-  }, [clip, title, next, openRelated]);
+  }, [standby, clip, title, next, openRelated]);
   return (
     <Dialog
-      open
+      open={!standby || (expanded && new URLSearchParams(location.search).get("clip") === clip.id)}
       onOpenChange={(open) => {
-        if (!open) {
+        if (!open && (!standby || expanded)) {
           if (expanded) showDetails();
           else close();
         }
       }}
     >
       <DialogContent
+        keepMounted={startedOnShelf}
         className={
           "clip-dialog" +
           (expanded
@@ -441,16 +479,16 @@ export function ClipDialog({
             <video
               key={source.id + "/" + attempt}
               ref={attachVideo}
-              src={
+              src={standby && useProxy ? undefined :
                 (!useProxy && (prepared || source.playbackUrl)) || "/api/video?format=avc&id=" +
                 (source.platform === "TikTok" ? "tt-" : "ig-") +
                 source.id
               }
               poster={clip.poster ? still(clip) : undefined}
               controls
-              autoPlay={autoStart}
+              autoPlay={!standby && autoStart}
               playsInline
-              preload="auto"
+              preload={standby ? "metadata" : "auto"}
               aria-label={title}
               onPointerDown={() => {
                 tappedVideo.current = video.current?.paused ?? false;
@@ -469,7 +507,7 @@ export function ClipDialog({
                 tappedVideo.current = false;
                 playback.current.playing = true;
               }}
-              onLoadStart={startWait}
+              onLoadStart={standby ? undefined : startWait}
               onWaiting={(e) => {
                 if (!e.currentTarget.paused) startWait();
               }}
@@ -491,6 +529,10 @@ export function ClipDialog({
                 clearWait();
                 const wasPlaying = playback.current.playing;
                 if (media.readyState >= 1) remember(media);
+                if (standby) {
+                  setUseProxy(true);
+                  return;
+                }
                 if (source.playbackUrl && !useProxy) {
                   track("video_delivery_fallback", { clip_id: clip.id, error_code: media.error?.code });
                   setUseProxy(true);
@@ -622,7 +664,7 @@ export function ClipDialog({
                   : position.current
               }
             />
-            <button className="phone-expand" onClick={expand}>
+            <button className="phone-expand" onClick={() => expand()}>
               <Maximize size={16} /> Full screen
             </button>
             <a
