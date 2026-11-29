@@ -224,3 +224,7 @@ To rebuild the poster, install NumPy and Pillow, then run `python scripts/render
 ## License
 
 The application and MCP server code are MIT licensed. Video recordings, stills, transcripts, quoted material, and third-party marks retain their respective rights. The software license does not grant reuse rights to that material.
+
+### Native iPhone watch links
+
+The production hosts `founderprism.app` and `open.founderprism.app` serve the Apple association file for `app.founderprism.ios`. A shared watch URL carries the clip ID and optional `t` in seconds. The iPhone clip action points to the second host so a tap from Safari can hand off to the native player. A browser that handles the link follows a temporary redirect back to the same web clip and time. The app can fetch one lightweight record from `/api/clip?format=json&clip={id}` without waiting for the full catalog.

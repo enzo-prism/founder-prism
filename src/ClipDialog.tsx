@@ -16,6 +16,7 @@ import {
   FileText,
   Maximize,
   RotateCw,
+  Smartphone,
   Share,
   X,
 } from "lucide-react";
@@ -359,6 +360,12 @@ export function ClipDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [standby]);
   const [shareNote, setShareNote] = useState("");
+  function appLink(at: number) {
+    const url = new URL("https://open.founderprism.app/watch");
+    url.searchParams.set("clip", clip.id);
+    if (Number.isFinite(at) && at > 0) url.searchParams.set("t", String(Math.floor(at * 100) / 100));
+    return url.href;
+  }
   async function share() {
     const at = Math.floor(video.current?.currentTime ?? 0);
     const url = location.origin + "/?clip=" + clip.id + (at >= 3 ? "&t=" + at : "");
@@ -654,6 +661,15 @@ export function ClipDialog({
               {shareNote ? <Check size={16} /> : <Share size={16} />}
               <span aria-live="polite">{shareNote || "Share"}</span>
             </button>
+            {/iPhone/.test(navigator.userAgent) && (
+              <a href={appLink(initial)}
+                onClick={event => {
+                  const media = video.current;
+                  event.currentTarget.href = appLink(media && media.readyState >= 1 ? media.currentTime : position.current);
+                }}>
+                <Smartphone size={16} /> Open in iPhone app
+              </a>
+            )}
             <AskAi
               clip={clip}
               title={title}

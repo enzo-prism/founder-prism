@@ -11,6 +11,17 @@
   },
   "redirects": [
     {
+      "source": "/watch",
+      "destination": "https://founderprism.app/",
+      "permanent": false
+    },
+    {
+      "source": "/:path((?!\\.well-known/apple-app-site-association$).*)",
+      "has": [{ "type": "host", "value": "open.founderprism.app" }],
+      "destination": "https://founderprism.app/:path",
+      "permanent": false
+    },
+    {
       "source": "/favicon.svg",
       "destination": "/prism-favicon.png",
       "permanent": true
@@ -68,6 +79,13 @@
     }
   ],
   "headers": [
+    {
+      "source": "/.well-known/apple-app-site-association",
+      "headers": [
+        { "key": "content-type", "value": "application/json" },
+        { "key": "cache-control", "value": "public, max-age=3600" }
+      ]
+    },
     {
       "source": "/topics-:topic.md",
       "headers": [

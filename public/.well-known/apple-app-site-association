@@ -1,0 +1,14 @@
+{
+  "applinks": {
+    "details": [{
+      "appIDs": ["L49MKXGVM4.app.founderprism.ios"],
+      "components": [
+        { "/": "/", "?": { "format": "md" }, "exclude": true },
+        { "/": "/", "?": { "clip": "tt-?*" } },
+        { "/": "/", "?": { "clip": "ig-?*" } },
+        { "/": "/watch", "?": { "clip": "tt-?*" } },
+        { "/": "/watch", "?": { "clip": "ig-?*" } }
+      ]
+    }]
+  }
+}

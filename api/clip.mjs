@@ -145,7 +145,8 @@ function page(html, clip, title, at) {
     .replace('<meta property="og:type" content="website" />', '<meta property="og:type" content="video.other" />')
     .replace(
       "</head>",
-      () => `    <link rel="alternate" type="text/markdown" href="${escape(markdownUrl(base, clip.id))}" title="Transcript as Markdown" />\n` +
+      () => `    <meta name="apple-itunes-app" content="app-id=6840542383, app-argument=${escape(canonical + (at > 0 ? "&t=" + at : ""))}" />\n` +
+        `    <link rel="alternate" type="text/markdown" href="${escape(markdownUrl(base, clip.id))}" title="Transcript as Markdown" />\n` +
         `    <script type="application/ld+json">${JSON.stringify(video).replaceAll("<", "\\u003c")}</script>\n` +
         `    <script id="initial-clip" type="application/json">${JSON.stringify(libraryClip(clip)).replaceAll("<", "\\u003c")}</script>\n` +
         `  </head>`,
@@ -171,6 +172,13 @@ export default {
     const clip = byId.get(id);
     const seconds = Number(params.get("t"));
     const at = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+    if (!file && params.get("format") === "json") {
+      const body = clip ? { clip: libraryClip(clip), title: lessonOf(clip) || clip.title } : { error: "Unknown clip" };
+      return new Response(request.method === "HEAD" ? null : JSON.stringify(body), {
+        status: clip ? 200 : 404,
+        headers: { "content-type": "application/json; charset=utf-8", "cache-control": cache, "x-robots-tag": "noindex" },
+      });
+    }
     if (file && !markdown && clip)
       return Response.redirect(clipUrl(base, clip.id, at), 308);
     if (markdown) {
