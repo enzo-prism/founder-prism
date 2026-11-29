@@ -189,19 +189,22 @@ export default function App() {
   const query = useDeferredValue(fold(search.trim()));
   // Transcripts are searched on the server with the same ranking agents get.
   // Until its answer arrives, names, companies and titles match instantly.
+  const searchParams = new URLSearchParams({ q: query });
+  if (selected) searchParams.set("founder", selected);
+  const searchKey = searchParams.toString();
   const [ranked, setRanked] = useState<{
-    q: string;
+    key: string;
     match?: "strong" | "partial" | "weak" | "unrated";
     advice: SearchAdvice[];
     hits: Map<string, Hit>;
   } | null>(null);
   const [failedQuery, setFailedQuery] = useState("");
-  const searching = !!query && ranked?.q !== query && failedQuery !== query;
+  const searching = !!query && ranked?.key !== searchKey && failedQuery !== searchKey;
   useEffect(() => {
     if (!query) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      fetch("/api/search?q=" + encodeURIComponent(query), {
+      fetch("/api/search?" + searchKey, {
         signal: controller.signal,
       })
         .then((r) => {
@@ -214,7 +217,7 @@ export default function App() {
         })
         .then((body) => {
           setRanked({
-            q: query,
+            key: searchKey,
             match: body.match,
             advice: body.advice ?? [],
             hits: new Map(
@@ -223,27 +226,27 @@ export default function App() {
           });
         })
         .catch(() => {
-          if (!controller.signal.aborted) setFailedQuery(query);
+          if (!controller.signal.aborted) setFailedQuery(searchKey);
         });
     }, 180);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [query, searchKey]);
   // One search event per settled query, once its results are in.
   const lastSearch = useRef("");
   useEffect(() => {
-    if (!ranked || ranked.q !== query || lastSearch.current === query) return;
+    if (!ranked || ranked.key !== searchKey || lastSearch.current === searchKey) return;
     const timer = setTimeout(() => {
-      lastSearch.current = query;
+      lastSearch.current = searchKey;
       track("search", { results: ranked.hits.size });
     }, 1200);
     return () => clearTimeout(timer);
-  }, [ranked, query]);
-  const hits = ranked?.q === query ? ranked.hits : null;
-  const searchMatch = ranked?.q === query ? ranked.match : undefined;
-  const searchAdvice = ranked?.q === query ? ranked.advice : [];
+  }, [ranked, searchKey]);
+  const hits = ranked?.key === searchKey ? ranked.hits : null;
+  const searchMatch = ranked?.key === searchKey ? ranked.match : undefined;
+  const searchAdvice = ranked?.key === searchKey ? ranked.advice : [];
   const [topicData, setTopicData] = useState<TopicData | null>(null);
   const topic = (topicData?.topics.find((t) => t.id === params.get("topic"))
     ?.id ?? "") as TopicId | "";

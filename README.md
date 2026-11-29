@@ -239,3 +239,5 @@ The optional TestFlight membership uses Clerk for identity and a dedicated Neon 
 Apply `scripts/club/schema.sql` to the dedicated database for the deployment. The service reads `DATABASE_URL`, `CLERK_SECRET_KEY`, and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`. The TestFlight pilot uses an isolated Clerk development instance. A public App Store release needs a production issuer, matching native registration, production Google credentials and matching backend keys.
 
 `node --env-file=<private-env-file> scripts/club/check.mjs` exercises duplicate saves, two-member isolation, read-only agent access, revocation, and account deletion using disposable Clerk development users. Supply `CLUB_CHECK_ORIGIN` to exercise a deployed API using the same beta instance. The script removes its test records.
+
+The website and iPhone app both use the optional `founder` query parameter on `/api/search`. The server applies the founder filter before ranking clips and transcript passages. Omitting the parameter searches the full archive.

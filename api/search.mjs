@@ -7,9 +7,10 @@ export default {
     const started = performance.now();
     const url = new URL(request.url);
     const q = (url.searchParams.get("q") ?? "").trim().slice(0, 200);
+    const founder = (url.searchParams.get("founder") ?? "").trim().slice(0, 120);
     try {
       const body = q
-        ? await siteSearch(q, {}, url.origin)
+        ? await siteSearch(q, { founder }, url.origin)
         : { query: "", match: "weak", total: 0, advice: [], items: [] };
       if (q) {
         emitMetric("search.web", 1, { match: body.match ?? "unknown", outcome: "success" });

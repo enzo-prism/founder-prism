@@ -848,15 +848,17 @@ export async function compareFounders({ subject, founders, clipsPerFounder = 2, 
 // The website's search box: every matching clip in relevance order, with the
 // best passage and its start time for the strongest ones, plus honest coverage
 // signaling and diversified top answers for question-style searches.
-export async function siteSearch(query, { limit = 400, passages = 60 } = {}, base = "") {
+export async function siteSearch(query, { limit = 400, passages = 60, founder } = {}, base = "") {
+  const scope = filterFor({ founder });
+  if (scope.error) return { query, match: "weak", total: 0, items: [], advice: [] };
   const parsed = parseQuery(query);
   const meaning = await meaningOf(query);
   if (!parsed.terms.size && !meaning) return { query, match: "weak", total: 0, items: [], advice: [] };
-  const adviceRes = await findAdvice({ question: query, limit: 4, context: 0 }, base, { meaning: !!meaning });
+  const adviceRes = await findAdvice({ question: query, founder, limit: 4, context: 0, ...(founder && { perFounder: 4 }) }, base, { meaning: !!meaning });
   const match = adviceRes.match ?? "unrated";
   let ranked = meaning
-    ? await relevantClips(parsed, query, () => true)
-    : rankClips(parsed, () => true).filter((h) => h.matched.size > 0).map((h) => h.c);
+    ? await relevantClips(parsed, query, scope.test)
+    : rankClips(parsed, scope.test).filter((h) => h.matched.size > 0).map((h) => h.c);
   if (match === "weak") ranked = ranked.slice(0, 12);
   const index = new Map(clips.map((c, i) => [c.id, i]));
   const lead = new Set(ranked.slice(0, passages).map((c) => index.get(c.id)));
