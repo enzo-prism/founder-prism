@@ -1,0 +1,20 @@
+{
+  "name": "founder-prism-marketplace",
+  "interface": {
+    "displayName": "Founder Prism"
+  },
+  "plugins": [
+    {
+      "name": "founder-prism",
+      "source": {
+        "source": "local",
+        "path": "./plugins/founder-prism"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

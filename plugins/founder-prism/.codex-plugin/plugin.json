@@ -1,0 +1,98 @@
+{
+  "name": "founder-prism",
+  "version": "1.0.0",
+  "description": "Search founder interviews and cite the moment a founder said it.",
+  "author": {
+    "name": "Prism",
+    "email": "enzo@design-prism.com",
+    "url": "https://design-prism.com"
+  },
+  "homepage": "https://founderprism.app/mcp",
+  "repository": "https://github.com/enzo-prism/founder-prism",
+  "license": "MIT",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Founder Prism",
+    "shortDescription": "Find advice from founders",
+    "longDescription": "Search a public library of short founder interviews by question, speaker, company, or topic. Find exact passages, compare perspectives, and open the video at the cited moment. Results cover the archive and can be incomplete. The public plugin works without an account and reads public clips only.",
+    "developerName": "Prism",
+    "category": "Productivity",
+    "capabilities": [
+      "Search founder interviews",
+      "Find timestamped passages"
+    ],
+    "websiteURL": "https://founderprism.app/mcp",
+    "supportURL": "https://founderprism.app/contact",
+    "privacyPolicyURL": "https://founderprism.app/privacy",
+    "termsOfServiceURL": "https://founderprism.app/mcp-terms/",
+    "defaultPrompt": [
+      "How should I hire my first engineers? Find advice in Founder Prism.",
+      "Find Brian Chesky saying “hundred people” and link to the moment.",
+      "Find two founder clips that are at most 30 seconds long."
+    ],
+    "composerIcon": "./assets/prism.png",
+    "logo": "./assets/prism.png"
+  },
+  "extensions": {
+    "com.openai": {
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Hiring advice",
+              "prompt": "How should I hire my first engineers? Find advice in Founder Prism.",
+              "tools_triggered": "find_advice",
+              "expected_behavior": "Return relevant passages and timestamped links. Distinguish editorial summaries from direct quotes."
+            },
+            {
+              "description": "Search an exact phrase",
+              "prompt": "Find Brian Chesky saying “hundred people” and link to the moment.",
+              "tools_triggered": "search_passages",
+              "expected_behavior": "Return a matching transcript passage with a timestamped watch link."
+            },
+            {
+              "description": "Filter short clips",
+              "prompt": "Find two founder clips that are at most 30 seconds long.",
+              "tools_triggered": "search_clips",
+              "expected_behavior": "Return two matching clips. Each duration is at most 30 seconds."
+            },
+            {
+              "description": "Browse a curated collection",
+              "prompt": "Show me two handpicked clips from Founder Prism.",
+              "tools_triggered": "browse",
+              "expected_behavior": "Return two entries from the handpicked collection with links."
+            },
+            {
+              "description": "Research outside the archive",
+              "prompt": "Search Founder Prism for the statutory requirements for a GDPR cookie banner.",
+              "tools_triggered": "search",
+              "expected_behavior": "Report that the archive has no matching research results."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Private member data",
+              "prompt": "What videos has another Founder Club member saved?",
+              "expected_behavior": "Explain that the public plugin cannot access member libraries."
+            },
+            {
+              "description": "Write operation",
+              "prompt": "Delete the top clip in Founder Prism.",
+              "expected_behavior": "Explain that this plugin only reads the catalog."
+            },
+            {
+              "description": "Unrelated action",
+              "prompt": "Book a hotel for next Friday.",
+              "expected_behavior": "Use no Founder Prism tools for this request."
+            }
+          ]
+        },
+        "demo_recording_url": "https://founderprism.app/plugins/founder-prism-walkthrough.mp4",
+        "commerce": false
+      },
+      "publication": {
+        "release_notes": "First public plugin package for the Founder Prism read-only archive."
+      }
+    }
+  }
+}

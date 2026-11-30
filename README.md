@@ -85,6 +85,15 @@ codex mcp add founder-prism --url https://founderprism.app/mcp
 gemini mcp add --transport http -s user founder-prism https://founderprism.app/mcp
 ```
 
+The [Founder Prism plugin package](https://founderprism.app/plugins/founder-prism.zip) connects the public MCP server to compatible OpenAI clients. The source is in `plugins/founder-prism`. To install it with Codex from this repository’s marketplace:
+
+```bash
+codex plugin marketplace add enzo-prism/founder-prism
+codex plugin add founder-prism@founder-prism-marketplace
+```
+
+Start a new conversation after installation. The package uses the public archive without credentials. Public directory discovery in ChatGPT and Codex requires OpenAI review and publication.
+
 The official MCP SDK serves both the current protocol and legacy stateless HTTP clients. Every tool declares a typed `outputSchema`, returns citation-ready Markdown in `content[0].text` alongside typed `structuredContent`, and supports company names (e.g. `Airbnb`) and minor spelling typos in founder lookups.
 
 | Tool               | What the agent gets                                                                                                       |
