@@ -319,7 +319,7 @@ export function makeServer(base) {
   tool(
     "find_advice",
     "Ask the founders",
-    "Best first call for any founder, startup or career question in plain language (\"how do I hire my first engineers?\", \"competing with a bigger company\"). Hybrid semantic + keyword search returns the strongest clips across founders (or for named people/companies), with lesson, relevance, verbatim passage, context and watchAt link. Check match for archive coverage.",
+    "Answers a founder, startup or career question asked in plain language (\"how do I hire my first engineers?\", \"competing with a bigger company\"). Hybrid semantic + keyword search returns the strongest clips across founders (or for named people/companies), with lesson, relevance, verbatim passage, context and watchAt link. Check match for archive coverage.",
     {
       question: z.string().trim().min(2).max(400).describe("The question or subject, in plain language."),
       founder,
@@ -556,7 +556,7 @@ export function makeServer(base) {
   tool(
     "search",
     "Search founder clips (OpenAI research shape)",
-    "Standard search shape for ChatGPT deep research and company knowledge (returns {results:[{id,title,url}]}). Pass an id to fetch. Other MCP clients should call find_advice instead.",
+    "Search founder clips in the standard search shape used by research clients (returns {results:[{id,title,url}]}).",
     { query: z.string().trim().min(1).max(400).describe("What to look for, in plain language.") },
     searchResult,
     async ({ query }) => {
