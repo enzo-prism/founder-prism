@@ -11,23 +11,38 @@ const digest = token => createHash("sha256").update(token).digest("hex");
 const headers = { "Cache-Control": "private, no-store", "Vary": "Authorization", "X-Robots-Tag": "noindex" };
 export const json = (body, status = 200) => Response.json(body, { status, headers });
 export function db() { return neon(process.env.DATABASE_URL); }
-function identity() {
-  return createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY, publishableKey: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY });
+// Build 16 and earlier send no environment header. Their stored subjects are raw Clerk IDs.
+const productionPrefix = "production:";
+function identity(production) {
+  const secretKey = production ? process.env.CLERK_SECRET_KEY : process.env.CLUB_BETA_SECRET_KEY || process.env.CLERK_SECRET_KEY;
+  const publishableKey = production ? process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY : process.env.CLUB_BETA_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+  const mode = production ? "live" : "test";
+  if (!secretKey?.startsWith("sk_" + mode + "_") || !publishableKey?.startsWith("pk_" + mode + "_")) {
+    throw new Error("Founder Club identity provider is unavailable.");
+  }
+  return createClerkClient({ secretKey, publishableKey });
 }
 
 export async function member(request) {
   if (!request.headers.get("authorization")?.startsWith("Bearer ")) return null;
-  const provider = identity();
+  const production = request.headers.get("X-Founder-Club-Environment") === "production";
+  const provider = identity(production);
   const auth = await provider.authenticateRequest(request, { acceptsToken: "session_token" });
   const session = auth.toAuth();
   if (!session?.isAuthenticated || !session.userId || !session.sessionId) return null;
   try {
     const active = await provider.sessions.getSession(session.sessionId);
-    return active.status === "active" && active.userId === session.userId ? active.userId : null;
+    if (active.status !== "active" || active.userId !== session.userId) return null;
+    return production ? productionPrefix + active.userId : active.userId;
   } catch (error) {
     if (error.status === 404) return null;
     throw error;
   }
+}
+
+function userIdentity(subject) {
+  const production = subject.startsWith(productionPrefix);
+  return { users: identity(production).users, id: production ? subject.slice(productionPrefix.length) : subject };
 }
 
 export async function agentSubject(request) {
@@ -37,7 +52,8 @@ export async function agentSubject(request) {
   const subject = rows[0]?.subject;
   if (!subject) return null;
   try {
-    const user = await identity().users.getUser(subject);
+    const { users, id } = userIdentity(subject);
+    const user = await users.getUser(id);
     return user.banned || user.locked ? null : subject;
   } catch (error) {
     if (error.status !== 404) throw error;
@@ -72,7 +88,8 @@ export async function handleMember(request) {
       sql`UPDATE club_members SET deleting=true, agent_digest=NULL WHERE subject=${subject}`,
       sql`DELETE FROM club_saves WHERE subject=${subject}`
     ]);
-    try { await identity().users.deleteUser(subject); }
+    const { users, id } = userIdentity(subject);
+    try { await users.deleteUser(id); }
     catch (e) { if (e.status !== 404) throw e; }
     await sql`DELETE FROM club_members WHERE subject=${subject}`;
     return json({deleted:true});
