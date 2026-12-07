@@ -147,7 +147,7 @@
 /* Agents. */
 .agent-node {
   position: absolute;
-  width: clamp(54px, var(--tile), 84px);
+  width: var(--tile);
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 24%;
@@ -178,11 +178,11 @@
 }
 .agent-name {
   position: absolute;
-  top: calc(100% + 9px);
+  top: calc(100% + 12px);
   left: 50%;
   translate: -50% 0;
-  color: #777;
-  font: 560 12px/1 var(--font-sans);
+  color: #969696;
+  font: 560 12px/1.2 var(--font-sans);
   letter-spacing: -0.01em;
   white-space: nowrap;
   transition: color 0.4s ease;
@@ -452,9 +452,6 @@
 }
 .agent-stage[data-vertical] .agent-prism {
   width: 22cqi;
-}
-.agent-stage[data-vertical] .agent-node {
-  width: 17cqi;
 }
 .agent-stage[data-vertical] .agent-name {
   font-size: 11px;

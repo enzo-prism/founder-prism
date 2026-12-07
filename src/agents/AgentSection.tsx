@@ -83,8 +83,8 @@ function geometry(vertical: boolean): Geometry {
     };
   }
   return {
-    w: 1200, h: 440, vertical,
-    prism: [600, 220], intake: [556, 220], exit: [646, 220],
+    w: 1200, h: 500, vertical,
+    prism: [600, 250], intake: [556, 250], exit: [646, 250],
     faces: [
       { at: [150, 64], size: 56 },
       { at: [290, 112], size: 64 },
@@ -96,12 +96,12 @@ function geometry(vertical: boolean): Geometry {
       { at: [420, 300], size: 46 },
     ],
     agents: [
-      [1010, 70],
-      [1082, 172],
-      [1082, 270],
-      [1010, 372],
+      [1010, 46],
+      [1082, 176],
+      [1082, 306],
+      [1010, 436],
     ],
-    tile: 78,
+    tile: 66,
   };
 }
 
@@ -133,7 +133,7 @@ function timeline(s: (typeof SCENARIOS)[number]) {
 
 export default function AgentSection() {
   const section = useRef<HTMLElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
+  const demo = useRef<HTMLDivElement>(null);
   const faceLines = useRef<(SVGPathElement | null)[]>([]);
   const beams = useRef<(SVGPathElement | null)[]>([]);
   const motes = useRef<(SVGCircleElement | null)[]>([]);
@@ -153,10 +153,10 @@ export default function AgentSection() {
   const scenario = SCENARIOS[active];
 
   useLayoutEffect(() => {
-    const element = stage.current;
+    const element = demo.current;
     if (!element) return;
     const observer = new ResizeObserver(([entry]) =>
-      setVertical(entry.contentRect.width < 640),
+      setVertical(entry.contentRect.width < 840),
     );
     observer.observe(element);
     return () => observer.disconnect();
@@ -213,7 +213,7 @@ export default function AgentSection() {
       if (box) {
         box.dataset.phase =
           t < tl.typed ? "asking" : t < tl.answer ? "thinking" : t < tl.quoted ? "answering" : "done";
-        box.dataset.out = String(!state.hold && t > tl.end - 400);
+        box.dataset.out = String(!reduced && !state.hold && t > tl.end - 400);
       }
       element!.querySelectorAll<HTMLElement>(".agent-face").forEach((face) => {
         face.toggleAttribute("data-lit", Number(face.dataset.index) === s.face && t >= tl.typed);
@@ -332,9 +332,8 @@ export default function AgentSection() {
         <p>Founder wisdom, inside the AI you already use.</p>
       </header>
 
-      <div className="agent-demo" onPointerLeave={release} onBlur={release}>
+      <div ref={demo} className="agent-demo" onPointerLeave={release} onBlur={release}>
         <div
-          ref={stage}
           className="agent-stage"
           data-vertical={vertical || undefined}
           style={{ aspectRatio: `${g.w} / ${g.h}` }}

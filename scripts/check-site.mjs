@@ -258,6 +258,17 @@ try {
   await page.getByRole("button", { name: "Compare", exact: true }).click();
   await page.locator(".mcp-compare-group").first().waitFor();
   assert.equal(await page.locator(".mcp-compare-group").count(), 2);
+  await page.goto(origin + "/#agents");
+  await page.locator(".agent-stage[data-vertical]").waitFor();
+  await page.setViewportSize({ width: 960, height: 800 });
+  await page.locator(".agent-stage:not([data-vertical])").waitFor();
+  const muse = page.getByRole("link", { name: "Muse setup guide" });
+  const claude = page.getByRole("link", { name: "Claude setup guide" });
+  await muse.focus();
+  const label = await muse.locator(".agent-name").boundingBox();
+  const tile = await claude.locator(".agent-tile").boundingBox();
+  assert(label && tile && tile.y - (label.y + label.height) >= 16,
+    "Muse's caption needs clearance above the Claude tile");
   console.log(
     "Verified mobile hero, clipboard, library navigation, downloads, Popular filters, agent setup, MCP preview recovery and founder comparison.",
   );

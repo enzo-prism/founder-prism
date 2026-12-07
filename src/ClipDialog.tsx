@@ -23,13 +23,14 @@ import {
   X,
 } from "lucide-react";
 import { CoverArt } from "./CoverArt";
+import { VideoVersionPicker } from "./VideoVersionPicker";
 import { AskAi } from "./AskAi";
 import { ROUTE_META } from "../shared/seo.mjs";
 import { companies } from "./companyCredits";
 import { portraitCredits } from "./portraitCredits";
 import { track } from "./analytics";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { clock, still, type Clip, type Cue } from "./types";
+import { clock, shortDate, still, type Clip, type Cue } from "./types";
 import { topicsFor, type TopicId } from "./library/topics";
 import { rememberWatched } from "./library/watched";
 import { hasMoment, onMomentsChange, toggleMoment } from "./library/moments";
@@ -79,14 +80,6 @@ function speakerCues(cues: Cue[], people: string[]) {
     ...row,
     label: voices.size > 1 && row.speaker && row.speaker !== rows[i - 1]?.speaker ? row.speaker : null,
   }));
-}
-
-function shortDate(date?: string) {
-  if (!date) return "";
-  const d = new Date(date + "T12:00:00");
-  return Number.isNaN(d.getTime())
-    ? ""
-    : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
 type SafariVideo = HTMLVideoElement & {
@@ -321,8 +314,16 @@ export function ClipDialog({
   const lastSavedAt = useRef(0);
   useEffect(() => onMomentsChange(() => setMomentTick((n) => n + 1)), []);
   useEffect(() => {
-    if (standby || activeCue < 0) return;
-    cueRefs.current[activeCue]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    const pane = copy.current;
+    const cue = cueRefs.current[activeCue];
+    if (standby || !pane || !cue || pane.scrollTop === 0) return;
+    // Follow the transcript only once the reader has scrolled past the actions.
+    // Moving the pane while a menu is open would pull its trigger off screen.
+    const top = pane.getBoundingClientRect().top;
+    const actions = pane.querySelector(".clip-actions");
+    if (!actions || actions.getBoundingClientRect().bottom > top ||
+        pane.querySelector('[aria-expanded="true"]')) return;
+    cue.scrollIntoView({ block: "nearest", behavior: "instant" });
   }, [activeCue, standby]);
   const transcript = "/transcripts/" + clip.id;
   // The library list leaves transcripts out; each clip fetches its own.
@@ -431,7 +432,8 @@ export function ClipDialog({
   useEffect(() => {
     if (standby) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof Element && e.target.closest('[role="menu"], [role="listbox"], [role="combobox"]')) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       const media = video.current;
@@ -692,14 +694,31 @@ export function ClipDialog({
         </div>
         <div className="clip-copy" ref={copy} tabIndex={-1}>
           <DialogTitle className="detail-heading">{title}</DialogTitle>
-          <p className="clip-meta">
-            {[clip.seconds > 0 ? clock(clip.seconds) : "", shortDate(clip.date)]
-              .filter(Boolean)
-              .join(" · ")}
+          <div className="clip-meta">
+            <span>
+              {[clip.seconds > 0 ? clock(clip.seconds) : "", shortDate(source.date || clip.date)]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
             {clip.tags?.includes("Popular") && (
               <span className="detail-popular">Popular</span>
             )}
-          </p>
+            {clip.sources.length > 1 && (
+              <VideoVersionPicker
+                sources={clip.sources}
+                source={source}
+                onChange={(next) => {
+                  remember(video.current);
+                  setAutoStart(playback.current.playing);
+                  clearWait();
+                  setUseProxy(false);
+                  retried.current = false;
+                  setSource(next);
+                  setFallback(false);
+                }}
+              />
+            )}
+          </div>
           {clip.people.length > 0 && (
             <div className="credits">
               {clip.people.map((name) => {
@@ -772,42 +791,23 @@ export function ClipDialog({
             <button className="phone-expand" onClick={() => expand()}>
               <Maximize size={16} /> Full screen
             </button>
-            <a
-              href={source.downloadUrl}
-              download
-              aria-label="Download video"
-              data-file={clip.id + ".mp4"}
-            >
-              <Download size={16} />
-              Download
-            </a>
-            {hasCues && (
-              <a href={transcript + ".txt"} download aria-label="Download transcript">
-                <FileText size={16} />
-                Transcript
-              </a>
-            )}
-            {clip.sources.length > 1 && (
-              <select
-                aria-label="Video version"
-                value={source.id}
-                onChange={(e) => {
-                  remember(video.current);
-                  setAutoStart(playback.current.playing);
-                  clearWait();
-                  setUseProxy(false);
-                  retried.current = false;
-                  setSource(clip.sources.find((s) => s.id === e.target.value)!);
-                  setFallback(false);
-                }}
+            <div className="clip-downloads">
+              <a
+                href={source.downloadUrl}
+                download
+                aria-label="Download video"
+                data-file={clip.id + ".mp4"}
               >
-                {clip.sources.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.platform} version
-                  </option>
-                ))}
-              </select>
-            )}
+                <Download size={16} />
+                Download video
+              </a>
+              {hasCues && (
+                <a href={transcript + ".txt"} download aria-label="Download transcript">
+                  <FileText size={16} />
+                  Download transcript
+                </a>
+              )}
+            </div>
           </div>
           <div
             className="clip-tabs"

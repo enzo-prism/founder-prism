@@ -6,13 +6,16 @@
 .clip-actions .ask-ai[data-popup-open] {
   background: #fff;
 }
-.ai-menu-positioner {
+.clip-menu-positioner {
   z-index: 70;
   outline: 0;
 }
 .ai-menu {
   display: grid;
-  width: min(300px, calc(100vw - 24px));
+  width: min(300px, var(--available-width));
+  max-height: var(--available-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   border: 1px solid #2a2a2a;
   border-radius: 16px;

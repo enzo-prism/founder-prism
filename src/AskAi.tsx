@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Menu } from "@base-ui/react/menu";
-import { ArrowUpRight, Check, Copy, Plug, Sparkles } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Copy, Plug, Sparkles } from "lucide-react";
 import { clipMarkdown, clock, markdownUrl } from "../shared/clipMarkdown.mjs";
 import { companies } from "./companyCredits";
 import { track } from "./analytics";
@@ -81,9 +81,10 @@ export function AskAi({
       <Menu.Trigger className="ask-ai" aria-label="Use this clip with AI">
         {note ? <Check size={16} /> : <Sparkles size={16} />}
         <span aria-live="polite">{note || "Ask AI"}</span>
+        <ChevronDown size={14} aria-hidden="true" />
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner className="ai-menu-positioner" side="bottom" align="start" sideOffset={8} collisionPadding={12}>
+        <Menu.Positioner className="clip-menu-positioner" side="bottom" align="start" sideOffset={8} collisionPadding={12}>
           <Menu.Popup className="ai-menu">
             <Menu.Item className="ai-menu-item" onClick={copy}>
               <Copy size={16} aria-hidden="true" />

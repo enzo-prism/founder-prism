@@ -84,8 +84,10 @@ async function verify(engineName) {
     await page.waitForFunction(
       () => !document.querySelector(".player-pane video").seeking,
     );
-    const version = page.getByRole("combobox", { name: "Video version" });
-    await version.selectOption(clip.sources[1].id);
+    const version = page.getByRole("combobox", { name: /^Video version/ });
+    await version.click();
+    await page.getByRole("option", { name: clip.sources[1].platform })
+      .filter({ has: page.locator(`time[datetime="${clip.sources[1].date}"]`) }).click();
     await page.waitForFunction(
       () => document.querySelector(".player-pane video")?.currentTime >= 10.9,
     );
@@ -104,7 +106,9 @@ async function verify(engineName) {
       const v = document.querySelector(".player-pane video");
       return v && !v.paused && v.currentTime > t + 0.25;
     }, cue);
-    await version.selectOption(clip.sources[0].id);
+    await version.click();
+    await page.getByRole("option", { name: clip.sources[0].platform })
+      .filter({ has: page.locator(`time[datetime="${clip.sources[0].date}"]`) }).click();
     await page.waitForFunction((t) => {
       const v = document.querySelector(".player-pane video");
       return v && !v.paused && v.currentTime > t + 0.5;

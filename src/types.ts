@@ -46,3 +46,11 @@ export function clock(seconds: number) {
 export function still(clip: Clip) {
   return "/stills/" + clip.id + ".webp";
 }
+
+export function shortDate(date?: string) {
+  if (!date) return "";
+  const d = new Date(date + "T12:00:00");
+  return Number.isNaN(d.getTime())
+    ? ""
+    : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
