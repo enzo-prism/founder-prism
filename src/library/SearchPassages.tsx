@@ -40,8 +40,9 @@ function PassageText({ text }: { text: string }) {
   );
 }
 
-export function SearchPassages({ question, match, items, play }: {
+export function SearchPassages({ question, match, items, play, decisionId }: {
   question: string;
+  decisionId?: string;
   match?: string;
   items: SearchAdvice[];
   play: (id: string, t: number) => void;
@@ -88,6 +89,7 @@ export function SearchPassages({ question, match, items, play }: {
           <h3>{question}</h3>
         </div>
         <div className="ask-strip-actions">
+          {decisionId && <a href={"/decisions/" + decisionId}>Read decision brief <ArrowUpRight size={13}/></a>}
           <button type="button" onClick={copyPassages} aria-live="polite">
             {copyState === "copied" ? <Check size={13} /> : <Copy size={13} />}
             {copyState === "copied" ? "Copied for AI" : copyState === "failed" ? "Copy failed · retry" : "Copy all for AI"}

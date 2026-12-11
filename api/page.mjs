@@ -1,3 +1,5 @@
+import { decisionCases, decisionById } from "../server/reviewed-decisions.mjs";
+import { exampleBrief } from "../server/decision-brief.mjs";
 import { readFileSync } from "node:fs";
 import {
   browse,
@@ -167,6 +169,14 @@ function homeMarkdown() {
 
 function staticRouteMarkdown(pathname) {
   if (pathname === "/") return homeMarkdown();
+  if (pathname === "/decisions") return ["# Decision briefs", ...decisionCases.map(c => "- [" + c.question + "](" + SITE_ORIGIN + "/decisions/" + c.id + ")")].join("\n");
+  if (pathname === "/decisions/pilot") return "# Compare two answers\n\nRun the private comparison in a browser at " + SITE_ORIGIN + pathname;
+  if (pathname.startsWith("/decisions/") && decisionById.has(pathname.split("/")[2])) {
+    const b = exampleBrief(decisionById.get(pathname.split("/")[2]), SITE_ORIGIN);
+    return ["# " + b.question, b.constraint, b.options.join(" or "), b.tradeoff, ...b.evidence.map(p => [
+      "## " + p.title, "Clip credit: " + p.credits.join(", "), "> " + p.transcript, "[Watch passage](" + p.watchAt + ") · [Source post](" + p.source + ")", p.why, p.limit,
+    ].join("\n\n")), "Open question: " + b.unresolved, "Suggested experiment: " + b.nextStep].join("\n\n");
+  }
   if (pathname === "/founders") {
     const top = [...people].sort((a, b) => b.clips - a.clips);
     return [

@@ -1,3 +1,4 @@
+import decisionIndex from "./decision-index.json" with { type: "json" };
 export const SITE_ORIGIN = "https://founderprism.app";
 
 const agentClients = {
@@ -19,6 +20,11 @@ export const ROUTE_META = {
       "1,300+ short clips of firsthand advice, full transcripts, and a free public MCP server for your AI agent.",
     canonical: SITE_ORIGIN + "/",
   },
+  ...Object.fromEntries([
+    { path: "/decisions", title: "Decision briefs", description: "Explore a decision through founder passages, their limits, and a small experiment." },
+    { path: "/decisions/pilot", title: "Compare two answers", description: "A private, randomized comparison of answers to a founder decision." },
+    ...decisionIndex.map(c => ({ path: "/decisions/" + c.id, title: c.question, description: c.constraint })),
+  ].map(({ path, title, description }) => [path, { path, title: title + " — Founder Prism", description, ogTitle: title, ogDescription: description, canonical: SITE_ORIGIN + path, output: "/_pages" + path }])),
   "/about": {
     path: "/about",
     output: "/_pages/about",

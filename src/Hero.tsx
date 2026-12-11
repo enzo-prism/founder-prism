@@ -67,6 +67,7 @@ export default function Hero({ onAsk }: { onAsk: (question: string) => void }) {
           ))}
         </div>
         <div className="memory-actions">
+          <a className="hero-agents-link" href="/decisions">Decision briefs</a>
           <a
             href="#library"
             className={buttonVariants({ size: "lg", className: "library-cta" })}

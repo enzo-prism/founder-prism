@@ -1,3 +1,4 @@
+import { decisionBrief, decisionInput, briefSchema } from "./decision-brief.mjs";
 import { playbackOrigin, playbackUrls } from "./playback.mjs";
 import {
   completable,
@@ -40,7 +41,7 @@ const companies = JSON.parse(
 );
 const companyOf = (name) => companies[name]?.company;
 
-export const version = "2.3.0";
+export const version = "2.4.0";
 
 // ---------- Shared input parameters ----------
 const paging = (fallback = 12, max = 50) => ({
@@ -248,6 +249,7 @@ const missing = () => ({
 const INSTRUCTIONS = `Founder Prism: what ${people.length}+ great founders and investors actually said (Steve Jobs, Jensen Huang, Brian Chesky, Naval Ravikant…), from ${clips.length.toLocaleString("en-US")} short video clips with timestamped transcripts. Use it for any startup, founder, leadership, hiring, fundraising, product, sales or career question. Call find_advice first (or compare_founders to contrast founders); quote only returned words and cite each quote with its watchAt link. Read-only, no key. Snapshot ${snapshot}.
 
 Helping your user:
+- For a decision between alternatives use decision_brief. Keep private operating details in the assistant. Distinguish editorial inference from cited words.
 - Understand their situation first (stage, team, constraint) if it changes the answer; pass the core question to find_advice.
 - Use compare_founders to contrast 2–5 founders (names or company names like Airbnb) on one subject in a single call.
 - Gather more evidence with search_passages (exact: true locates a known quote) or pass excludeIds to avoid repeats. get_transcript reads a whole clip or a time window (fromSeconds/toSeconds).
@@ -316,6 +318,11 @@ export function makeServer(base) {
       },
     );
 
+  tool(
+    "decision_brief", "Prepare a decision brief",
+    "For a choice between alternatives, retrieve transcript evidence, its applicability and limits, and a separately labeled suggested experiment. Keep private context in the client. Public examples use /decisions/{caseId}.",
+    decisionInput.shape, briefSchema, async args => result(await decisionBrief(args, base)),
+  );
   tool(
     "find_advice",
     "Ask the founders",

@@ -1,3 +1,5 @@
+import { decisionCases, decisionById } from "../server/reviewed-decisions.mjs";
+import { exampleBrief } from "../server/decision-brief.mjs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { clips, lessonOf, people } from "../server/library.mjs";
@@ -13,6 +15,7 @@ const watchLink = clip => link("/?clip=" + clip.id, lessonOf(clip) || clip.title
 const list = items => "<ul>" + items.map(item => "<li>" + item + "</li>").join("") + "</ul>";
 const nav = [
   link("/", "Founder Prism"),
+  link("/decisions", "Decision briefs"),
   link("/founders", "Founders and clips"),
   link("/mcp", "MCP Server & API"),
   link("/agents", "Agent guides"),
@@ -134,6 +137,17 @@ export function discoveryHtml(html, meta) {
       "<h2>Handpicked clips</h2>" +
       list(picks.map(p => link("/?clip=" + p.clipId, p.founder + " — " + p.title))) +
       "<p>Built by " + link("https://design-prism.com", "Prism") + " · Open source on " + link("https://github.com/enzo-prism/founder-prism", "GitHub") + " · Public MCP endpoint at " + link("/mcp", "founderprism.app/mcp") + ".</p>";
+  } else if (meta.path === "/decisions") {
+    content = list(decisionCases.map(c => link("/decisions/" + c.id, c.question)));
+  } else if (meta.path === "/decisions/pilot") {
+    content = "<p>Compare your usual assistant’s answer with an answer based on founder evidence. The form keeps your decision and ratings on this device.</p>";
+  } else if (meta.path.startsWith("/decisions/")) {
+    const brief = exampleBrief(decisionById.get(meta.path.split("/")[2]), SITE_ORIGIN);
+    content = '<script type="application/json" id="initial-decision">' + JSON.stringify(brief).replaceAll("<", "\\u003c") + "</script><p>" + escape(brief.tradeoff) + "</p>" + brief.evidence.map(p =>
+      "<article><h2>" + escape(p.title) + "</h2><p>Clip credit · " + escape(p.credits.join(" & ")) + "</p><blockquote>" +
+      escape(p.transcript) + "</blockquote><p>" + escape(p.why) + "</p><p>" + escape(p.limit) +
+      "</p>" + link(p.watchAt, "Watch passage") + " · " + link(p.source, "Source post") + "</article>").join("") +
+      "<h2>What remains open</h2><p>" + escape(brief.unresolved) + "</p><h2>Suggested experiment</h2><p>" + escape(brief.nextStep) + "</p>";
   } else if (meta.path === "/founders") {
     content = directory();
   } else if (meta.path === "/about") {

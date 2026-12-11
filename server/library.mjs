@@ -1,3 +1,4 @@
+import { reviewedDecision } from "./reviewed-decisions.mjs";
 import { createHash } from "node:crypto";
 import { playbackUrls } from "./playback.mjs";
 import { readFileSync } from "node:fs";
@@ -368,8 +369,8 @@ function sentenceBounds(c, from, to) {
   return [from, to];
 }
 
-function passage(c, from, to, context, base) {
-  [from, to] = sentenceBounds(c, from, to);
+function passage(c, from, to, context, base, exactRange = false) {
+  if (!exactRange) [from, to] = sentenceBounds(c, from, to);
   const before = c.segments.slice(Math.max(0, from - context), from);
   const after = c.segments.slice(to + 1, to + 1 + context);
   const cues = c.segments.slice(from, to + 1);
@@ -716,6 +717,17 @@ export async function findAdvice(args, base, { meaning: useMeaning = true, keepW
     ranked = ranked
       .map((h) => (h.c.people.some((p) => named.has(p)) ? { ...h, final: h.final * 1.6 + 0.2 } : h))
       .sort((a, b) => b.final - a.final);
+  const editorial = !named.size && reviewedDecision(question);
+  const selectedEvidence = new Map((editorial?.evidence || []).map(e => [e.clipId, e]));
+  if (editorial) {
+    const head = editorial.evidence.flatMap(e => {
+      const c = byId.get(e.clipId);
+      if (!c || !filter.test(c)) return [];
+      const i = clips.indexOf(c);
+      return [{ c, i, meaning: meaning?.clip[i] }];
+    });
+    ranked = [...head, ...ranked.filter(h => !selectedEvidence.has(h.c.id) && h.c.id !== editorial.runnerUp.clipId)];
+  }
   const perPerson = new Map();
   const chosen = [];
   const chosenIds = new Set();
@@ -746,6 +758,10 @@ export async function findAdvice(args, base, { meaning: useMeaning = true, keepW
   let items = chosen.map((h, index) => {
     const c = h.c;
     const w = wins.get(h.i)?.w ?? windows[windowsOf.get(h.i)?.[0]];
+    const reviewed = selectedEvidence.get(c.id);
+    const from = reviewed ? c.segments.findIndex(s => s.t === reviewed.t && reviewed.transcript.startsWith(s.text)) : -1;
+    const to = from < 0 ? -1 : c.segments.findIndex((s, i) => i >= from && s.t === reviewed.lastCueAt && reviewed.transcript.endsWith(s.text));
+    const exact = from >= 0 && to >= from;
     const s = summary(c, base);
     return {
       rank: index + 1,
@@ -754,13 +770,13 @@ export async function findAdvice(args, base, { meaning: useMeaning = true, keepW
       people: c.people,
       company: c.people[0] ? companies[c.people[0]]?.company ?? null : null,
       topics: s.topics,
-      ...(meaning && { relevance: label(h.meaning), similarity: +h.meaning.toFixed(3) }),
+      ...(meaning && { relevance: exact ? "strong" : label(h.meaning), similarity: +h.meaning.toFixed(3) }),
       seconds: c.seconds,
       views: s.views,
       credit: c.credit,
       review: c.review,
       url: s.url,
-      ...(w && passage(c, w.from, w.to, context, base)),
+      ...(exact ? passage(c, from, to, context, base, true) : w && passage(c, w.from, w.to, context, base)),
     };
   });
   const match = meaning ? matchOf(parsed, items, named) : "unrated";
@@ -882,12 +898,18 @@ export async function siteSearch(query, { limit = 400, passages = 60, founder } 
             passage: it.passage,
             watchAt: it.watchAt ?? "/?clip=" + it.id,
           }));
+  const reviewed = reviewedDecision(query);
+  const picked = new Map(advice.filter(item => reviewed?.evidence.some(e => e.clipId === item.id)).map(item => [item.id, item]));
+  if (picked.size) ranked = [...Array.from(picked.keys(), id => byId.get(id)), ...ranked.filter(c => !picked.has(c.id))];
   return {
     query,
     match,
     total: ranked.length,
+    ...(picked.size && { decisionId: reviewed.id }),
     advice,
     items: ranked.slice(0, limit).map((c) => {
+      const preferred = picked.get(c.id);
+      if (preferred) return { id: c.id, t: preferred.t, passage: preferred.passage };
       const w = best.get(index.get(c.id))?.w;
       if (!w) return { id: c.id };
       return { id: c.id, t: c.segments[w.from].t, passage: w.text };

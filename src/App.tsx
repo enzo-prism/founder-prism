@@ -181,6 +181,7 @@ export default function App() {
   const [ranked, setRanked] = useState<{
     key: string;
     match?: "strong" | "partial" | "weak" | "unrated";
+    decisionId?: string;
     advice: SearchAdvice[];
     hits: Map<string, Hit>;
   } | null>(null);
@@ -198,6 +199,7 @@ export default function App() {
           if (!r.ok) throw Error();
           return r.json() as Promise<{
             match?: "strong" | "partial" | "weak" | "unrated";
+            decisionId?: string;
             advice?: SearchAdvice[];
             items: { id: string; t?: number; passage?: string }[];
           }>;
@@ -208,6 +210,7 @@ export default function App() {
           setRanked({
             key: searchKey,
             match: body.match,
+            decisionId: body.decisionId,
             advice: body.advice ?? [],
             hits: new Map(
               body.items.map(({ id, ...hit }, rank) => [id, { ...hit, rank }]),
@@ -933,6 +936,7 @@ export default function App() {
                         key={searchKey}
                         question={search.trim()}
                         match={searchMatch}
+                        decisionId={!selected && !topic && !popular && !platform ? ranked?.decisionId : undefined}
                         items={searchAdvice}
                         play={playClip}
                       />

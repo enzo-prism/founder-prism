@@ -71,7 +71,7 @@ Open the Vite URL. The development server proxies the media route and MCP endpoi
 
 ## Agent access
 
-Founder Prism is a public, read-only MCP server at `https://founderprism.app/mcp` (Streamable HTTP, no key, `v2.3.0`). [/mcp#connect](https://founderprism.app/mcp#connect) has a picker for 17 apps, defined in [src/mcp/clients.ts](src/mcp/clients.ts). It offers one-click installs for Claude (the documented custom-connector deep link), Cursor, VS Code, Kiro, Goose and LM Studio; commands for Claude Code, Codex and Gemini CLI; config snippets for Antigravity, Windsurf and Raycast; and written steps + one-click test prompts for ChatGPT, Grok, Perplexity and Le Chat. The picker remembers the visitor's choice, and `?client=<id>` preselects one. Client guides remain at [/agents](https://founderprism.app/agents) ([Grok Bot](https://founderprism.app/agents/grok), [Muse](https://founderprism.app/agents/muse), [Claude](https://founderprism.app/agents/claude), [Codex](https://founderprism.app/agents/codex)).
+Founder Prism is a public, read-only MCP server at `https://founderprism.app/mcp` (Streamable HTTP, no key, `v2.4.0`). [/mcp#connect](https://founderprism.app/mcp#connect) has a picker for 17 apps, defined in [src/mcp/clients.ts](src/mcp/clients.ts). It offers one-click installs for Claude (the documented custom-connector deep link), Cursor, VS Code, Kiro, Goose and LM Studio; commands for Claude Code, Codex and Gemini CLI; config snippets for Antigravity, Windsurf and Raycast; and written steps + one-click test prompts for ChatGPT, Grok, Perplexity and Le Chat. The picker remembers the visitor's choice, and `?client=<id>` preselects one. Client guides remain at [/agents](https://founderprism.app/agents) ([Grok Bot](https://founderprism.app/agents/grok), [Muse](https://founderprism.app/agents/muse), [Claude](https://founderprism.app/agents/claude), [Codex](https://founderprism.app/agents/codex)).
 
 ```sh
 claude mcp add --transport http --scope user founder-prism https://founderprism.app/mcp
@@ -210,6 +210,14 @@ After deploying search changes:
 3. To notify IndexNow of changed documents, supply the production `INDEXNOW_KEY` environment variable and pipe one affected canonical URL per line to `node scripts/notify-indexnow.mjs`. The production build serves the corresponding verification file. The command checks the live file before submitting. Routine deployments with identical content need no submission.
 
 Provider references: [Google AI search guidance](https://developers.google.com/search/docs/appearance/ai-features), [video sitemaps](https://developers.google.com/search/docs/crawling-indexing/sitemaps/video-sitemaps), [video and key-moment markup](https://developers.google.com/search/docs/appearance/structured-data/video), [OpenAI search crawlers](https://developers.openai.com/api/docs/bots), and [IndexNow submissions](https://www.indexnow.org/documentation).
+
+## Decision briefs and founder pilot
+
+Open `/decisions` for the reviewed examples or enter a public-safe question and optional search constraint. Each public example has a canonical URL, prerendered evidence and a Markdown representation. Private adaptation fields stay in the browser until copied. The read-only MCP tool `decision_brief` accepts either a `caseId` or a `question` with optional `constraint`. It shares the web service’s source passages, limits and separately labeled suggested experiment. Archive search promotes reviewed passages for matching questions while preserving filters and exclusions.
+
+The editorial records in `server/data/decision-cases.json` pin their excerpts to the catalog. Build validation fails when the quoted cues, timestamps or index drift. `node scripts/check-decisions.mjs` also checks retrieval, limited coverage and pilot scoring.
+
+For the two-week pilot, assign five volunteers codes P01 through P05. Each brings two real decisions. A facilitator prepares both variants using the same model, settings, options and context in separate fresh chats. Add the brief only to the evidence variant. Enter both answers at `/decisions/pilot` and hand the randomized pair to the founder to rate before revealing its origin. Keep feedback private unless the participant chooses to export it. Log later, independently initiated decisions separately from requested comparisons. Export the receipts from each device and run `node scripts/score-decision-pilot.mjs exports/*.json` locally. It deduplicates repeated exports, counts up to two invited comparisons per founder, and checks the seven-of-ten preference and three-of-five voluntary-return thresholds. Each founder’s fourteen-day window starts with their first invited decision. Incomplete observations remain visible.
 
 ## Brand assets
 
