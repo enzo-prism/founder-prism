@@ -4,15 +4,12 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUpRight,
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Copy,
   Film,
   Library,
   Plug,
-  Sparkles,
   TrendingUp,
   Play,
   Search,
@@ -31,6 +28,7 @@ import { usesMobilePlayer } from "./mobilePlayer";
 import { ClipDialog, type PlaybackIntent, type PreparedOpen } from "./ClipDialog";
 import { CoverArt } from "./CoverArt";
 import { Card } from "./library/Card";
+import { SearchPassages, type SearchAdvice } from "./library/SearchPassages";
 import { Browse } from "./library/Browse";
 import {
   loadTopics,
@@ -77,17 +75,6 @@ const highlights = [
   },
 ];
 type Hit = { t?: number; passage?: string; rank: number };
-type SearchAdvice = {
-  id: string;
-  lesson: string;
-  people: string[];
-  company: string | null;
-  relevance: "strong" | "related" | "weak" | null;
-  at: string;
-  t: number;
-  passage: string;
-  watchAt: string;
-};
 type HomeShelvesPayload = {
   totalClips: number;
   people: [string, number][];
@@ -135,7 +122,6 @@ export default function App() {
   } | null>(null);
   const fullPromise = useRef<Promise<void> | null>(null);
   const [failed, setFailed] = useState(false);
-  const [copiedSearchAi, setCopiedSearchAi] = useState(false);
   const [params, setParams] = useState(readParams);
   const [search, setSearch] = useState(params.get("q") ?? "");
   const [showPeople, setShowPeople] = useState(
@@ -199,6 +185,7 @@ export default function App() {
     hits: Map<string, Hit>;
   } | null>(null);
   const [failedQuery, setFailedQuery] = useState("");
+  const [searchAttempt, setSearchAttempt] = useState(0);
   const searching = !!query && ranked?.key !== searchKey && failedQuery !== searchKey;
   useEffect(() => {
     if (!query) return;
@@ -216,6 +203,8 @@ export default function App() {
           }>;
         })
         .then((body) => {
+          if (controller.signal.aborted) return;
+          setFailedQuery("");
           setRanked({
             key: searchKey,
             match: body.match,
@@ -233,7 +222,7 @@ export default function App() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, searchKey]);
+  }, [query, searchKey, searchAttempt]);
   // One search event per settled query, once its results are in.
   const lastSearch = useRef("");
   useEffect(() => {
@@ -246,7 +235,6 @@ export default function App() {
   }, [ranked, searchKey]);
   const hits = ranked?.key === searchKey ? ranked.hits : null;
   const searchMatch = ranked?.key === searchKey ? ranked.match : undefined;
-  const searchAdvice = ranked?.key === searchKey ? ranked.advice : [];
   const [topicData, setTopicData] = useState<TopicData | null>(null);
   const topic = (topicData?.topics.find((t) => t.id === params.get("topic"))
     ?.id ?? "") as TopicId | "";
@@ -409,6 +397,10 @@ export default function App() {
         ),
     [indexed, selected, platform, popular, query, topic, hits],
   );
+  const visibleIds = useMemo(() => new Set(filtered.map((c) => c.id)), [filtered]);
+  const searchAdvice = ranked?.key === searchKey
+    ? ranked.advice.filter((item) => visibleIds.has(item.id))
+    : [];
   const allClips = params.get("view") === "all";
   const curated = !(
     selected ||
@@ -478,6 +470,13 @@ export default function App() {
     requestAnimationFrame(() =>
       section.current?.scrollIntoView({ block: "start", behavior: "instant" }),
     );
+  }
+  function askQuestion(question: string) {
+    navigate(new URLSearchParams({ q: question }), false, "#library");
+    setPage(1);
+    setShowPeople(false);
+    scrollToLibrary();
+    requestAnimationFrame(() => section.current?.focus({ preventScroll: true }));
   }
   function selectPerson(name: string) {
     if (name) track("select_founder", { founder: name });
@@ -687,7 +686,7 @@ export default function App() {
       <main>
         {!failed && (
           <>
-            <Hero />
+            <Hero onAsk={askQuestion} />
             <QuoteReel modalOpen={params.has("clip")} openClip={playClip} />
             {!phone && <AgentSection />}
           </>
@@ -871,6 +870,15 @@ export default function App() {
                   </Button>
                 </div>
               )}
+              {query && failedQuery === searchKey && (
+                <div className="weak-banner" role="status">
+                  Transcript search is unavailable. Showing available title, founder and company matches.{" "}
+                  <button type="button" className="search-retry" onClick={() => {
+                    setFailedQuery("");
+                    setSearchAttempt((attempt) => attempt + 1);
+                  }}>Retry search</button>
+                </div>
+              )}
               {browsing ? (
                 <>
                   <Browse
@@ -918,88 +926,16 @@ export default function App() {
                     </div>
                   )}
                   {query &&
-                    !selected &&
-                    !topic &&
-                    !popular &&
                     searchMatch !== "weak" &&
-                    searchAdvice.length >= 2 &&
+                    searchAdvice.length > 0 &&
                     (search.trim().includes("?") || search.trim().split(/\s+/).length >= 3) && (
-                      <section className="ask-strip" aria-label="Founder answers">
-                        <div className="ask-strip-head">
-                          <div>
-                            <span className="ask-strip-kicker">Ask the founders</span>
-                            <h3>Top perspectives on “{search.trim()}”</h3>
-                          </div>
-                          <div className="ask-strip-actions">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const md = [
-                                  `# Founder Prism views on: ${search.trim()}`,
-                                  "",
-                                  ...searchAdvice.map(
-                                    (a, i) =>
-                                      `${i + 1}. **${a.people.join(", ") || "Founder"}**${a.company ? ` (${a.company})` : ""} — ${a.lesson}\n> "${a.passage}"\nWatch at [${a.at}](${location.origin}/?clip=${a.id}&t=${a.t})`,
-                                  ),
-                                  "",
-                                  "Synthesize these perspectives, note disagreements, and help me apply them to my situation.",
-                                ].join("\n");
-                                void navigator.clipboard
-                                  ?.writeText(md)
-                                  .then(() => {
-                                    setCopiedSearchAi(true);
-                                    track("copy_for_ai", { item: "search_strip" });
-                                    setTimeout(() => setCopiedSearchAi(false), 2000);
-                                  })
-                                  .catch(() => {});
-                              }}
-                            >
-                              {copiedSearchAi ? <Check size={13} /> : <Copy size={13} />}
-                              {copiedSearchAi ? "Copied for AI" : "Copy all for AI"}
-                            </button>
-                            <a
-                              href={
-                                "https://claude.ai/new?q=" +
-                                encodeURIComponent(
-                                  `Use Founder Prism to answer "${search.trim()}" based on these clips:\n` +
-                                    searchAdvice
-                                      .map(
-                                        (a) =>
-                                          `- ${a.people.join(", ")}: ${location.origin}/clips/${a.id}.md?t=${a.t}`,
-                                      )
-                                      .join("\n") +
-                                    "\n\nSynthesize the key principles with exact quotes and timestamps, then give concrete next steps.",
-                                )
-                              }
-                              target="_blank"
-                              rel="noreferrer"
-                              onClick={() => track("open_in_ai", { target: "claude", item: "search_strip" })}
-                            >
-                              <Sparkles size={13} /> Ask Claude <ArrowUpRight size={13} />
-                            </a>
-                          </div>
-                        </div>
-                        <div className="ask-strip-grid">
-                          {searchAdvice.map((item) => (
-                            <button
-                              key={item.id}
-                              type="button"
-                              className="ask-strip-card"
-                              onClick={() => playClip(item.id, item.t)}
-                            >
-                              <div className="ask-strip-meta">
-                                <strong>{item.people.join(" & ") || "Founder"}</strong>
-                                {item.company && <span>{item.company}</span>}
-                              </div>
-                              <p className="ask-strip-lesson">{item.lesson}</p>
-                              <blockquote>“{item.passage}”</blockquote>
-                              <span className="ask-strip-play">
-                                <Play size={10} fill="currentColor" /> Watch at {item.at}
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      </section>
+                      <SearchPassages
+                        key={searchKey}
+                        question={search.trim()}
+                        match={searchMatch}
+                        items={searchAdvice}
+                        play={playClip}
+                      />
                     )}
                   <div className="grid-clips" aria-busy={!!query && searching}>
                     {results.slice(0, page * 24).map((c) => {
@@ -1062,8 +998,8 @@ export default function App() {
               ) : (
                 <div className="empty">
                   <Search />
-                  <h3>No clips match these filters.</h3>
-                  <p>Try other words, or ask it as a question.</p>
+                  <h3>{query && failedQuery === searchKey ? "No local matches." : "No clips match these filters."}</h3>
+                  {failedQuery !== searchKey && <p>Try other words, or ask it as a question.</p>}
                 </div>
               )}
             </section>
