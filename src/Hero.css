@@ -30,6 +30,54 @@
   text-wrap: pretty;
   animation: hero-enter 700ms 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+.hero-question {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 21px;
+  padding: 5px 5px 5px 14px;
+  max-width: 440px;
+  border: 1px solid #56505e;
+  background: #101013;
+  border-radius: 10px;
+  color: #bcb7c5;
+}
+.hero-question:focus-within { border-color: #bdacdf; }
+.hero-question input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: #f4f4f4;
+  border: 0;
+  outline: none;
+  font: 450 16px/1.4 var(--font-sans);
+}
+.hero-question input::placeholder { color: #a7a2ad; }
+.hero-question button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 6px;
+  background: #e9e4f3;
+  color: #18151d;
+  cursor: pointer;
+}
+.hero-examples { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.hero-examples button {
+  min-height: 36px;
+  color: #bdb6c8;
+  font: 500 12px var(--font-sans);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: #4c4656;
+}
+.hero-examples button:hover { color: white; }
 .memory-actions {
   display: flex;
   flex-wrap: wrap;

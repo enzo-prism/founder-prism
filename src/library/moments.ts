@@ -43,7 +43,7 @@ export function toggleMoment(moment: Omit<SavedMoment, "savedAt">): boolean {
   const exists = current.some((m) => momentKey(m.clipId, m.t) === key);
   const next = exists
     ? current.filter((m) => momentKey(m.clipId, m.t) !== key)
-    : [{ ...moment, t: Math.floor(moment.t), savedAt: Date.now() }, ...current].slice(0, 100);
+    : [{ ...moment, savedAt: Date.now() }, ...current].slice(0, 100);
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
     window.dispatchEvent(new Event(EVENT));

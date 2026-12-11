@@ -2366,7 +2366,9 @@ footer .footer-privacy:hover {
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 10px;
 }
+.search-retry { color: inherit; text-decoration: underline; cursor: pointer; }
 .ask-strip-card {
+  text-decoration: none;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -2407,11 +2409,32 @@ footer .footer-privacy:hover {
   color: #a8a8a8;
   font-size: 12.5px;
   line-height: 1.45;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
+.passage-text button {
+  padding: 6px 0;
+  color: #c6bacf;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.passage-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+}
+.passage-controls > * { min-height: 44px; }
+.passage-controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #bab4c7;
+  font-size: 12px;
+  cursor: pointer;
+}
+.passage-controls button[aria-pressed="true"] { color: #ddceff; }
 .ask-strip-play {
   display: inline-flex;
   align-items: center;

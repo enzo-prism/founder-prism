@@ -129,10 +129,11 @@ export default function HeroCortex() {
         data-state={state}
         aria-hidden="true"
       />
-      {state === "fallback" && (
+      {state !== "live" && (
         <img
           className="memory-loop"
           src="/art/founder-memory.webp"
+          loading="lazy"
           alt=""
           width="920"
           height="610"

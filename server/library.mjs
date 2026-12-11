@@ -399,7 +399,7 @@ export async function searchClips(args, base) {
   const parsed = parseQuery(query);
   let ranked;
   if (query.trim())
-    ranked = await relevantClips(parsed, query, filter.test, { strict: sort !== "relevance" });
+    ranked = relevantClips(parsed, filter.test, await meaningOf(query), { strict: sort !== "relevance" });
   else ranked = clips.filter(filter.test);
   if (sort === "views" || (sort === "relevance" && !query.trim() && args.category === "popular"))
     ranked = [...ranked].sort((a, b) => views(b, args.platform) - views(a, args.platform));
@@ -421,8 +421,7 @@ export async function searchClips(args, base) {
 // that match by keyword or clearly by meaning, then the remaining keyword hits.
 // When strict is true (non-relevance sorts), require a direct core-term match
 // or semantic match so weak synonym noise cannot float to the top by views.
-async function relevantClips(parsed, query, test, { strict = false } = {}) {
-  const meaning = await meaningOf(query);
+function relevantClips(parsed, test, meaning, { strict = false } = {}) {
   if (!meaning) {
     const hits = rankClips(parsed, test);
     return (strict ? hits.filter((h) => h.matched.size > 0) : hits).map((h) => h.c);
@@ -677,12 +676,13 @@ function matchOf(parsed, items, named) {
 // The one call for a question: the strongest clips, each with the passage
 // that answers it, spread across different founders. Each result says how
 // closely it matches, and match says whether the archive covers the question.
-export async function findAdvice(args, base, { meaning: useMeaning = true, keepWeak = false } = {}) {
+export async function findAdvice(args, base, { meaning: useMeaning = true, keepWeak = false, scores } = {}) {
   const { question, limit = 5, context = 1 } = args;
   const filter = filterFor(args);
   if (filter.error) return filter;
   const parsed = parseQuery(question);
-  const meaning = useMeaning ? await meaningOf(question) : null;
+  // A null score set is the keyword-only fallback. Reuse it just like a successful embedding.
+  const meaning = scores !== undefined ? scores : useMeaning ? await meaningOf(question) : null;
   // A question that names someone ("Naval on getting rich") wants their clips
   // first, and more than one of them. When multiple people are named, balance
   // slots across them so one person cannot crowd out the others.
@@ -788,15 +788,17 @@ export async function compareFounders({ subject, founders, clipsPerFounder = 2, 
   if (founders?.length) {
     const viewsList = [];
     const unresolved = [];
+    let scores;
     for (const raw of founders.slice(0, 5)) {
       const resolved = resolveFounder(raw);
       if (!resolved.name || resolved.name === "Unattributed") {
         unresolved.push({ query: raw, error: founderError(raw) });
         continue;
       }
+      if (scores === undefined) scores = await meaningOf(subject);
       const res = await findAdvice(
         { question: subject, founder: resolved.name, limit: clipsPerFounder, perFounder: clipsPerFounder, context },
-        base,
+        base, { scores },
       );
       const person = personByName.get(fold(resolved.name));
       viewsList.push({
@@ -854,10 +856,10 @@ export async function siteSearch(query, { limit = 400, passages = 60, founder } 
   const parsed = parseQuery(query);
   const meaning = await meaningOf(query);
   if (!parsed.terms.size && !meaning) return { query, match: "weak", total: 0, items: [], advice: [] };
-  const adviceRes = await findAdvice({ question: query, founder, limit: 4, context: 0, ...(founder && { perFounder: 4 }) }, base, { meaning: !!meaning });
+  const adviceRes = await findAdvice({ question: query, founder, limit: 4, context: 0, ...(founder && { perFounder: 4 }) }, base, { scores: meaning });
   const match = adviceRes.match ?? "unrated";
   let ranked = meaning
-    ? await relevantClips(parsed, query, scope.test)
+    ? relevantClips(parsed, scope.test, meaning)
     : rankClips(parsed, scope.test).filter((h) => h.matched.size > 0).map((h) => h.c);
   if (match === "weak") ranked = ranked.slice(0, 12);
   const index = new Map(clips.map((c, i) => [c.id, i]));
