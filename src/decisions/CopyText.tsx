@@ -1,7 +1,12 @@
+import { track } from "../analytics";
 import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
 
-export function CopyText({ label, value }: { label: string; value: string }) {
+export function CopyText({ label, value, exportKind }: {
+  label: string;
+  value: string;
+  exportKind?: "decision_brief" | "adapted_decision";
+}) {
   const [state, setState] = useState("");
 
   useEffect(() => {
@@ -17,6 +22,7 @@ export function CopyText({ label, value }: { label: string; value: string }) {
         try {
           await navigator.clipboard.writeText(value);
           setState("Copied");
+          if (exportKind) track("copy_for_ai", { item: exportKind });
         } catch {
           setState("Copy failed. Try again.");
         }

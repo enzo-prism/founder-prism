@@ -36,7 +36,9 @@
     "runnerUp": {
       "clipId": "tt-7629387963302038797",
       "reason": "Publishing cadence alone cannot distinguish a weak product from weak distribution."
-    }
+    },
+    "contextQuestion": "Are existing users returning on their own, and are new prospects finding you?",
+    "contextTest": "If repeat use is established, test one channel with a small group of qualified prospects. Compare repeat use with the existing cohort. If retention is uncertain, observe a second use first."
   },
   {
     "id": "first-customers",
@@ -76,7 +78,9 @@
     "runnerUp": {
       "clipId": "tt-7629387963302038797",
       "reason": "The creator clip concerns producing one hundred videos. Chesky describes serving the first hundred people."
-    }
+    },
+    "contextQuestion": "Which buyers can you reach directly within that constraint?",
+    "contextTest": "Identify one reachable group of buyers. Ask for three introductions, meet them where they work and track whether anyone returns or refers a peer."
   },
   {
     "id": "hire-an-operator",
@@ -117,7 +121,9 @@
     "runnerUp": {
       "clipId": "tt-7519331220572933390",
       "reason": "Recruiting the twentieth employee against Google answers a different question from whether this role should exist."
-    }
+    },
+    "contextQuestion": "What work will still exist after the current spike or project ends?",
+    "contextTest": "Separate temporary tasks from recurring responsibilities. Scope a short specialist engagement for the temporary work and reassess the ongoing role after the spike."
   },
   {
     "id": "bootstrap-or-raise",
@@ -164,7 +170,9 @@
     "runnerUp": {
       "clipId": "tt-7536790124730895647",
       "reason": "An investor’s portfolio win rate does not resolve a founder’s financing tradeoff."
-    }
+    },
+    "contextQuestion": "Which milestone requires cash before you can test demand?",
+    "contextTest": "Price the minimum milestone and compare a customer commitment, a smaller prototype and outside funding. Identify which paths can actually reach it."
   },
   {
     "id": "price-a-service",
@@ -203,7 +211,9 @@
     "runnerUp": {
       "clipId": "tt-7706326439783714061",
       "reason": "The word price in a fundraising negotiation refers to a different buyer and transaction."
-    }
+    },
+    "contextQuestion": "Which prices can change now, and which are already committed?",
+    "contextTest": "Keep existing commitments intact. Compare a new scope with the current offer for new prospects and prepare a separate renewal test for existing clients."
   },
   {
     "id": "choose-a-niche",
@@ -242,7 +252,9 @@
     "runnerUp": {
       "clipId": "tt-7629387963302038797",
       "reason": "A publishing target gives no way to choose which customers to serve."
-    }
+    },
+    "contextQuestion": "Do segments differ in acquisition, repeat demand or cost to serve?",
+    "contextTest": "Compare acquisition effort and repeat purchases for similar projects in two segments. Test a targeted message before dropping a segment."
   },
   {
     "id": "run-an-experiment",
@@ -281,7 +293,9 @@
     "runnerUp": {
       "clipId": "tt-7679160198048664845",
       "reason": "A general diagnosis about taste offers less guidance on obtaining evidence from users."
-    }
+    },
+    "contextQuestion": "Have customers already been promised the full feature?",
+    "contextTest": "Check commitments first. If demand is established, test the riskiest delivery step with one customer while preserving the promised scope. Otherwise validate demand with a small prototype."
   },
   {
     "id": "automate-a-workflow",
@@ -320,7 +334,9 @@
     "runnerUp": {
       "clipId": "tt-7647379734648737038",
       "reason": "Hiring versus contracting is a later decision once the underlying work has earned a place."
-    }
+    },
+    "contextQuestion": "Who relies on the output, and is delivery required?",
+    "contextTest": "Keep required work running. Automate one check in parallel and compare errors and time saved. Only consider skipping optional work after confirming nobody depends on it."
   },
   {
     "id": "delegate-to-agents",
@@ -359,7 +375,9 @@
     "runnerUp": {
       "clipId": "tt-7660296983353019661",
       "reason": "Automating a known check is narrower than supervising an open-ended assignment."
-    }
+    },
+    "contextQuestion": "Which inputs may leave the device, and who must approve the output?",
+    "contextTest": "Check the data boundary before delegation. Use synthetic material for a small local trial and require a human review before allowing access to real inputs."
   },
   {
     "id": "ship-or-polish",
@@ -398,6 +416,8 @@
     "runnerUp": {
       "clipId": "tt-7629387963302038797",
       "reason": "Volume targets for a publishing habit cannot determine release readiness."
-    }
+    },
+    "contextQuestion": "Could the issue cause harm, incorrect charges or data loss?",
+    "contextTest": "Pause any affected checkout or other critical path. Reproduce the issue, fix it and verify the result before release. For cosmetic issues alone, observe a small usability trial."
   }
 ]

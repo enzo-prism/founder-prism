@@ -182,6 +182,7 @@ export default function App() {
     key: string;
     match?: "strong" | "partial" | "weak" | "unrated";
     decisionId?: string;
+    guidance?: { question: string; test: string };
     advice: SearchAdvice[];
     hits: Map<string, Hit>;
   } | null>(null);
@@ -200,6 +201,7 @@ export default function App() {
           return r.json() as Promise<{
             match?: "strong" | "partial" | "weak" | "unrated";
             decisionId?: string;
+            guidance?: { question: string; test: string };
             advice?: SearchAdvice[];
             items: { id: string; t?: number; passage?: string }[];
           }>;
@@ -211,6 +213,7 @@ export default function App() {
             key: searchKey,
             match: body.match,
             decisionId: body.decisionId,
+            guidance: body.guidance,
             advice: body.advice ?? [],
             hits: new Map(
               body.items.map(({ id, ...hit }, rank) => [id, { ...hit, rank }]),
@@ -937,6 +940,7 @@ export default function App() {
                         question={search.trim()}
                         match={searchMatch}
                         decisionId={!selected && !topic && !popular && !platform ? ranked?.decisionId : undefined}
+                        guidance={!selected && !topic && !popular && !platform ? ranked?.guidance : undefined}
                         items={searchAdvice}
                         play={playClip}
                       />

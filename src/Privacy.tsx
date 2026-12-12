@@ -60,10 +60,9 @@ export default function Privacy() {
             needed to answer, such as the question or founder name, and the name
             of the assistant app. We record aggregated counts: which tool ran, a
             general client family (for example “claude” or “cursor”), how well
-            the archive matched, and how long it took. When a search finds little
-            in the archive, we log the first 120 characters of the query, with no
-            account, name, or other identifier attached, so we can see where the
-            library has gaps. Please don’t put personal information in questions.
+            the archive matched, and how long it took. These metrics exclude
+            question text. Search terms may appear in requested URLs. Keep private
+            information out of searches and tool calls.
           </li>
           <li>
             <strong>What the MCP server never sees:</strong> it only receives the

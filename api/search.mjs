@@ -1,5 +1,5 @@
 import { siteSearch } from "../server/library.mjs";
-import { emitMetric, logWeakQuery } from "../server/metrics.mjs";
+import { emitMetric } from "../server/metrics.mjs";
 
 // Ranked search for the website. Answers are cached at the edge per query.
 export default {
@@ -17,7 +17,6 @@ export default {
         emitMetric("search.web_duration_ms", Math.round(performance.now() - started), {
           match: body.match ?? "unknown",
         });
-        if (body.match === "weak") logWeakQuery("web_search", q, { total: body.total });
       }
       return Response.json(body, {
         headers: {

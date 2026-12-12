@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
-import { byId, findAdvice, lessonOf } from "./library.mjs";
-import { decisionById, reviewedDecision } from "./reviewed-decisions.mjs";
+import { byId, findAdvice, lessonOf, attributionFor } from "./library.mjs";
+import { decisionById, decisionContext, guidanceFor } from "./reviewed-decisions.mjs";
 
 export const decisionInput = z.object({
   caseId: z
@@ -22,7 +22,7 @@ export const decisionInput = z.object({
     .trim()
     .max(160)
     .optional()
-    .describe("Only a constraint the caller wants used for retrieval."),
+    .describe("Only include context the caller wants to share with Founder Prism."),
 });
 
 const evidenceSchema = z.object({
@@ -34,6 +34,7 @@ const evidenceSchema = z.object({
   watchAt: z.string(),
   source: z.string(),
   review: z.string(),
+  attribution: z.string(),
   why: z.string(),
   limit: z.string(),
 });
@@ -42,7 +43,7 @@ export const briefSchema = z.object({
   question: z.string(),
   constraint: z.string(),
   options: z.array(z.string()),
-  coverage: z.enum(["reviewed", "related", "insufficient"]),
+  coverage: z.enum(["reviewed", "related", "insufficient"]).describe("Reviewed applies only to an editorial example, never to the accuracy of a transcript or the fit to a user’s circumstances."),
   tradeoff: z.string(),
   unresolved: z.string(),
   nextStep: z.string(),
@@ -63,6 +64,7 @@ function citation(clip, at, transcript, base, why, limit) {
     watchAt: base + "/?clip=" + clip.id + "&t=" + at,
     source: clip.sources[0].url,
     review: clip.review,
+    attribution: attributionFor(clip, transcript),
     why,
     limit,
   };
@@ -100,61 +102,32 @@ export async function decisionBrief(
       error:
         "Use a public case ID alone, or send a question and optional constraint.",
     };
-  const example = caseId
-    ? decisionById.get(caseId)
-    : question && reviewedDecision(question);
-  if (example) {
-    const brief = exampleBrief(example, base);
-    if (!constraint || constraint === brief.constraint) return brief;
-    const found = await findAdvice(
-      {
-        question: question + " " + constraint,
-        excludeIds: [
-          ...brief.evidence.map((e) => e.clipId),
-          example.runnerUp.clipId,
-        ],
-        limit: 3,
-      },
-      base,
-    );
-    const extra = found.items?.find(
-      (it) => it.passage && it.relevance === "strong",
-    );
+  if (caseId || !question) {
+    const item = decisionById.get(caseId);
+    return item ? exampleBrief(item, base) : {
+      error: caseId ? "Unknown decision example." : "Provide a question or a public case ID.",
+    };
+  }
+  const input = decisionContext(question, constraint);
+  if (input.item) {
+    const brief = exampleBrief(input.item, base);
+    if (!input.constraint) return brief;
+    const guidance = guidanceFor(input.item, input.constraint);
+    // These passages are analogies. Do not re-use the public experiment, its
+    // share link or its verdict when the caller supplies a different situation.
     return {
       ...brief,
       id: null,
       publicUrl: null,
-      question,
-      constraint,
+      question: input.question,
+      constraint: input.constraint,
       coverage: "related",
-      evidence: extra
-        ? [
-            ...brief.evidence,
-            citation(
-              byId.get(extra.id),
-              extra.secondsIntoClip,
-              extra.passage,
-              base,
-              extra.lesson,
-              "Retrieved using your additional constraint. Its applicability has not been reviewed.",
-            ),
-          ]
-        : brief.evidence,
-      tradeoff:
-        "In the reviewed example, the operating constraint was: " +
-        brief.constraint,
-      unresolved:
-        "The passages were selected for the original example. Check whether the new constraint changes which option is feasible. " +
-        brief.unresolved,
+      tradeoff: "Original example only · " + brief.constraint,
+      unresolved: guidance.question,
+      nextStep: guidance.test,
       runnerUp: null,
     };
   }
-  if (caseId || !question)
-    return {
-      error: caseId
-        ? "Unknown decision example."
-        : "Provide a question or a public case ID.",
-    };
   const found = await findAdvice(
     { question: [question, constraint].filter(Boolean).join(" "), limit: 5 },
     base,

@@ -73,6 +73,15 @@ if (process.argv.includes("--catalog-only")) {
     base,
   );
   assert.equal(adapted.coverage, "related");
+  assert.match(adapted.nextStep, /Answer this question first/);
+  const product = await siteSearch("How do I build a product people love?", {}, base);
+  assert.deepEqual(product.advice.slice(0, 2).map(a => [a.id, a.t]), [
+    ["tt-7614947020607884558", 8.7], ["tt-7700064137501560078", 0],
+  ]);
+  assert.match(product.advice[0].passage, /go deep and narrow/);
+  assert.match(product.advice[1].passage, /experience of just one person/);
+  assert.match(product.advice[1].attribution, /not identified/);
+  assert.equal(new Set(product.advice.map(a => a.people[0])).size, product.advice.length);
   assert.equal(adapted.evidence[0].at, 11.02);
   assert.equal(adapted.constraint, "I have one week");
   assert.equal(adapted.publicUrl, null);

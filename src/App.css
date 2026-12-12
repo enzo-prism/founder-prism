@@ -2404,6 +2404,14 @@ footer .footer-privacy:hover {
   font-weight: 600;
   line-height: 1.3;
 }
+.ask-speaker, .ask-review {
+  color: #c5c1cc;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ask-review { color: #aaa7b2; }
+.ask-guidance { margin: 12px 0; font-size: 14px; }
+.ask-guidance p { margin: 6px 0; color: #d0ced7; }
 .ask-strip-card blockquote {
   margin: 0;
   color: #a8a8a8;

@@ -175,7 +175,8 @@ Events:
 | --- | --- | --- |
 | `search` | a library search settles (1.2 s after its results arrive) | `results` |
 | `clip_open` | a clip opens | `clip_id`, `video_title`, `founder`, `from` (library or link) |
-| `video_start`, `video_progress` (25/50/75), `video_complete` | the clip plays | GA4 video fields, `clip_id`, `founder` |
+| `passage_save`, `copy_for_ai` | Successful passage saves and evidence copies | Source or clip ID, no copied text |
+| `video_start`, `video_progress` (25/50/75), `video_end`, `video_complete` | Progress counts distinct foreground playback. End records reaching the end. Completion also requires 95% coverage. | GA4 video fields, `clip_id`, `founder`, plus `foreground_seconds` and `watched_percent` on progress and end events |
 | `share` | a clip link is shared or copied | `method`, `item_id` |
 | `file_download` | a video or data file is downloaded (gtag reports `.txt` transcripts itself) | `file_name`, `file_extension`, `link_url` |
 | `clip_tab`, `transcript_seek`, `select_up_next` | the clip view is used | `tab`, `clip_id`, `from_clip` |
@@ -183,7 +184,6 @@ Events:
 | `copy_setup` | an MCP URL, command or config is copied | `item` |
 | `mcp_install` | an Add to … install link is clicked | `client` |
 | `connect_client` | an app is chosen in the Connect picker | `client` |
-| `copy_for_ai` | Copy for AI is used in the clip view | `clip_id` |
 | `open_in_ai` | a clip or test prompt is opened in an assistant | `target`, `clip_id` or `item` |
 | `mcp_try` | a question is asked on the /mcp playground | `sample` |
 
@@ -195,7 +195,7 @@ Add `?analytics_debug` to a URL to see its events in GA4 DebugView.
 
 The release build renders readable HTML for every public route (`/`, `/founders`, `/about`, `/mcp`, `/agents`, `/privacy`, `/contact`) plus canonical prerendered pages at `/founders/{slug}` (232 speakers with `Person` JSON-LD) and `/topics/{topic}` (13 topic hubs with `CollectionPage` JSON-LD) via [api/page.mjs](api/page.mjs). The homepage publishes a `@graph` JSON-LD identity (`Organization`, `WebSite` with `SearchAction`, and `SoftwareApplication`). Sending `Accept: text/markdown` to any route — including `/` and unknown paths (HTTP 404) — returns `Content-Type: text/markdown; charset=utf-8` with `Vary: Accept`. Agents can also follow `/llms.txt` (including an explicit "When to use Founder Prism" section) to `/llms-topics.txt` and fetch one primary-topic Markdown index at a time.
 
-Server-side observability in [server/metrics.mjs](server/metrics.mjs) emits low-cardinality Vercel Custom Metrics (`mcp.request`, `mcp.initialize`, `mcp.tool_call`, `mcp.duration_ms`, `search.web`, `search.web_duration_ms`) and logs anonymized `weak_match` queries without personal identifiers.
+Server-side observability in [server/metrics.mjs](server/metrics.mjs) emits low-cardinality Vercel Custom Metrics (`mcp.request`, `mcp.initialize`, `mcp.tool_call`, `mcp.duration_ms`, `search.web`, `search.web_duration_ms`) without logging question text in application metrics. Search URLs may still appear in infrastructure logs.
 
 [The build generator](scripts/discovery.mjs) writes the video extension into the existing [production sitemap](https://founderprism.app/sitemap.xml) alongside every canonical route, founder page and topic hub. Each clip with a poster gets its title, description, thumbnail, media URL and duration. The watch page uses the same rendition in its VideoObject. Videos at least 30 seconds long expose the existing `&t={seconds}` format through SeekToAction. Upload dates use the catalog’s precision. Sitemap entries omit modification dates because a build does not establish when a page’s content changed.
 
@@ -216,6 +216,10 @@ Provider references: [Google AI search guidance](https://developers.google.com/s
 Open `/decisions` for the reviewed examples or enter a public-safe question and optional search constraint. Each public example has a canonical URL, prerendered evidence and a Markdown representation. Private adaptation fields stay in the browser until copied. The read-only MCP tool `decision_brief` accepts either a `caseId` or a `question` with optional `constraint`. It shares the web service’s source passages, limits and separately labeled suggested experiment. Archive search promotes reviewed passages for matching questions while preserving filters and exclusions.
 
 The editorial records in `server/data/decision-cases.json` pin their excerpts to the catalog. Build validation fails when the quoted cues, timestamps or index drift. `node scripts/check-decisions.mjs` also checks retrieval, limited coverage and pilot scoring.
+
+Only a standalone example receives reviewed status. One recognized question with extra sentences or a separate constraint gets related passages and a conditional editorial test. Unknown context prompts clarification. These rules cover the ten example decisions. Attribution comes from transcript labels, and transcript status remains separate.
+
+With `npm run mcp` running locally, run `node scripts/check-constraints.mjs` to exercise 30 synthetic inputs across the web POST handler, MCP and the search API. Run `node scripts/check-watch-progress.mjs` with Node 24 for playback accounting. Progress before this change used playhead position, so historical completion rates are not directly comparable.
 
 For the two-week pilot, assign five volunteers codes P01 through P05. Each brings two real decisions. A facilitator prepares both variants using the same model, settings, options and context in separate fresh chats. Add the brief only to the evidence variant. Enter both answers at `/decisions/pilot` and hand the randomized pair to the founder to rate before revealing its origin. Keep feedback private unless the participant chooses to export it. Log later, independently initiated decisions separately from requested comparisons. Export the receipts from each device and run `node scripts/score-decision-pilot.mjs exports/*.json` locally. It deduplicates repeated exports, counts up to two invited comparisons per founder, and checks the seven-of-ten preference and three-of-five voluntary-return thresholds. Each founder’s fourteen-day window starts with their first invited decision. Incomplete observations remain visible.
 

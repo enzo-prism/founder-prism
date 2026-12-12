@@ -11,6 +11,8 @@ type Passage = {
   clipId: string;
   title: string;
   credits: string[];
+  attribution: string;
+  review: string;
   transcript: string;
   at: number;
   watchAt: string;
@@ -32,16 +34,21 @@ export type Brief = {
   publicUrl: string | null;
 };
 
-function briefText(brief: Brief) {
+function briefText(brief: Brief, adapted = false) {
   return [
     brief.question,
-    brief.options.length && "Options: " + brief.options.join(" / "),
-    brief.constraint && "Operating constraint: " + brief.constraint,
-    brief.tradeoff,
+    adapted ? "Source material only · reassess fit for the edited decision." :
+    brief.coverage === "reviewed" ? "Editorial example · check the transcript and fit separately." :
+      brief.coverage === "related" ? "Related evidence · applicability has not been reviewed." : "Insufficient evidence.",
+    !adapted && brief.options.length && "Options: " + brief.options.join(" / "),
+    !adapted && brief.constraint && "Operating constraint: " + brief.constraint,
+    !adapted && brief.tradeoff,
     ...brief.evidence.map((p) =>
       [
         p.title,
-        "Clip credit: " + p.credits.join(", "),
+        "Clip credit: " + (p.credits.join(", ") || "Unattributed"),
+        p.attribution,
+        "Transcript status · " + p.review,
         p.transcript,
         p.watchAt,
         "Source post: " + p.source,
@@ -50,7 +57,7 @@ function briefText(brief: Brief) {
       ].join("\n"),
     ),
     "Open question: " + brief.unresolved,
-    "Suggested experiment (inference): " + brief.nextStep,
+    !adapted && "Suggested experiment (inference): " + brief.nextStep,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -59,10 +66,11 @@ function briefText(brief: Brief) {
 function Adapt({ brief }: { brief: Brief }) {
   const [options, setOptions] = useState(brief.options.join(" or "));
   const [constraint, setConstraint] = useState(brief.constraint);
+  const adapted = options !== brief.options.join(" or ") || constraint !== brief.constraint;
   const memo = [
     options && "My alternatives: " + options,
     constraint && "My constraint: " + constraint,
-    briefText(brief),
+    briefText(brief, adapted),
     "Apply only the evidence that fits these alternatives and constraints. Explain which assumption would reverse the decision.",
   ]
     .filter(Boolean)
@@ -90,7 +98,7 @@ function Adapt({ brief }: { brief: Brief }) {
         />
       </label>
       <div className="db-links">
-        <CopyText label="Copy my decision and evidence" value={memo} />
+        <CopyText label="Copy my decision and evidence" value={memo} exportKind="adapted_decision" />
         {brief.id && (
           <a href={"/decisions?example=" + brief.id}>
             Search with a different constraint
@@ -104,6 +112,11 @@ function Adapt({ brief }: { brief: Brief }) {
 function Evidence({ brief }: { brief: Brief }) {
   return (
     <>
+      <p className="db-coverage">
+        {brief.coverage === "reviewed" ? "Editorial example · check transcript quality and fit separately."
+          : brief.coverage === "related" ? "Related evidence · check whether it applies to your situation."
+          : "Insufficient evidence for this decision."}
+      </p>
       {brief.options.length > 0 && (
         <p className="db-options">{brief.options.join("  /  ")}</p>
       )}
@@ -121,6 +134,7 @@ function Evidence({ brief }: { brief: Brief }) {
                 Clip credit · {p.credits.join(" & ") || "Unattributed"}
               </span>
               <h2>{p.title}</h2>
+              <small>{p.attribution} · {p.review}</small>
             </header>
             <blockquote>{p.transcript}</blockquote>
             <div className="db-links">
@@ -164,7 +178,7 @@ function Evidence({ brief }: { brief: Brief }) {
         <small>Editorial inference</small>
       </section>
       <div className="db-links">
-        <CopyText label="Copy cited brief" value={briefText(brief)} />
+        <CopyText label="Copy cited brief" value={briefText(brief)} exportKind="decision_brief" />
         {brief.publicUrl && (
           <CopyText label="Copy public example link" value={brief.publicUrl} />
         )}
@@ -277,7 +291,7 @@ export default function Decisions({ slug }: { slug?: string }) {
                   />
                 </label>
                 <label>
-                  Constraint to include in search (optional)
+                  Constraint to consider (optional)
                   <input
                     maxLength={160}
                     value={constraint}
@@ -286,7 +300,7 @@ export default function Decisions({ slug }: { slug?: string }) {
                   />
                 </label>
                 <small>
-                  Only enter details you want the search service to use. You can
+                  Only include details you want to send to Founder Prism. You can
                   add private context to the finished brief on this device.
                 </small>
                 <button className="db-primary">Find evidence</button>

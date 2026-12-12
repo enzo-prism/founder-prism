@@ -197,6 +197,10 @@ export function parseQuery(query) {
   for (const w of base) {
     for (const part of ALIAS[w] ?? [w]) add(stem(part), 1);
   }
+  // Raising prices is a pricing decision, unless funding is explicitly mentioned.
+  const pricing = /\brais(?:e|ing|ed)\b.{0,32}\b(?:pric(?:e|es|ing)|rates?|fees?)\b/i.test(query)
+    && !/\b(?:round|investors?|funding|capital|valuation)\b/i.test(query);
+  if (pricing) terms.delete(stem("raise"));
   for (const term of [...terms.keys()])
     for (const extra of related.get(term) ?? []) add(extra, 0.45);
   for (const [need, extra] of CONCEPTS)
@@ -204,6 +208,7 @@ export function parseQuery(query) {
       for (const t of tokens(extra)) add(t, 0.7);
   return {
     terms,
+    pricing,
     core: [...terms].filter(([, w]) => w === 1).map(([t]) => t),
     phrase: fold(query.trim()).replace(/\s+/g, " "),
   };

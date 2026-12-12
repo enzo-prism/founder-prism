@@ -45,11 +45,9 @@ try {
     await p
       .getByRole("button", { name: "Copy my decision and evidence" })
       .click();
-    assert(
-      (await p.evaluate(() => navigator.clipboard.readText())).includes(
-        "Private constraint for browser test",
-      ),
-    );
+    const edited = await p.evaluate(() => navigator.clipboard.readText());
+    assert(edited.includes("Private constraint for browser test"));
+    assert(edited.includes("Source material only") && !edited.includes("Suggested experiment (inference)"));
     await p.getByRole("button", { name: "Copy public example link" }).click();
     assert.equal(
       new URL(await p.evaluate(() => navigator.clipboard.readText())).pathname,
@@ -68,6 +66,15 @@ try {
     await expect(
       p.getByRole("link", { name: "Watch at 0:11" }).first(),
     ).toBeVisible();
+    const constrained = "The checkout sometimes charges twice. Ship now or spend another week on polish?";
+    await p.getByLabel("What are you choosing between?").fill(constrained);
+    await p.getByRole("button", { name: "Find evidence" }).click();
+    await expect(p.getByText(/Related evidence · check/)).toBeVisible();
+    await expect(p.getByText(/Pause any affected checkout/)).toBeVisible();
+    await expect(p.getByRole("button", { name: "Copy public example link" })).toHaveCount(0);
+    await p.getByRole("button", { name: "Copy cited brief" }).click();
+    const memo = await p.evaluate(() => navigator.clipboard.readText());
+    assert(memo.includes("charges twice") && memo.includes("Transcript status") && memo.includes("Clip credit"));
     await p.getByRole("link", { name: "Compare answers", exact: true }).click();
     await p.getByLabel("Participant code").fill("P01");
     await p

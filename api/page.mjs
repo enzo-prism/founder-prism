@@ -174,7 +174,7 @@ function staticRouteMarkdown(pathname) {
   if (pathname.startsWith("/decisions/") && decisionById.has(pathname.split("/")[2])) {
     const b = exampleBrief(decisionById.get(pathname.split("/")[2]), SITE_ORIGIN);
     return ["# " + b.question, b.constraint, b.options.join(" or "), b.tradeoff, ...b.evidence.map(p => [
-      "## " + p.title, "Clip credit: " + p.credits.join(", "), "> " + p.transcript, "[Watch passage](" + p.watchAt + ") · [Source post](" + p.source + ")", p.why, p.limit,
+      "## " + p.title, "Clip credit: " + p.credits.join(", "), p.attribution, p.review, "> " + p.transcript, "[Watch passage](" + p.watchAt + ") · [Source post](" + p.source + ")", p.why, p.limit,
     ].join("\n\n")), "Open question: " + b.unresolved, "Suggested experiment: " + b.nextStep].join("\n\n");
   }
   if (pathname === "/founders") {
@@ -213,7 +213,7 @@ function staticRouteMarkdown(pathname) {
       "",
       "- **Saved in your browser only:** Keep watching progress, bookmarked transcript moments, preferred MCP client and analytics choice live in your browser's `localStorage`. None of this is sent to us.",
       "- **Website analytics:** Google Analytics 4 measures page views and clip activity. Where analytics are fully on, Hotjar records how visitors move through pages. They receive device and browser details, approximate location from IP address, pages viewed and clicks. Search boxes are masked in recordings.",
-      "- **MCP server and search requests:** we receive what is needed to answer, such as the question and the assistant app's name. We keep aggregated counts (tool, client family, match quality, response time). When a search finds little, we log the first 120 characters of the query with no account, name or other identifier attached.",
+      "- **MCP server and search requests:** we receive what is needed to answer, such as the question and the assistant app's name. We keep aggregated counts (tool, client family, match quality, response time). These metrics exclude question text. Search terms may appear in requested URLs.",
       "- **What the MCP server never sees:** only the arguments an assistant sends in a tool call. It cannot read conversations, chat history, memory or files.",
       "- **Hosting data:** Vercel processes standard request data such as IP address, user agent and requested address to deliver pages and prevent abuse.",
       "- **Email:** if you write to us, we keep your message and address to reply.",
