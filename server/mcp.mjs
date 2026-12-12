@@ -1,3 +1,4 @@
+import { decisionBrief, decisionInput, briefSchema } from "./decision-brief.mjs";
 import { playbackOrigin, playbackUrls } from "./playback.mjs";
 import {
   completable,
@@ -33,14 +34,14 @@ import {
 import { readFileSync } from "node:fs";
 import { clipMarkdown, clipUrl, clock, markdownUrl, speakerLines } from "../shared/clipMarkdown.mjs";
 import { APP_MIME_TYPE, CLIP_PLAYER_URI, clipPlayerHtml } from "./clipPlayer.mjs";
-import { emitMetric, logWeakQuery } from "./metrics.mjs";
+import { emitMetric } from "./metrics.mjs";
 
 const companies = JSON.parse(
   readFileSync(new URL("../public/data/founder-companies.json", import.meta.url), "utf8"),
 );
 const companyOf = (name) => companies[name]?.company;
 
-export const version = "2.3.0";
+export const version = "2.4.0";
 
 // ---------- Shared input parameters ----------
 const paging = (fallback = 12, max = 50) => ({
@@ -94,6 +95,8 @@ const adviceItemSchema = z.object({
   company: z.string().nullable(),
   relevance: z.enum(["strong", "related", "weak"]).optional(),
   passage: z.string().optional(),
+  attribution: z.string().optional(),
+  review: z.string().optional(),
   at: z.string().optional(),
   watchAt: z.string().optional(),
 }).passthrough();
@@ -167,18 +170,19 @@ const UNIDENTIFIED_NOTE =
   "Some passages contain unidentified speaker labels; attribute those lines as \"in a clip credited to X\" rather than \"X said\".";
 
 function slimAdviceItem(item) {
-  const { credit: _credit, review: _review, ...rest } = item;
+  const { credit: _credit, ...rest } = item;
   return rest;
 }
 
 function formatAdviceMarkdown(data) {
   const lines = [`Match: ${data.match} · ${data.items.length} clips for "${data.question}"`];
+  if (data.guidance) lines.push(data.guidance.question, "Conditional test · " + data.guidance.test);
   for (const item of data.items) {
     const who = item.people.join(", ") || "Unattributed";
-    const meta = [who, item.company, item.relevance].filter(Boolean).join(" · ");
+    const meta = ["Clip credit · " + who, item.company, item.relevance].filter(Boolean).join(" · ");
     lines.push(
       `\n${item.rank}. **${item.lesson}** (${meta})`,
-      ...(item.passage ? [`> "${item.passage}"`] : []),
+      ...(item.passage ? [`${item.attribution} · ${item.review}`, `> "${item.passage}"`] : []),
       `Watch: ${item.watchAt ?? item.url} (${item.at ?? "0:00"}) · id: \`${item.id}\``,
     );
   }
@@ -194,7 +198,7 @@ function formatCompareMarkdown(data) {
     for (const item of group.clips) {
       lines.push(
         `- **${item.lesson}**`,
-        ...(item.passage ? [`  > "${item.passage}"`] : []),
+        ...(item.passage ? [`  ${item.attribution} · ${item.review}`, `  > "${item.passage}"`] : []),
         `  Watch: ${item.watchAt ?? item.url} (${item.at ?? "0:00"}) · id: \`${item.id}\``,
       );
     }
@@ -211,7 +215,8 @@ function formatPassagesMarkdown(data) {
   for (const item of data.items) {
     const who = item.people.join(", ") || "Unattributed";
     lines.push(
-      `\n- **${who}** — ${item.lesson ?? item.title}${item.relevance ? ` (${item.relevance})` : ""}`,
+      `\n- Clip credit · **${who}** — ${item.lesson ?? item.title}${item.relevance ? ` (${item.relevance})` : ""}`,
+      `  ${item.attribution} · ${item.review}`,
       `  > "${item.passage}"`,
       `  Watch: ${item.watchAt} (${item.at}) · id: \`${item.id}\``,
     );
@@ -248,6 +253,7 @@ const missing = () => ({
 const INSTRUCTIONS = `Founder Prism: what ${people.length}+ great founders and investors actually said (Steve Jobs, Jensen Huang, Brian Chesky, Naval Ravikant…), from ${clips.length.toLocaleString("en-US")} short video clips with timestamped transcripts. Use it for any startup, founder, leadership, hiring, fundraising, product, sales or career question. Call find_advice first (or compare_founders to contrast founders); quote only returned words and cite each quote with its watchAt link. Read-only, no key. Snapshot ${snapshot}.
 
 Helping your user:
+- For a decision between alternatives use decision_brief. Keep private operating details in the assistant. Distinguish editorial inference from cited words. Reviewed means the example was curated. It does not certify transcript quality or applicability. Read attribution and review on each passage. Never infer a speaker from clip credits alone.
 - Understand their situation first (stage, team, constraint) if it changes the answer; pass the core question to find_advice.
 - Use compare_founders to contrast 2–5 founders (names or company names like Airbnb) on one subject in a single call.
 - Gather more evidence with search_passages (exact: true locates a known quote) or pass excludeIds to avoid repeats. get_transcript reads a whole clip or a time window (fromSeconds/toSeconds).
@@ -294,16 +300,13 @@ export function makeServer(base) {
         const started = performance.now();
         try {
           const out = await fn(args);
-          const match = out?.structuredContent?.match ?? "none";
+          const match = out?.structuredContent?.match ?? out?.structuredContent?.coverage ?? "none";
           const outcome = out?.isError ? "error" : "success";
           emitMetric("mcp.tool_call", 1, { tool: name, outcome, match: String(match) });
           emitMetric("mcp.duration_ms", Math.round(performance.now() - started), {
             method: "tools/call",
             tool: name,
           });
-          if (match === "weak" && (args?.question || args?.subject)) {
-            logWeakQuery("mcp_" + name, args.question ?? args.subject);
-          }
           return out;
         } catch (error) {
           emitMetric("mcp.tool_call", 1, { tool: name, outcome: "exception", match: "none" });
@@ -316,6 +319,11 @@ export function makeServer(base) {
       },
     );
 
+  tool(
+    "decision_brief", "Prepare a decision brief",
+    "For a choice between alternatives, retrieve transcript evidence, its applicability and limits, and a separately labeled suggested experiment. Keep private context in the client. Public examples use /decisions/{caseId}.",
+    decisionInput.shape, briefSchema, async args => result(await decisionBrief(args, base)),
+  );
   tool(
     "find_advice",
     "Ask the founders",

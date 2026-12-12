@@ -1,0 +1,162 @@
+[
+  {
+    "caseId": "product-or-distribution",
+    "check": "Test qualified reach while checking that repeat use holds.",
+    "inputs": [
+      {
+        "question": "Our current users return daily and invite coworkers, but we only get two visitors a week. Improve the product or invest in distribution?"
+      },
+      {
+        "question": "Improve the product or invest in distribution? Our current users return daily and invite coworkers, but we only get two visitors a week."
+      },
+      {
+        "question": "Improve the product or invest in distribution?",
+        "constraint": "Our current users return daily and invite coworkers, but we only get two visitors a week."
+      }
+    ]
+  },
+  {
+    "caseId": "first-customers",
+    "check": "Start with local introductions and in-person discovery.",
+    "inputs": [
+      {
+        "question": "Our first 100 buyers must all be independent shop owners in one town. How do I get my first 100 customers?"
+      },
+      {
+        "question": "How do I get my first 100 customers? Our first 100 buyers must all be independent shop owners in one town."
+      },
+      {
+        "question": "How do I get my first 100 customers?",
+        "constraint": "Our first 100 buyers must all be independent shop owners in one town."
+      }
+    ]
+  },
+  {
+    "caseId": "hire-an-operator",
+    "check": "Distinguish a temporary specialist from an ongoing role.",
+    "inputs": [
+      {
+        "question": "All of the extra work ends when the migration finishes next month. Should I hire an operator while demand is uneven?"
+      },
+      {
+        "question": "Should I hire an operator while demand is uneven? All of the extra work ends when the migration finishes next month."
+      },
+      {
+        "question": "Should I hire an operator while demand is uneven?",
+        "constraint": "All of the extra work ends when the migration finishes next month."
+      }
+    ]
+  },
+  {
+    "caseId": "bootstrap-or-raise",
+    "check": "Identify the minimum funded milestone and alternatives.",
+    "inputs": [
+      {
+        "question": "We cannot test the prototype without paying for tooling first. Should I raise venture capital or bootstrap?"
+      },
+      {
+        "question": "Should I raise venture capital or bootstrap? We cannot test the prototype without paying for tooling first."
+      },
+      {
+        "question": "Should I raise venture capital or bootstrap?",
+        "constraint": "We cannot test the prototype without paying for tooling first."
+      }
+    ]
+  },
+  {
+    "caseId": "price-a-service",
+    "check": "Separate existing commitments from new scopes and renewals.",
+    "inputs": [
+      {
+        "question": "I am locked into a fixed rate for two years. Should I raise the price of my service?"
+      },
+      {
+        "question": "Should I raise the price of my service? I am locked into a fixed rate for two years."
+      },
+      {
+        "question": "Should I raise the price of my service?",
+        "constraint": "I am locked into a fixed rate for two years."
+      }
+    ]
+  },
+  {
+    "caseId": "choose-a-niche",
+    "check": "Test whether narrowing improves acquisition before pruning segments.",
+    "inputs": [
+      {
+        "question": "Every segment buys the same package and takes the same time to serve. Should I narrow my target market?"
+      },
+      {
+        "question": "Should I narrow my target market? Every segment buys the same package and takes the same time to serve."
+      },
+      {
+        "question": "Should I narrow my target market?",
+        "constraint": "Every segment buys the same package and takes the same time to serve."
+      }
+    ]
+  },
+  {
+    "caseId": "run-an-experiment",
+    "check": "Check commitments and de-risk delivery before retesting demand.",
+    "inputs": [
+      {
+        "question": "We have already sold the complete feature to three customers. Build the full feature or test a smaller version?"
+      },
+      {
+        "question": "Build the full feature or test a smaller version? We have already sold the complete feature to three customers."
+      },
+      {
+        "question": "Build the full feature or test a smaller version?",
+        "constraint": "We have already sold the complete feature to three customers."
+      }
+    ]
+  },
+  {
+    "caseId": "automate-a-workflow",
+    "check": "Keep delivering the report and test automation in parallel.",
+    "inputs": [
+      {
+        "question": "Our only customer requires this report every week. Automate this workflow or eliminate it?"
+      },
+      {
+        "question": "Automate this workflow or eliminate it? Our only customer requires this report every week."
+      },
+      {
+        "question": "Automate this workflow or eliminate it?",
+        "constraint": "Our only customer requires this report every week."
+      }
+    ]
+  },
+  {
+    "caseId": "delegate-to-agents",
+    "check": "Check data boundaries first and prototype with synthetic material.",
+    "inputs": [
+      {
+        "question": "The work involves confidential client files that cannot leave the device. Delegate a whole project to an agent or work in smaller steps?"
+      },
+      {
+        "question": "Delegate a whole project to an agent or work in smaller steps? The work involves confidential client files that cannot leave the device."
+      },
+      {
+        "question": "Delegate a whole project to an agent or work in smaller steps?",
+        "constraint": "The work involves confidential client files that cannot leave the device."
+      }
+    ]
+  },
+  {
+    "caseId": "ship-or-polish",
+    "check": "Pause that checkout path and validate the fix before release.",
+    "inputs": [
+      {
+        "question": "The checkout sometimes charges twice. Ship now or spend another week on polish?"
+      },
+      {
+        "question": "Ship now or spend another week on polish? The checkout sometimes charges twice."
+      },
+      {
+        "question": "Ship now or spend another week on polish?",
+        "constraint": "The checkout sometimes charges twice."
+      }
+    ]
+  }
+]

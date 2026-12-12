@@ -4,7 +4,7 @@
   "serverInfo": {
     "name": "founder-prism",
     "title": "Founder Prism",
-    "version": "2.3.0"
+    "version": "2.4.0"
   },
   "description": "Search what great founders said: plain-language advice, founder comparisons, exact timestamped quotes, transcripts, founder profiles and video downloads from 1,364 clips.",
   "documentationUrl": "https://founderprism.app/mcp",
@@ -23,6 +23,7 @@
     "completions": {}
   },
   "tools": [
+    "decision_brief",
     "find_advice",
     "compare_founders",
     "search_passages",

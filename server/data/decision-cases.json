@@ -1,0 +1,423 @@
+[
+  {
+    "id": "product-or-distribution",
+    "question": "Improve the product or invest in distribution?",
+    "constraint": "People have visited, but evidence of repeat use is thin.",
+    "options": [
+      "Improve the experience for existing users",
+      "Reach more people"
+    ],
+    "tradeoff": "If existing users return and recommend it, test a new channel. If they leave after one visit, observe their first attempt before buying reach.",
+    "nextStep": "Ask five people who tried the product to use it for a real task. Compare where they stop with what they recommend to a friend.",
+    "unresolved": "The clips give competing accounts of what drives growth. Neither measures your return rate.",
+    "aliases": [
+      "product quality or distribution",
+      "improve retention or get more traffic",
+      "invest in product or marketing"
+    ],
+    "evidence": [
+      {
+        "clipId": "tt-7655843681538215182",
+        "why": "Musk describes word of mouth at Tesla and connects it to enthusiasm for the product.",
+        "limit": "A car people talk about differs from a tool people use privately.",
+        "t": 20.98,
+        "lastCueAt": 20.98,
+        "transcript": "Elon Musk: The way to um, sell any product is through word of mouth. The key is like, to have a product that people love. If that a party or toward friends, whatever, um, you'll talk about the things that you love, but if you just like something, it's okay, you're not gonna care that much."
+      },
+      {
+        "clipId": "tt-7698456270839254286",
+        "why": "The clip describes the other failure mode: a good product that potential buyers never encounter.",
+        "limit": "The surrounding example is a personality-led real estate business.",
+        "t": 0,
+        "lastCueAt": 12.56,
+        "transcript": "The most valuable asset in any business is distribution. You can have the greatest product of all time. If no one knows about it and no one buys it, you have an unknown product that does not sell. And that is a bankrupt business."
+      }
+    ],
+    "runnerUp": {
+      "clipId": "tt-7629387963302038797",
+      "reason": "Publishing cadence alone cannot distinguish a weak product from weak distribution."
+    },
+    "contextQuestion": "Are existing users returning on their own, and are new prospects finding you?",
+    "contextTest": "If repeat use is established, test one channel with a small group of qualified prospects. Compare repeat use with the existing cohort. If retention is uncertain, observe a second use first."
+  },
+  {
+    "id": "first-customers",
+    "question": "How do I get my first 100 customers?",
+    "constraint": "You have a small reachable audience and little evidence of referrals.",
+    "options": [
+      "Serve a small group personally",
+      "Launch a broad acquisition campaign"
+    ],
+    "tradeoff": "Find one group with a pressing problem and watch whether members bring someone else back.",
+    "nextStep": "Work directly with five prospective customers. Record the problem each returns for and ask how the next person found you.",
+    "unresolved": "Neither passage identifies your acquisition channel or proves willingness to pay.",
+    "aliases": [
+      "get my first hundred customers",
+      "acquire my first 100 users",
+      "find our first customers",
+      "get my first paying customers"
+    ],
+    "evidence": [
+      {
+        "clipId": "tt-7650369876355222798",
+        "why": "Chesky describes the work Airbnb did for its earliest users and the referrals it hoped to earn.",
+        "limit": "His account concerns intensity of demand. It does not supply a repeatable sales channel.",
+        "t": 11.02,
+        "lastCueAt": 11.02,
+        "transcript": "Brian Chesky: And so we said, just do things that don't scale. Focus on those hundred people and just build something they love so much that they tell everyone they know about it."
+      },
+      {
+        "clipId": "tt-7650308146363157774",
+        "why": "Hormozi explains how a narrower customer group makes faster service possible.",
+        "limit": "Faster delivery only helps if customers value the difference.",
+        "t": 32.82,
+        "lastCueAt": 40.98,
+        "transcript": "Alex Hormozi: part of this also comes down to what types of customers you're picking. If you have 100 different types of customers, very difficult to do things quickly because you're doing lots of different things for lots of different people. Alex Hormozi: This is why niching down also helps you provide more value, because you're being more selective about the customers you're picking. And then, as a result, you can be more templatized in the."
+      }
+    ],
+    "runnerUp": {
+      "clipId": "tt-7629387963302038797",
+      "reason": "The creator clip concerns producing one hundred videos. Chesky describes serving the first hundred people."
+    },
+    "contextQuestion": "Which buyers can you reach directly within that constraint?",
+    "contextTest": "Identify one reachable group of buyers. Ask for three introductions, meet them where they work and track whether anyone returns or refers a peer."
+  },
+  {
+    "id": "hire-an-operator",
+    "question": "Should I hire an operator while demand is uneven?",
+    "constraint": "A services business has recurring work and unpredictable spikes.",
+    "options": [
+      "Hire a full-time operator",
+      "Use a contractor or automate part of the work"
+    ],
+    "tradeoff": "A persistent backlog that needs judgment supports a hire. A short implementation burst suggests a contractor.",
+    "nextStep": "Log recurring hours and one-off work for two weeks. Compare recurring gross profit with the fully loaded cost of the role.",
+    "unresolved": "Neither passage establishes payroll affordability or the cost of losing a customer.",
+    "aliases": [
+      "hire a full time operator or keep doing the work myself",
+      "hire an operator while demand fluctuates",
+      "should i hire a full time operator",
+      "hire or contract when demand is uneven",
+      "should I hire a full-time operator or keep doing the work myself"
+    ],
+    "evidence": [
+      {
+        "clipId": "tt-7647379734648737038",
+        "why": "Gray distinguishes a continuing role from a month-long implementation a specialist could finish.",
+        "limit": "Automation may leave the judgment-heavy work exactly where it was.",
+        "t": 10.18,
+        "lastCueAt": 10.18,
+        "transcript": "Matt Gray: You should ask yourself before you're hiring, how could this be automated? Do you really need someone for this? Or is this a. A task that can just be automated so you don't even need someone for it? Or is this something you simply just build on a specialist or a contractor that just builds out that solution you need for a month and then it's done, versus needing to hire a whole role for it."
+      },
+      {
+        "clipId": "ig-18035538332702297",
+        "why": "This clip ties hiring discipline to demonstrated willingness to pay.",
+        "limit": "Capital efficiency in large technology companies gives no staffing ratio for a services firm.",
+        "t": 36.86,
+        "lastCueAt": 54.54,
+        "transcript": "And I think there's two or three reasons for that. One is because people are willing to pay them a lot of money for their product because it's important to them. It's a sign of product market fit. And then two is the people are actually running the company thoughtfully and efficiently and asking when do I need to add people or not? When do I need to spend money or not? And so it's just a different mindset. It's actually very important to build something long-term and sustainable."
+      }
+    ],
+    "runnerUp": {
+      "clipId": "tt-7519331220572933390",
+      "reason": "Recruiting the twentieth employee against Google answers a different question from whether this role should exist."
+    },
+    "contextQuestion": "What work will still exist after the current spike or project ends?",
+    "contextTest": "Separate temporary tasks from recurring responsibilities. Scope a short specialist engagement for the temporary work and reassess the ongoing role after the spike."
+  },
+  {
+    "id": "bootstrap-or-raise",
+    "question": "Should I raise venture capital or bootstrap?",
+    "constraint": "A founder wants to preserve control and can test customer demand.",
+    "options": [
+      "Fund growth with revenue",
+      "Raise a venture round"
+    ],
+    "tradeoff": "The return investors need matters alongside the cash the business needs.",
+    "nextStep": "Model one milestone under each funding path. Identify what becomes impossible without outside money and what investors would expect in exchange.",
+    "unresolved": "Neither clip establishes financing terms, runway or the funding needs of your market.",
+    "aliases": [
+      "bootstrap or take vc funding",
+      "should i bootstrap or raise venture capital",
+      "decide whether to raise venture capital or bootstrap"
+    ],
+    "evidence": [
+      {
+        "clipId": "tt-7640613161145470221",
+        "why": "Hansson makes the investor’s return expectations explicit.",
+        "limit": "His experience with software may transfer poorly to capital-intensive businesses.",
+        "t": 10.14,
+        "lastCueAt": 10.14,
+        "transcript": "David Heinemeier Hansson: I mean, that's been the, the answer for the longest time. Because the problem isn't just venture capital, it's other people's money. Once you take other people's money, completely understandably they want a return and they would prefer to have the largest return possible."
+      },
+      {
+        "clipId": "tt-7593475863023275294",
+        "t": 0.18,
+        "lastCueAt": 0.18,
+        "transcript": "Jeff Bezos: What startup companies do is they take their precious early capital dollars and systematically eliminate risks.",
+        "why": "Bezos gives early capital a specific job: remove a risk that stands between the company and its next milestone.",
+        "limit": "This gives a test for using capital. It does not establish that the capital must come from a venture investor."
+      },
+      {
+        "clipId": "ig-17918729516961369",
+        "t": 15.44,
+        "lastCueAt": 32.18,
+        "transcript": "Yeah, so valuations represent discounted future expectations. Right. And young founders do not think that way. They think that evaluation is a congratulatory trophy for what they've done in the past. Right. And they don't realize. As opposed to a hurdle for the future. Hurdle for the future.",
+        "why": "The exchange describes valuation as an expectation of future performance. Use that hurdle when comparing term sheets with a revenue-funded path.",
+        "limit": "The clip credits Bill Gurley but does not label each voice in this exchange. It gives no target valuation for your business."
+      }
+    ],
+    "runnerUp": {
+      "clipId": "tt-7536790124730895647",
+      "reason": "An investor’s portfolio win rate does not resolve a founder’s financing tradeoff."
+    },
+    "contextQuestion": "Which milestone requires cash before you can test demand?",
+    "contextTest": "Price the minimum milestone and compare a customer commitment, a smaller prototype and outside funding. Identify which paths can actually reach it."
+  },
+  {
+    "id": "price-a-service",
+    "question": "Should I raise the price of my service?",
+    "constraint": "The offer sells, but delivery effort leaves little margin.",
+    "options": [
+      "Increase price and improve the offer",
+      "Keep price steady and narrow delivery"
+    ],
+    "tradeoff": "The useful question is what outcome would justify the new price for this buyer.",
+    "nextStep": "Offer a clearly scoped premium version to the next three comparable prospects. Record objections and delivery hours.",
+    "unresolved": "A proposed price is a hypothesis until a customer pays it.",
+    "aliases": [
+      "raise my service prices",
+      "increase prices for my service",
+      "how should i price my service"
+    ],
+    "evidence": [
+      {
+        "clipId": "tt-7665120609449381133",
+        "why": "Hormozi uses a higher hypothetical price to work backwards into the value required.",
+        "limit": "The exercise reveals possible value, not actual demand.",
+        "t": 9.42,
+        "lastCueAt": 9.42,
+        "transcript": "Alex Hormozi: So whatever price you want to charge, add one or two zeros to it. Okay? And it's like, that's crazy. I agree. Crazy. What would you have to do in order for that to be worth it?"
+      },
+      {
+        "clipId": "tt-7650308146363157774",
+        "why": "Speed is one concrete improvement a buyer may value enough to pay for.",
+        "limit": "The premium depends on whether delay is costly in the buyer’s situation.",
+        "t": 0.14,
+        "lastCueAt": 11.06,
+        "transcript": "Alex Hormozi: Right. And so at all times, it's always like, how can we take what we're currently doing and do it faster? And I can promise you, if you just did that one thing, compared to everyone else in your marketplace, you just delivered faster. Alex Hormozi: You have a sustainable competitive advantage over them and be able to charge premium prices for it. What's really interesting about speed is that speed rarely actually costs more."
+      }
+    ],
+    "runnerUp": {
+      "clipId": "tt-7706326439783714061",
+      "reason": "The word price in a fundraising negotiation refers to a different buyer and transaction."
+    },
+    "contextQuestion": "Which prices can change now, and which are already committed?",
+    "contextTest": "Keep existing commitments intact. Compare a new scope with the current offer for new prospects and prepare a separate renewal test for existing clients."
+  },
+  {
+    "id": "choose-a-niche",
+    "question": "Should I narrow my target market?",
+    "constraint": "Serving multiple buyer types is making delivery inconsistent.",
+    "options": [
+      "Focus on one customer segment",
+      "Keep several segments active"
+    ],
+    "tradeoff": "A narrow segment can support repeatable delivery if enough customers share the problem.",
+    "nextStep": "Compare three recent customers in each segment on sales cycle, delivery hours and repeat demand.",
+    "unresolved": "Neither clip sizes your reachable market.",
+    "aliases": [
+      "niche down or stay broad",
+      "narrow my target market",
+      "choose a small market first"
+    ],
+    "evidence": [
+      {
+        "clipId": "tt-7650308146363157774",
+        "why": "Hormozi links customer variety to operational complexity in services.",
+        "limit": "Focusing too far can leave capacity idle.",
+        "t": 32.82,
+        "lastCueAt": 40.98,
+        "transcript": "Alex Hormozi: part of this also comes down to what types of customers you're picking. If you have 100 different types of customers, very difficult to do things quickly because you're doing lots of different things for lots of different people. Alex Hormozi: This is why niching down also helps you provide more value, because you're being more selective about the customers you're picking. And then, as a result, you can be more templatized in the."
+      },
+      {
+        "clipId": "ig-18063720070966249",
+        "why": "The clip describes PayPal’s initial focus on eBay power sellers as a route to expansion.",
+        "limit": "A network effect on eBay may have no counterpart in your market.",
+        "t": 77.3,
+        "lastCueAt": 86.8,
+        "transcript": "it. The PayPal version of this was, you know, we started with power sellers on eBay, which was about 20,000 people. When we first saw this happening in December of 1999, January"
+      }
+    ],
+    "runnerUp": {
+      "clipId": "tt-7629387963302038797",
+      "reason": "A publishing target gives no way to choose which customers to serve."
+    },
+    "contextQuestion": "Do segments differ in acquisition, repeat demand or cost to serve?",
+    "contextTest": "Compare acquisition effort and repeat purchases for similar projects in two segments. Test a targeted message before dropping a segment."
+  },
+  {
+    "id": "run-an-experiment",
+    "question": "Build the full feature or test a smaller version?",
+    "constraint": "The team can ship, but users have yet to demonstrate demand.",
+    "options": [
+      "Run a small reversible experiment",
+      "Build the full experience"
+    ],
+    "tradeoff": "Choose the smallest working version that still tests the reason a user would return.",
+    "nextStep": "Write down the user behavior that would change your mind. Observe three people using the smallest credible version.",
+    "unresolved": "An overly rough prototype may measure frustration rather than demand.",
+    "aliases": [
+      "test a smaller version or build the full feature",
+      "run an experiment before building",
+      "prototype or build the whole feature"
+    ],
+    "evidence": [
+      {
+        "clipId": "tt-7653462625803685133",
+        "why": "Armstrong describes learning from actual use after shipping an experiment.",
+        "limit": "His example comes from before product-market fit.",
+        "t": 21.54,
+        "lastCueAt": 21.54,
+        "transcript": "Brian Armstrong: Like, people liked it, they didn't. This was very true for me. There was times where I just did something, um, instead of debating it endlessly and like, just try it, you know, like, alright, so we shipped it and like, there was a couple times where like, the minute I shipped it and I was like, I knew, I know we, we built this wrong, but now I have an idea what to do next."
+      },
+      {
+        "clipId": "tt-7623574972790803725",
+        "why": "Jobs explains why the work of implementation can change the original idea.",
+        "limit": "His manufacturing context can make some tests harder to reverse than a software prototype.",
+        "t": 23.86,
+        "lastCueAt": 23.86,
+        "transcript": "Steve Jobs: the problem with that is is that there's a just a tremendous amount of craftsmanship in in between a great idea and a great product and as you evolve that great idea it changes and grows it never comes out like it starts because you learn a lot more as you get into the subtleties of it and you also find there's tremendous trade-offs that you have to make I mean you know"
+      }
+    ],
+    "runnerUp": {
+      "clipId": "tt-7679160198048664845",
+      "reason": "A general diagnosis about taste offers less guidance on obtaining evidence from users."
+    },
+    "contextQuestion": "Have customers already been promised the full feature?",
+    "contextTest": "Check commitments first. If demand is established, test the riskiest delivery step with one customer while preserving the promised scope. Otherwise validate demand with a small prototype."
+  },
+  {
+    "id": "automate-a-workflow",
+    "question": "Automate this workflow or eliminate it?",
+    "constraint": "A recurring task consumes time, but its output may have little value.",
+    "options": [
+      "Remove the task",
+      "Automate a proven step"
+    ],
+    "tradeoff": "First identify who uses the output and what would break if it disappeared.",
+    "nextStep": "Skip one low-risk instance with its owner’s agreement. If the output matters, automate the smallest repeated check and compare errors.",
+    "unresolved": "Time saved does not establish that the task served a customer.",
+    "aliases": [
+      "automate or eliminate this workflow",
+      "remove a task before automating it",
+      "should i automate this process"
+    ],
+    "evidence": [
+      {
+        "clipId": "tt-7674459206715460877",
+        "why": "Hormozi asks whether the task should exist before investing in automation.",
+        "limit": "Work with safety or contractual consequences needs another way to verify its value.",
+        "t": 13.66,
+        "lastCueAt": 13.66,
+        "transcript": "Alex Hormozi: First they try and automate shit that should not be done to begin with with. Like, cause the only thing that is more efficient than automation is elimination. Is choosing not to do something is more efficient than automating it because it wasn't worth to do it to begin with."
+      },
+      {
+        "clipId": "tt-7660296983353019661",
+        "why": "Gustavsson describes a repeatable quality check worth encoding.",
+        "limit": "A practice must be understood before a tool can enforce it reliably.",
+        "t": 0.02,
+        "lastCueAt": 0.02,
+        "transcript": "Niklas Gustavsson: If you wanna go faster, the thing that you need to do is you need to automate your quality practices so that it's better encoded. It's not in someone's head, it's."
+      }
+    ],
+    "runnerUp": {
+      "clipId": "tt-7647379734648737038",
+      "reason": "Hiring versus contracting is a later decision once the underlying work has earned a place."
+    },
+    "contextQuestion": "Who relies on the output, and is delivery required?",
+    "contextTest": "Keep required work running. Automate one check in parallel and compare errors and time saved. Only consider skipping optional work after confirming nobody depends on it."
+  },
+  {
+    "id": "delegate-to-agents",
+    "question": "Delegate a whole project to an agent or work in smaller steps?",
+    "constraint": "The operator knows the outcome but requirements are changing.",
+    "options": [
+      "Delegate the outcome with checkpoints",
+      "Give one bounded task at a time"
+    ],
+    "tradeoff": "The clearer the inputs and acceptance test, the larger the unit of work you can delegate.",
+    "nextStep": "Pick one reversible task. Define the evidence of success, a midpoint check and the condition that requires human input.",
+    "unresolved": "Neither speaker establishes which actions can be authorized on your behalf.",
+    "aliases": [
+      "delegate a project to an ai agent",
+      "manage agents or do each step myself",
+      "how should i delegate work to agents"
+    ],
+    "evidence": [
+      {
+        "clipId": "tt-7641386529260096781",
+        "why": "Nadella describes assigning a large objective and steering while work is underway.",
+        "limit": "The example is coding and assumes the work is observable.",
+        "t": 19.9,
+        "lastCueAt": 28.38,
+        "transcript": "Satya Nadella: manager of infinite minds. We macro delegate and micro-steer. In fact, you kinda need that in. Satya Nadella: In, in. In coding, you kinda have it, right? So you do a macro delegation and then I can in parallel give it instructions while it is doing work. Can you create quote unquote digital employees, digital co workers or what have you?"
+      },
+      {
+        "clipId": "tt-7664378436684647694",
+        "why": "Odio focuses on routing the right information to the person or agent doing the job.",
+        "limit": "The excerpt does not define permissions or verification.",
+        "t": 38.74,
+        "lastCueAt": 38.74,
+        "transcript": "Sam Odio: giving people, giving the right employee the right information, but not, you know, this employee gets this, this employee gets this. Um, and it's not even necessarily like a."
+      }
+    ],
+    "runnerUp": {
+      "clipId": "tt-7660296983353019661",
+      "reason": "Automating a known check is narrower than supervising an open-ended assignment."
+    },
+    "contextQuestion": "Which inputs may leave the device, and who must approve the output?",
+    "contextTest": "Check the data boundary before delegation. Use synthetic material for a small local trial and require a human review before allowing access to real inputs."
+  },
+  {
+    "id": "ship-or-polish",
+    "question": "Ship now or spend another week on polish?",
+    "constraint": "The core idea works, but a rough detail may obscure its value.",
+    "options": [
+      "Ship a limited version this week",
+      "Improve the critical interaction first"
+    ],
+    "tradeoff": "Polish the part that affects whether users can judge the promise. Test the rest in use.",
+    "nextStep": "Watch three people attempt the main task before explaining it. Fix the first obstacle that prevents a fair test.",
+    "unresolved": "Delay carries a cost, but the clips do not put a number on it.",
+    "aliases": [
+      "ship now or polish more",
+      "launch now or keep polishing",
+      "when should i stop polishing and ship"
+    ],
+    "evidence": [
+      {
+        "clipId": "tt-7623574972790803725",
+        "why": "Jobs describes the gap between a promising idea and a usable product.",
+        "limit": "Some of his constraints come from physical manufacturing.",
+        "t": 23.86,
+        "lastCueAt": 23.86,
+        "transcript": "Steve Jobs: the problem with that is is that there's a just a tremendous amount of craftsmanship in in between a great idea and a great product and as you evolve that great idea it changes and grows it never comes out like it starts because you learn a lot more as you get into the subtleties of it and you also find there's tremendous trade-offs that you have to make I mean you know"
+      },
+      {
+        "clipId": "tt-7653462625803685133",
+        "why": "Armstrong describes action as a way to obtain information before product-market fit.",
+        "limit": "Releasing something that cannot perform the main task produces ambiguous feedback.",
+        "t": 0,
+        "lastCueAt": 0,
+        "transcript": "Brian Armstrong: If you're pre product market fit, the best advice that I have from that period is action produces information. So just, just like, keep doing stuff. Paul Graham had this great line like that."
+      }
+    ],
+    "runnerUp": {
+      "clipId": "tt-7629387963302038797",
+      "reason": "Volume targets for a publishing habit cannot determine release readiness."
+    },
+    "contextQuestion": "Could the issue cause harm, incorrect charges or data loss?",
+    "contextTest": "Pause any affected checkout or other critical path. Reproduce the issue, fix it and verify the result before release. For cosmetic issues alone, observe a small usability trial."
+  }
+]

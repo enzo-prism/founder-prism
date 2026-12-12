@@ -214,6 +214,7 @@ export default defineConfig({
             : undefined,
       },
       "/api/video": "http://127.0.0.1:4398",
+      "/api/decision": "http://127.0.0.1:4398",
       "/api/search": "http://127.0.0.1:4398",
       "/api/clip": "http://127.0.0.1:4398",
       "/api/page": "http://127.0.0.1:4398",

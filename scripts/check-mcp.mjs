@@ -10,6 +10,7 @@ const client = new Client({ name: "founder-prism-verifier", version: "2.0.0" });
 await client.connect(new StreamableHTTPClientTransport(endpoint));
 
 const expected = [
+  "decision_brief",
   "find_advice",
   "compare_founders",
   "search_passages",
@@ -47,6 +48,9 @@ assert.equal(scope.topics.length, 13);
 assert(scope.topics.every((t) => t.clips > 0));
 
 // Plain-language questions return relevant founders, each with a cited passage.
+const brief = await call("decision_brief", { caseId: "hire-an-operator" });
+assert.equal(brief.coverage, "reviewed");
+assert.equal(brief.evidence[0].at, 10.18);
 const hiring = await call("find_advice", { question: "how do I hire my first engineers?" });
 assert.equal(hiring.items.length, 5);
 assert(hiring.interpretedAs.topics.includes("hiring"));

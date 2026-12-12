@@ -1,0 +1,156 @@
+.decision-page {
+  width: min(880px, calc(100% - 40px));
+  margin: auto;
+  padding: 20px 0 90px;
+  color: #e9e7ed;
+  font-family: var(--font-sans);
+}
+.decision-page nav,
+.decision-page nav a,
+.db-links,
+.db-links a,
+.db-secondary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.decision-page nav {
+  justify-content: space-between;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #303036;
+}
+.decision-page nav svg {
+  width: 20px;
+  height: 20px;
+}
+.decision-page h1 {
+  max-width: 25ch;
+  font-size: clamp(32px, 5vw, 58px);
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+  margin: 44px 0 18px;
+  font-weight: 600;
+}
+.decision-page h2 {
+  margin: 24px 0 12px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.decision-page p {
+  line-height: 1.55;
+  margin: 12px 0;
+  max-width: 72ch;
+}
+.decision-page a,
+.decision-page summary {
+  color: #d0c3ec;
+}
+.decision-page button,
+.decision-page summary {
+  cursor: pointer;
+}
+.decision-page label {
+  display: grid;
+  gap: 6px;
+  font-weight: 550;
+  margin: 14px 0;
+}
+.decision-page input,
+.decision-page textarea,
+.decision-page select {
+  width: 100%;
+  background: #151419;
+  color: #f5f3f7;
+  border: 1px solid #49444f;
+  border-radius: 8px;
+  padding: 12px;
+  font: inherit;
+}
+.decision-page textarea {
+  min-height: 85px;
+}
+.decision-page small,
+.db-index span,
+.db-passages header span {
+  color: #b4acbd;
+  font-size: 13px;
+}
+.db-primary,
+.db-secondary {
+  min-height: 42px;
+  padding: 9px 15px;
+  border-radius: 8px;
+}
+.db-primary {
+  background: #eae2fa;
+  color: #17131b;
+  font-weight: 650;
+  display: block;
+  margin: 14px 0;
+}
+.db-secondary {
+  border: 1px solid #514959;
+  color: #e3dbee;
+  background: #211f25;
+}
+.db-index,
+.db-passages {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+}
+.db-index {
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
+.db-index a,
+.db-passages article,
+.db-next,
+.decision-page form {
+  display: block;
+  background: #121116;
+  padding: clamp(16px, 3vw, 26px);
+  border: 1px solid #343039;
+  border-radius: 12px;
+}
+.db-index span {
+  display: block;
+  margin-top: 7px;
+}
+.db-passages article h2 {
+  margin: 8px 0;
+}
+.db-passages blockquote,
+.pilot-answer {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-left: 2px solid #a08cb7;
+  padding-left: 16px;
+  margin: 18px 0;
+  line-height: 1.55;
+}
+.db-links {
+  gap: 14px;
+  margin: 15px 0;
+}
+.db-options {
+  color: #cebee7;
+}
+.db-tradeoff,
+.db-intro {
+  font-size: 19px;
+}
+.decision-page details,
+.decision-page footer {
+  padding: 18px 0;
+  border-top: 1px solid #332f39;
+  margin-top: 18px;
+}
+.db-next h2:first-child {
+  margin-top: 0;
+}
+.decision-page :focus-visible {
+  outline: 2px solid #c9b3ed;
+  outline-offset: 3px;
+}

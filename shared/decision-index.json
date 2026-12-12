@@ -1,0 +1,52 @@
+[
+  {
+    "id": "product-or-distribution",
+    "question": "Improve the product or invest in distribution?",
+    "constraint": "People have visited, but evidence of repeat use is thin."
+  },
+  {
+    "id": "first-customers",
+    "question": "How do I get my first 100 customers?",
+    "constraint": "You have a small reachable audience and little evidence of referrals."
+  },
+  {
+    "id": "hire-an-operator",
+    "question": "Should I hire an operator while demand is uneven?",
+    "constraint": "A services business has recurring work and unpredictable spikes."
+  },
+  {
+    "id": "bootstrap-or-raise",
+    "question": "Should I raise venture capital or bootstrap?",
+    "constraint": "A founder wants to preserve control and can test customer demand."
+  },
+  {
+    "id": "price-a-service",
+    "question": "Should I raise the price of my service?",
+    "constraint": "The offer sells, but delivery effort leaves little margin."
+  },
+  {
+    "id": "choose-a-niche",
+    "question": "Should I narrow my target market?",
+    "constraint": "Serving multiple buyer types is making delivery inconsistent."
+  },
+  {
+    "id": "run-an-experiment",
+    "question": "Build the full feature or test a smaller version?",
+    "constraint": "The team can ship, but users have yet to demonstrate demand."
+  },
+  {
+    "id": "automate-a-workflow",
+    "question": "Automate this workflow or eliminate it?",
+    "constraint": "A recurring task consumes time, but its output may have little value."
+  },
+  {
+    "id": "delegate-to-agents",
+    "question": "Delegate a whole project to an agent or work in smaller steps?",
+    "constraint": "The operator knows the outcome but requirements are changing."
+  },
+  {
+    "id": "ship-or-polish",
+    "question": "Ship now or spend another week on polish?",
+    "constraint": "The core idea works, but a rough detail may obscure its value."
+  }
+]

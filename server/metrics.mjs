@@ -1,6 +1,6 @@
 import { metric } from "@vercel/functions";
 
-// Low-cardinality Vercel Custom Metrics + lightweight structured logging for
+// Low-cardinality Vercel Custom Metrics for
 // production observability. metric() is a synchronous no-op outside Vercel.
 
 const KNOWN_CLIENTS = [
@@ -35,21 +35,5 @@ export function emitMetric(name, value, tags) {
     metric(name, value, tags);
   } catch {
     // Never let observability break a user or agent request.
-  }
-}
-
-export function logWeakQuery(surface, query, extra = {}) {
-  if (!process.env.VERCEL) return;
-  try {
-    console.info(
-      JSON.stringify({
-        event: "weak_match",
-        surface,
-        query: String(query).slice(0, 120),
-        ...extra,
-      }),
-    );
-  } catch {
-    /* ignore */
   }
 }

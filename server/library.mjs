@@ -1,3 +1,4 @@
+import { reviewedDecision, decisionContext, guidanceFor } from "./reviewed-decisions.mjs";
 import { createHash } from "node:crypto";
 import { playbackUrls } from "./playback.mjs";
 import { readFileSync } from "node:fs";
@@ -42,6 +43,13 @@ export const lessonOf = (c) =>
 // Transcript cues carry "Name:" or "Speaker B (unidentified):" prefixes.
 export const spoken = (text) => text.replace(/^[^:]{2,60}:\s+/, "");
 const speakerOf = (text) => /^([^:]{2,60}):\s+/.exec(text)?.[1] ?? null;
+// A credit is not evidence of who spoke. Preserve cue labels as supplied.
+export function attributionFor(clip, text) {
+  if (/unidentified|unassigned speaker/i.test(text)) return "Includes unidentified speech";
+  const labels = clip.people.filter(person => text.startsWith(person + ": ") || text.includes(" " + person + ": "));
+  return labels.length ? "Transcript labels · " + labels.join(" & ") : "Speaker not identified in this passage";
+}
+
 export const stamp = (s) =>
   Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 
@@ -368,8 +376,8 @@ function sentenceBounds(c, from, to) {
   return [from, to];
 }
 
-function passage(c, from, to, context, base) {
-  [from, to] = sentenceBounds(c, from, to);
+function passage(c, from, to, context, base, exactRange = false) {
+  if (!exactRange) [from, to] = sentenceBounds(c, from, to);
   const before = c.segments.slice(Math.max(0, from - context), from);
   const after = c.segments.slice(to + 1, to + 1 + context);
   const cues = c.segments.slice(from, to + 1);
@@ -382,6 +390,7 @@ function passage(c, from, to, context, base) {
     endSeconds: next ? next.t : c.seconds || null,
     at: stamp(start),
     speakers,
+    attribution: attributionFor(c, cues.map(s => s.text).join(" ")),
     passage: cues.map((s) => s.text).join(" "),
     ...(context > 0 && {
       before: before.map((s) => s.text).join(" ") || null,
@@ -673,6 +682,17 @@ function matchOf(parsed, items, named) {
   return top;
 }
 
+// A cross-post may have a different ID and slightly different captioning.
+function sameRecording(a, b) {
+  if (a.people[0] !== b.people[0] || Math.abs(a.seconds - b.seconds) > 3) return false;
+  const words = c => new Set(c.segments.flatMap(s => fold(spoken(s.text)).match(/[a-z0-9]+/g) ?? []));
+  const left = words(a), right = words(b);
+  if (Math.min(left.size, right.size) < 10) return false;
+  let overlap = 0;
+  for (const word of left) if (right.has(word)) overlap++;
+  return overlap / (left.size + right.size - overlap) >= 0.8;
+}
+
 // The one call for a question: the strongest clips, each with the passage
 // that answers it, spread across different founders. Each result says how
 // closely it matches, and match says whether the archive covers the question.
@@ -716,6 +736,36 @@ export async function findAdvice(args, base, { meaning: useMeaning = true, keepW
     ranked = ranked
       .map((h) => (h.c.people.some((p) => named.has(p)) ? { ...h, final: h.final * 1.6 + 0.2 } : h))
       .sort((a, b) => b.final - a.final);
+  const decision = decisionContext(question);
+  const contextual = !named.size && !args.founder && !args.topic && decision.constraint && decision.item;
+  const editorial = contextual || (!named.size && !decision.constraint && decision.item);
+  if (parsed.pricing && !named.size) {
+    // Avoid treating an agency, its headcount or a funding round as the subject.
+    const priority = h => {
+      const title = lessonOf(h.c) ?? "";
+      if (/fundrais|valuation|investor/i.test(title)) return -1;
+      return /\b(?:price|prices|pricing|raise rates|fees?)\b/i.test(title) && h.meaning >= TUNING.related ? 1 : 0;
+    };
+    ranked.sort((a, b) => priority(b) - priority(a));
+  }
+  // Editorial pair for the homepage prompt. Keep filters, other search
+  // questions and transcript attribution independent of these selections.
+  const productPrompt = !args.founder && !args.topic &&
+    /^how (?:do|can) (?:i|we) (?:build|make) a product people love[?.!]*$/i.test(question.trim());
+  const evidence = editorial?.evidence ?? (productPrompt ? [
+    { clipId: "tt-7614947020607884558", t: 8.7, lastCueAt: 22.9 },
+    { clipId: "tt-7700064137501560078", t: 0, lastCueAt: 8.06 },
+  ] : []);
+  const selectedEvidence = new Map(evidence.map(e => [e.clipId, e]));
+  if (evidence.length) {
+    const head = evidence.flatMap(e => {
+      const c = byId.get(e.clipId);
+      if (!c || !filter.test(c)) return [];
+      const i = clips.indexOf(c);
+      return [{ c, i, meaning: meaning?.clip[i] }];
+    });
+    ranked = [...head, ...ranked.filter(h => !selectedEvidence.has(h.c.id) && h.c.id !== editorial?.runnerUp.clipId)];
+  }
   const perPerson = new Map();
   const chosen = [];
   const chosenIds = new Set();
@@ -738,6 +788,7 @@ export async function findAdvice(args, base, { meaning: useMeaning = true, keepW
     if (chosenIds.has(h.c.id)) continue;
     const key = h.c.people[0] ?? "unattributed:" + h.c.id;
     if ((perPerson.get(key) ?? 0) >= perFounder) continue;
+    if (perPerson.has(key) && chosen.some(other => sameRecording(other.c, h.c))) continue;
     perPerson.set(key, (perPerson.get(key) ?? 0) + 1);
     chosen.push(h);
     chosenIds.add(h.c.id);
@@ -746,6 +797,10 @@ export async function findAdvice(args, base, { meaning: useMeaning = true, keepW
   let items = chosen.map((h, index) => {
     const c = h.c;
     const w = wins.get(h.i)?.w ?? windows[windowsOf.get(h.i)?.[0]];
+    const reviewed = selectedEvidence.get(c.id);
+    const from = reviewed ? c.segments.findIndex(s => s.t === reviewed.t && (!reviewed.transcript || reviewed.transcript.startsWith(s.text))) : -1;
+    const to = from < 0 ? -1 : c.segments.findIndex((s, i) => i >= from && s.t === reviewed.lastCueAt && (!reviewed.transcript || reviewed.transcript.endsWith(s.text)));
+    const exact = from >= 0 && to >= from;
     const s = summary(c, base);
     return {
       rank: index + 1,
@@ -754,16 +809,17 @@ export async function findAdvice(args, base, { meaning: useMeaning = true, keepW
       people: c.people,
       company: c.people[0] ? companies[c.people[0]]?.company ?? null : null,
       topics: s.topics,
-      ...(meaning && { relevance: label(h.meaning), similarity: +h.meaning.toFixed(3) }),
+      ...(meaning && { relevance: exact ? (contextual ? "related" : "strong") : label(h.meaning), similarity: +h.meaning.toFixed(3) }),
       seconds: c.seconds,
       views: s.views,
       credit: c.credit,
       review: c.review,
       url: s.url,
-      ...(w && passage(c, w.from, w.to, context, base)),
+      ...(exact ? passage(c, from, to, context, base, true) : w && passage(c, w.from, w.to, context, base)),
     };
   });
-  const match = meaning ? matchOf(parsed, items, named) : "unrated";
+  const analogy = contextual && items.some(item => selectedEvidence.has(item.id));
+  const match = analogy ? "related" : meaning ? matchOf(parsed, items, named) : "unrated";
   // Drop genuinely off-topic weak tail padding on general queries when solid
   // results already answer, while keeping named-founder clips intact.
   if (meaning && !keepWeak && match !== "weak" && named.size === 0 && !args.founder) {
@@ -774,6 +830,7 @@ export async function findAdvice(args, base, { meaning: useMeaning = true, keepW
   return {
     question,
     match: match === "related" ? "partial" : match,
+    ...(analogy && { guidance: guidanceFor(contextual, decision.constraint) }),
     interpretedAs: interpretation(parsed),
     items,
     next:
@@ -875,6 +932,8 @@ export async function siteSearch(query, { limit = 400, passages = 60, founder } 
             id: it.id,
             lesson: it.lesson,
             people: it.people,
+            attribution: it.attribution,
+            review: it.review,
             company: it.company,
             relevance: it.relevance ?? null,
             at: it.at ?? "0:00",
@@ -882,15 +941,32 @@ export async function siteSearch(query, { limit = 400, passages = 60, founder } 
             passage: it.passage,
             watchAt: it.watchAt ?? "/?clip=" + it.id,
           }));
+  const reviewed = adviceRes.guidance ? undefined : reviewedDecision(query);
+  const picked = new Map(advice.map(item => [item.id, item]));
+  // Preserve every searchable alternate, but don't repeat cross-posts in the leading results.
+  const primary = advice.map(item => byId.get(item.id));
+  if (primary.length) {
+    const rest = [], alternates = [];
+    for (const c of ranked) {
+      if (picked.has(c.id)) continue;
+      if (primary.some(p => sameRecording(p, c))) alternates.push(c);
+      else rest.push(c);
+    }
+    ranked = [...primary, ...rest, ...alternates];
+  }
   return {
     query,
     match,
     total: ranked.length,
+    ...(reviewed?.evidence.some(e => picked.has(e.clipId)) && { decisionId: reviewed.id }),
+    ...(adviceRes.guidance && { guidance: adviceRes.guidance }),
     advice,
     items: ranked.slice(0, limit).map((c) => {
+      const preferred = picked.get(c.id);
+      if (preferred) return { id: c.id, t: preferred.t, passage: preferred.passage, attribution: preferred.attribution, review: preferred.review };
       const w = best.get(index.get(c.id))?.w;
       if (!w) return { id: c.id };
-      return { id: c.id, t: c.segments[w.from].t, passage: w.text };
+      return { id: c.id, t: c.segments[w.from].t, passage: w.text, attribution: attributionFor(c, w.text), review: c.review };
     }),
   };
 }

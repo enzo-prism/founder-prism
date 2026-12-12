@@ -48,7 +48,7 @@ export function toggleMoment(moment: Omit<SavedMoment, "savedAt">): boolean {
     localStorage.setItem(KEY, JSON.stringify(next));
     window.dispatchEvent(new Event(EVENT));
   } catch {
-    /* storage blocked */
+    return false;
   }
   return !exists;
 }

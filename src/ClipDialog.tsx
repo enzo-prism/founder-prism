@@ -1,3 +1,4 @@
+import { watchProgress } from "./watchProgress";
 import { displayTitle } from "./discovery";
 import {
   useEffect,
@@ -69,7 +70,7 @@ function speakerCues(cues: Cue[], people: string[]) {
         /^Speaker [A-Z] \(unidentified\)$/.test(name) ||
         name === "Unassigned speaker";
       if (known) {
-        current = name.replace(/ \(unidentified\)$/, "").replace("Unassigned speaker", "Unknown speaker");
+        current = name.replace("Unassigned speaker", "Unknown speaker");
         text = cue.text.slice(match[0].length);
       }
     }
@@ -380,7 +381,25 @@ export function ClipDialog({
     clip_id: clip.id,
     founder: clip.people.join(" & "),
   });
-  const progress = useRef({ started: false, sent: new Set<number>(), done: false });
+  const progress = useRef({ started: false, ended: false, done: false });
+  const [watch] = useState(watchProgress);
+  useEffect(() => {
+    watch.interrupt();
+    document.addEventListener("visibilitychange", watch.interrupt);
+    return () => document.removeEventListener("visibilitychange", watch.interrupt);
+  }, [watch, standby, source.id, attempt]);
+  function measure(media: HTMLVideoElement) {
+    if (standby || document.hidden || media.seeking || media.paused || media.readyState < 2) {
+      watch.interrupt();
+      return;
+    }
+    for (const mark of watch.sample(media.currentTime, performance.now(), media.playbackRate, media.duration)) {
+      track("video_progress", {
+        ...videoInfo(media), ...watch.stats(media.duration),
+        video_percent: mark, video_current_time: Math.round(media.currentTime),
+      });
+    }
+  }
   useEffect(() => {
     if (standby) return;
     track("clip_open", {
@@ -570,7 +589,7 @@ export function ClipDialog({
                 tappedVideo.current = video.current?.paused ?? false;
               }}
               onPlay={(e) => {
-                if (!progress.current.started) {
+                if (!standby && !progress.current.started) {
                   progress.current.started = true;
                   track("video_start", videoInfo(e.currentTarget));
                 }
@@ -584,20 +603,31 @@ export function ClipDialog({
                 playback.current.playing = true;
               }}
               onLoadStart={standby ? undefined : startWait}
+              onSeeking={watch.interrupt}
               onWaiting={(e) => {
+                watch.interrupt();
                 if (!e.currentTarget.paused) startWait();
               }}
-              onPlaying={clearWait}
+              onPlaying={(e) => {
+                clearWait();
+                measure(e.currentTarget);
+              }}
               onCanPlay={clearWait}
               onPause={(e) => {
+                watch.interrupt();
                 if (!e.currentTarget.error) playback.current.playing = false;
                 clearWait();
               }}
               onEnded={(e) => {
                 clearWait();
-                if (!progress.current.done) {
-                  progress.current.done = true;
-                  track("video_complete", { ...videoInfo(e.currentTarget), video_percent: 100 });
+                if (!standby && !progress.current.done) {
+                  const stats = watch.stats(e.currentTarget.duration);
+                  if (!progress.current.ended) track("video_end", { ...videoInfo(e.currentTarget), ...stats });
+                  progress.current.ended = true;
+                  if (stats.watched_percent >= 95) {
+                    progress.current.done = true;
+                    track("video_complete", { ...videoInfo(e.currentTarget), ...stats, video_percent: stats.watched_percent });
+                  }
                 }
               }}
               onError={(e) => {
@@ -626,18 +656,7 @@ export function ClipDialog({
               }}
               onTimeUpdate={(event) => {
                 const media = event.currentTarget;
-                if (media.duration > 0) {
-                  const percent = (media.currentTime / media.duration) * 100;
-                  for (const mark of [25, 50, 75])
-                    if (percent >= mark && !progress.current.sent.has(mark)) {
-                      progress.current.sent.add(mark);
-                      track("video_progress", {
-                        ...videoInfo(media),
-                        video_percent: mark,
-                        video_current_time: Math.round(media.currentTime),
-                      });
-                    }
-                }
+                measure(media);
                 if (media.readyState >= 1 && !media.error) {
                   position.current = media.currentTime;
                   highlightCue(media.currentTime);
@@ -898,7 +917,7 @@ export function ClipDialog({
                                 "/?clip=" +
                                 clip.id +
                                 (Math.floor(s.t) > 0 ? "&t=" + Math.floor(s.t) : "");
-                              const by = s.label || clip.people.join(" & ") || "Founder Prism";
+                              const by = s.speaker || "Clip credit · " + (clip.people.join(" & ") || "Unattributed");
                               const quote = `"${s.text}" — ${by} (${clock(s.t)}) ${url}`;
                               void navigator.clipboard
                                 ?.writeText(quote)
@@ -919,13 +938,14 @@ export function ClipDialog({
                             aria-label={bookmarked ? `Remove bookmark at ${clock(s.t)}` : `Bookmark moment at ${clock(s.t)}`}
                             title={bookmarked ? "Bookmarked" : "Bookmark moment"}
                             onClick={() => {
-                              toggleMoment({
+                              const added = toggleMoment({
                                 clipId: clip.id,
                                 t: s.t,
                                 text: s.text,
-                                founder: s.label || clip.people.join(" & "),
+                                founder: s.speaker || "Clip credit · " + (clip.people.join(" & ") || "Unattributed"),
                                 title,
                               });
+                              if (added) track("passage_save", { clip_id: clip.id, item: "transcript" });
                             }}
                           >
                             <Bookmark size={13} fill={bookmarked ? "currentColor" : "none"} />

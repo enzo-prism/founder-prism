@@ -12,6 +12,8 @@ export type SearchAdvice = {
   at: string;
   t: number;
   passage: string;
+  attribution?: string;
+  review?: string;
   watchAt: string;
 };
 
@@ -23,7 +25,7 @@ function clipCredit(item: SearchAdvice) {
   return item.people.join(" & ") || "Unattributed clip";
 }
 
-function PassageText({ text }: { text: string }) {
+function PassageText({ text, lesson }: { text: string; lesson: string }) {
   const [expanded, setExpanded] = useState(false);
   const id = useId();
   const words = text.split(/\s+/);
@@ -32,7 +34,7 @@ function PassageText({ text }: { text: string }) {
     <div className="passage-text">
       <blockquote id={id}>{long && !expanded ? words.slice(0, 36).join(" ") + "…" : text}</blockquote>
       {long && (
-        <button type="button" aria-controls={id} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        <button type="button" aria-label={(expanded ? "Show less" : "Read full passage") + " · " + lesson} aria-controls={id} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
           {expanded ? "Show less" : "Read full passage"}
         </button>
       )}
@@ -40,8 +42,10 @@ function PassageText({ text }: { text: string }) {
   );
 }
 
-export function SearchPassages({ question, match, items, play }: {
+export function SearchPassages({ question, match, items, play, decisionId, guidance }: {
+  guidance?: { question: string; test: string };
   question: string;
+  decisionId?: string;
   match?: string;
   items: SearchAdvice[];
   play: (id: string, t: number) => void;
@@ -59,12 +63,16 @@ export function SearchPassages({ question, match, items, play }: {
     const sections = items.map((item) => [
       `## ${item.lesson}`,
       `Clip credit: ${clipCredit(item)}`,
+      item.attribution ?? "Check speaker in source",
+      item.review ?? "Transcript review unavailable",
       `> ${item.passage}`,
       `[Watch at ${item.at}](${location.origin}${watchLink(item)})`,
     ].join("\n"));
     try {
       await navigator.clipboard.writeText([
-        `# ${question}`, ...sections,
+        `# ${question}`,
+        ...(guidance ? [guidance.question, "Editorial suggestion · " + guidance.test] : []),
+        ...sections,
         "Synthesize these passages, preserve speaker uncertainty, and cite each timestamp.",
       ].join("\n\n"));
       setCopyState("copied");
@@ -88,6 +96,7 @@ export function SearchPassages({ question, match, items, play }: {
           <h3>{question}</h3>
         </div>
         <div className="ask-strip-actions">
+          {decisionId && <a href={"/decisions/" + decisionId}>Read decision brief <ArrowUpRight size={13}/></a>}
           <button type="button" onClick={copyPassages} aria-live="polite">
             {copyState === "copied" ? <Check size={13} /> : <Copy size={13} />}
             {copyState === "copied" ? "Copied for AI" : copyState === "failed" ? "Copy failed · retry" : "Copy all for AI"}
@@ -98,17 +107,23 @@ export function SearchPassages({ question, match, items, play }: {
           </a>
         </div>
       </div>
+      {guidance && <aside className="ask-guidance">
+        <strong>{guidance.question}</strong>
+        <p>Editorial suggestion · {guidance.test}</p>
+      </aside>}
       <div className="ask-strip-grid">
         {items.map((item) => {
           const saved = moments.some((m) => m.clipId === item.id && Math.floor(m.t) === Math.floor(item.t));
           return (
             <article className="ask-strip-card" key={item.id}>
               <div className="ask-strip-meta">
-                <strong>{clipCredit(item)}</strong>
+                <strong>Clip credit · {clipCredit(item)}</strong>
                 {item.company && <span>{item.company}</span>}
               </div>
               <h4 className="ask-strip-lesson">{item.lesson}</h4>
-              <PassageText text={item.passage} />
+              <small className="ask-speaker">{item.attribution ?? "Check speaker in source"}</small>
+              <PassageText text={item.passage} lesson={item.lesson} />
+              {item.review && <small className="ask-review">{item.review.split(" · ")[0]}</small>}
               <div className="passage-controls">
                 <a className="ask-strip-play" href={watchLink(item)} onClick={(event) => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -119,9 +134,13 @@ export function SearchPassages({ question, match, items, play }: {
                   <Play size={11} fill="currentColor" /> Watch at {item.at}
                 </a>
                 <button type="button" aria-pressed={saved} aria-label={`Save passage: ${item.lesson}`}
-                  onClick={() => toggleMoment({
-                    clipId: item.id, t: item.t, text: item.passage, founder: clipCredit(item), title: item.lesson,
-                  })}>
+                  onClick={() => {
+                    const added = toggleMoment({
+                      clipId: item.id, t: item.t, text: item.passage,
+                      founder: "Clip credit · " + clipCredit(item), title: item.lesson,
+                    });
+                    if (added) track("passage_save", { clip_id: item.id, match });
+                  }}>
                   {saved ? <Check size={13} /> : <Bookmark size={13} />} {saved ? "Saved" : "Save"}
                 </button>
               </div>

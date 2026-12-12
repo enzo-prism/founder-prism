@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "prebuild": "node scripts/exports.mjs && node scripts/embed.mjs",
+    "prebuild": "node scripts/exports.mjs && node scripts/embed.mjs && node scripts/check-decisions.mjs --catalog-only",
     "predev": "node scripts/exports.mjs",
     "mcp": "node scripts/serve-mcp.mjs",
     "eval": "node scripts/search-eval/run.mjs"

@@ -1,3 +1,5 @@
+import { decisionCases, decisionById } from "../server/reviewed-decisions.mjs";
+import { exampleBrief } from "../server/decision-brief.mjs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { clips, lessonOf, people } from "../server/library.mjs";
@@ -13,6 +15,7 @@ const watchLink = clip => link("/?clip=" + clip.id, lessonOf(clip) || clip.title
 const list = items => "<ul>" + items.map(item => "<li>" + item + "</li>").join("") + "</ul>";
 const nav = [
   link("/", "Founder Prism"),
+  link("/decisions", "Decision briefs"),
   link("/founders", "Founders and clips"),
   link("/mcp", "MCP Server & API"),
   link("/agents", "Agent guides"),
@@ -134,6 +137,17 @@ export function discoveryHtml(html, meta) {
       "<h2>Handpicked clips</h2>" +
       list(picks.map(p => link("/?clip=" + p.clipId, p.founder + " — " + p.title))) +
       "<p>Built by " + link("https://design-prism.com", "Prism") + " · Open source on " + link("https://github.com/enzo-prism/founder-prism", "GitHub") + " · Public MCP endpoint at " + link("/mcp", "founderprism.app/mcp") + ".</p>";
+  } else if (meta.path === "/decisions") {
+    content = list(decisionCases.map(c => link("/decisions/" + c.id, c.question)));
+  } else if (meta.path === "/decisions/pilot") {
+    content = "<p>Compare your usual assistant’s answer with an answer based on founder evidence. The form keeps your decision and ratings on this device.</p>";
+  } else if (meta.path.startsWith("/decisions/")) {
+    const brief = exampleBrief(decisionById.get(meta.path.split("/")[2]), SITE_ORIGIN);
+    content = '<script type="application/json" id="initial-decision">' + JSON.stringify(brief).replaceAll("<", "\\u003c") + "</script><p>" + escape(brief.tradeoff) + "</p>" + brief.evidence.map(p =>
+      "<article><h2>" + escape(p.title) + "</h2><p>Clip credit · " + escape(p.credits.join(" & ")) + "</p><p>" + escape(p.attribution) + " · " + escape(p.review) + "</p><blockquote>" +
+      escape(p.transcript) + "</blockquote><p>" + escape(p.why) + "</p><p>" + escape(p.limit) +
+      "</p>" + link(p.watchAt, "Watch passage") + " · " + link(p.source, "Source post") + "</article>").join("") +
+      "<h2>What remains open</h2><p>" + escape(brief.unresolved) + "</p><h2>Suggested experiment</h2><p>" + escape(brief.nextStep) + "</p>";
   } else if (meta.path === "/founders") {
     content = directory();
   } else if (meta.path === "/about") {
@@ -144,7 +158,7 @@ export function discoveryHtml(html, meta) {
   } else if (meta.path === "/privacy") {
     content =
       "<p>Effective November 30, 2026. Founder Prism is run by Design Prism LLC. The web library and the public MCP server at https://founderprism.app/mcp work without an account, sign in, email address, or API key.</p>" +
-      "<h2>What we collect</h2><p>Keep watching progress, bookmarked moments, preferred MCP client, and analytics choice stay in your browser's localStorage and are never sent to us. Google Analytics 4 measures page views and clip activity, and where analytics are fully on, Hotjar records how visitors move through pages; they receive device and browser details, approximate location from IP address, pages viewed, and clicks. MCP and search requests include only what is needed to answer, such as the question and the assistant app's name; we keep aggregated counts and, when a search finds little, the first 120 characters of the query with no identifier attached. The MCP server cannot read conversations, chat history, memory, or files. Vercel, our host, processes standard request data such as IP address to deliver pages and prevent abuse.</p>" +
+      "<h2>What we collect</h2><p>Keep watching progress, bookmarked moments, preferred MCP client, and analytics choice stay in your browser's localStorage and are never sent to us. Google Analytics 4 measures page views and clip activity, and where analytics are fully on, Hotjar records how visitors move through pages; they receive device and browser details, approximate location from IP address, pages viewed, and clicks. MCP and search requests include only what is needed to answer, such as the question and the assistant app's name; we keep aggregated counts without question text. Search terms may appear in requested URLs. The MCP server cannot read conversations, chat history, memory, or files. Vercel, our host, processes standard request data such as IP address to deliver pages and prevent abuse.</p>" +
       "<h2>Sharing and retention</h2><p>We don't sell personal information. Service providers only: Vercel, Google Analytics, and Hotjar. Server logs and metrics are kept no longer than 30 days, Google Analytics no longer than 14 months, and Hotjar recordings no longer than 365 days.</p>" +
       "<h2>Your choices</h2><p>The EEA, UK, Switzerland, and unknown regions get cookieless analytics and no Hotjar until opt in. Global Privacy Control turns analytics off automatically, and Privacy choices in the footer works anytime. See the " + link("/club-privacy/", "Founder Club privacy page") + " for the iPhone app. Questions or deletion requests: enzo@design-prism.com.</p>";
   } else if (meta.path === "/contact") {

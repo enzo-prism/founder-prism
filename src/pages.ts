@@ -9,3 +9,5 @@ export const About = lazy(() => import("./About"));
 export const Privacy = lazy(() => import("./Privacy"));
 export const Contact = lazy(() => import("./Contact"));
 export const McpPage = lazy(() => import("./mcp/McpPage"));
+
+export const Decisions = lazy(() => import("./decisions/Decisions"));

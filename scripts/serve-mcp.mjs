@@ -1,3 +1,4 @@
+import decision from "../api/decision.mjs";
 import { createServer } from "node:http";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -25,7 +26,7 @@ createServer(async (req, res) => {
     // As in vercel.json: /clips/<file> reaches api/clip.
     if (route.startsWith("/clips/")) url.searchParams.set("file", route.slice(7));
     const out = await (
-      route === "/api/video"
+      route === "/api/decision" ? decision : route === "/api/video"
         ? video
         : route === "/api/search"
           ? search

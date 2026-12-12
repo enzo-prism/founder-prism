@@ -84,6 +84,13 @@
       "destination": "/api/mcp"
     },
     {
+      "source": "/decisions/:path*",
+      "has": [{ "type": "header", "key": "accept", "value": ".*text/markdown.*" }],
+      "destination": "/api/page?md=1&path=/decisions/:path*"
+    },
+    { "source": "/decisions", "destination": "/_pages/decisions/index.html" },
+    { "source": "/decisions/:slug", "destination": "/_pages/decisions/:slug/index.html" },
+    {
       "source": "/founders/:slug",
       "destination": "/api/page?kind=founder&slug=:slug"
     },
@@ -150,6 +157,10 @@
     }
   ],
   "headers": [
+    {
+      "source": "/decisions/:path*",
+      "headers": [{ "key": "vary", "value": "Accept" }]
+    },
     {
       "source": "/",
       "headers": [

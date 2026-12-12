@@ -4,6 +4,7 @@ import "./index.css";
 import App from "./App.tsx";
 import {
   About,
+  Decisions,
   Agents,
   Contact,
   FounderPage,
@@ -62,12 +63,14 @@ if (
   syncDocumentMeta(path || "/");
 }
 // After the title is set, so the first page view carries it.
-initAnalytics();
+if (!path.startsWith("/decisions")) initAnalytics();
 const agentPage = path === "/agents" || agentId !== undefined;
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Suspense fallback={null}>
-      {founderSlug ? (
+      {path === "/decisions" || path.startsWith("/decisions/") ? (
+        <Decisions slug={path.split("/")[2]} />
+      ) : founderSlug ? (
         <FounderPage slug={founderSlug} />
       ) : topicId ? (
         <TopicPage topicId={topicId} />
