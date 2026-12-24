@@ -1,5 +1,6 @@
 // Live ASCII film behind the homepage. The same 20,484 cortex points play every
-// scene: the brain, a warp tunnel of voices, light through a prism and an orbit.
+// scene: the brain, a warp tunnel of voices, light through a prism, an orbit and
+// founders' faces. Faces need finer detail, so extra points join in for them.
 //
 // Pipeline (WebGL2):
 //   1. scene   – the fsaverage5 cortex and its effects are drawn as points into a
@@ -8,7 +9,8 @@
 //   2. cells   – one fragment per character filters a 4×4 neighbourhood and
 //                picks the glyph and its colour.
 //   3. ascii   – every screen pixel draws its cell's glyph from a monospace atlas.
-//   4. bloom   – the glyph layer is downsampled and blurred.
+//   4. bloom   – the glyph layer is downsampled and blurred, and fades slowly, so
+//                moving light leaves a trail.
 //   5. output  – prism fringes (cyan / magenta channel split), bloom and an edge
 //                fade are composited onto a transparent canvas.
 //
@@ -27,6 +29,9 @@ const STAR_POINTS = 260;
 const ORBIT_POINTS = 340;
 const PRISM_POINTS = 420;
 const BEAM_POINTS = 180;
+const SHOCKS = 4;
+// Faces are drawn with this many times the cortex points.
+const COPIES = 3;
 
 // Timeline of the opening sequence, in seconds.
 export const INTRO = {
@@ -39,7 +44,10 @@ export const INTRO = {
 };
 
 // Shapes the cortex points can take.
-export const SHAPE = { brain: 0, tunnel: 1, light: 2, orbit: 3 } as const;
+export const SHAPE = { brain: 0, tunnel: 1, light: 2, orbit: 3, face: 4 } as const;
+
+/** A picture and where it goes: centre x and y, then half its width and height. */
+export type Face = { key: string; box: [number, number, number, number] };
 
 /** Positions are fractions of the frame, from -1 to 1, with y up. */
 export type Scene = {
@@ -57,6 +65,15 @@ export type Scene = {
   prismScale: number;
   prismGlow: number;
   orbit: [number, number, number, number];
+  /** Lines from the middle of the orbit: how many, and the angle of the first. */
+  spokes?: [number, number];
+  /** Pictures for SHAPE.face, by the key given to addPicture(). */
+  fromFace?: Face;
+  toFace?: Face;
+  /** Scroll speed from 0 to 1. Stretches light and parts its colours. */
+  rush?: number;
+  /** 1 while a founder is speaking. */
+  voice?: number;
   /** Overall brightness, so text can sit on top. */
   level: number;
 };
@@ -107,6 +124,17 @@ uniform float uFly;
 uniform float uSpin;
 uniform vec4 uRing;
 uniform vec2 uHalf; // half the frame, in view units
+uniform vec2 uCount; // points in the cortex, points drawn
+uniform float uSamples; // width of the scene buffer
+uniform sampler2D uFaceA;
+uniform sampler2D uFaceB;
+uniform vec4 uBoxA;
+uniform vec4 uBoxB;
+uniform vec2 uTilt;
+uniform vec2 uSpokes;
+uniform float uRush;
+uniform float uVoice;
+uniform vec3 uShock[${SHOCKS}]; // where, when
 out vec4 vData;
 
 const float TAU = 6.28318;
@@ -119,7 +147,7 @@ struct Look { vec3 p; float lum; float energy; float hue; float set; float size;
 Look tunnel(float id) {
   float ray = floor(id / 7.0);
   float along = mod(id, 7.0);
-  float d = fract(hash(ray + 0.3) - uFly - uTime * 0.012 + along * 0.006);
+  float d = fract(hash(ray + 0.3) - uFly - uTime * 0.012 + along * 0.006 * (1.0 + uRush * 3.0));
   float z = mix(0.05, 1.0, d);
   float angle = hash(ray + 7.1) * TAU + uFly * 0.35;
   float radius = 0.17 + 0.5 * sqrt(hash(ray + 3.7));
@@ -170,12 +198,28 @@ Look light(float id) {
 
 // A ring of light with particles running round it.
 Look orbit(float id) {
+  Look o;
+  if (uSpokes.x > 0.0 && hash(id + 3.3) < 0.36) {
+    // Answers running out to every app.
+    float spoke = floor(hash(id + 4.4) * uSpokes.x);
+    float angle = spoke / uSpokes.x * TAU + uSpokes.y;
+    float u = hash(id + 5.5);
+    float packet = pow(0.5 + 0.5 * cos((u - uTime * 0.32 + hash(spoke) * 3.0) * TAU), 18.0);
+    vec2 way = vec2(cos(angle), -sin(angle));
+    o.p = vec3(uRing.xy + way * uRing.zw * (0.3 + u * 0.7), -0.7);
+    o.p.xy += (vec2(hash(id + 6.6), hash(id + 7.7)) - 0.5) * 0.03 * (1.0 + packet);
+    o.lum = (0.16 + packet) * smoothstep(0.1, 0.75, u);
+    o.energy = 1.0;
+    o.hue = spoke / uSpokes.x;
+    o.set = 2.0;
+    o.size = 1.0 + step(0.5, packet);
+    return o;
+  }
   float a = hash(id + 2.9) * TAU + uTime * 0.07 + uSpin;
   float b = hash(id + 8.3) * TAU;
   float spread = pow(hash(id + 6.1), 2.6);
   float tube = 0.03 + spread * 0.34;
   float r = 1.0 + cos(b) * tube;
-  Look o;
   o.p = vec3(uRing.xy + vec2(cos(a), sin(a)) * uRing.zw * r, -sin(a) * 0.6 + sin(b) * tube);
   float comet = pow(0.5 + 0.5 * cos(a * 3.0 - uTime * 0.9), 14.0);
   o.lum = (1.0 - spread * 0.85) * (0.55 + 0.25 * -sin(a) + 0.7 * comet);
@@ -186,11 +230,48 @@ Look orbit(float id) {
   return o;
 }
 
-Look shape(float kind, float id, Look brain) {
-  if (kind < 0.5) return brain;
-  if (kind < 1.5) return tunnel(id);
-  if (kind < 2.5) return light(id);
-  return orbit(id);
+// A picture made of points: one point per small square, darkness left empty.
+Look face(float id, sampler2D picture, vec4 box) {
+  Look o = Look(vec3(box.xy, 0.0), 0.0, 0.0, 0.5, 1.0, 1.0);
+  float cols = floor(sqrt(uCount.y * box.z / box.w));
+  float rows = floor(uCount.y / cols);
+  int cells = int(cols * rows);
+  if (int(id) >= cells) return o;
+  int cell = (int(id) * 7919) % cells;
+  vec2 at = vec2(float(cell % int(cols)), float(cell / int(cols)));
+  vec2 uv = (at + 0.5) / vec2(cols, rows);
+  vec4 ink = textureLod(picture, uv, 0.0);
+  float depth = textureLod(picture, uv, 4.0).r;
+  vec2 to = vec2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
+  o.p = vec3(box.xy + to * box.zw, depth * 0.5);
+  // The head turns a little toward the pointer.
+  o.p.xy += vec2(uTilt.x, -uTilt.y) * (depth - 0.25) * 0.22;
+  o.p.x += sin(uTime * 0.6 + depth * 2.0) * 0.012 * depth;
+  float scan = pow(max(0.0, cos(to.x * 1.6 - to.y * 2.4 - uTime * 0.8)), 22.0);
+  o.lum = ink.r * (1.0 + scan * 0.25);
+  // Speech leaves the mouth as rings of colour.
+  float away = length((to - vec2(0.0, -0.05)) * vec2(box.z / box.w, 1.0));
+  float ring = pow(0.5 + 0.5 * sin(away * 17.0 - uTime * 11.0), 6.0) * uVoice * smoothstep(1.7, 0.1, away);
+  o.lum += (ring * 0.55 + uVoice * 0.06) * step(0.04, ink.r);
+  float drift = smoothstep(0.35, 1.0, sin(to.x * 1.9 + to.y * 1.4 - uTime * 0.45)) * 0.4;
+  o.energy = clamp(ink.g + drift + ring, 0.0, 1.0);
+  o.hue = clamp((ink.g * ink.b + (drift + ring) * clamp(0.5 + to.x * 0.7, 0.0, 1.0)) / max(ink.g + drift + ring, 0.001), 0.0, 1.0);
+  o.size = ceil(box.z * uProj.x * uSamples / cols + 0.15);
+  return o;
+}
+
+Look shape(float kind, float id, Look brain, bool second) {
+  if (kind > 3.5) {
+    if (second) return face(id, uFaceB, uBoxB);
+    return face(id, uFaceA, uBoxA);
+  }
+  Look o = brain;
+  if (kind > 2.5) o = orbit(id);
+  else if (kind > 1.5) o = light(id);
+  else if (kind > 0.5) o = tunnel(id);
+  // The extra points only show up for faces.
+  if (id >= uCount.x) o.lum = 0.0;
+  return o;
 }
 
 void main() {
@@ -292,8 +373,8 @@ void main() {
   // Any other shape, and the flight between two.
   if (uShape.x + uShape.y > 0.0) {
     Look brain = Look(view, lum, energy, hue, glyphSet, uPointSize);
-    Look a = shape(uShape.x, id, brain);
-    Look b = shape(uShape.y, id, brain);
+    Look a = shape(uShape.x, id, brain, false);
+    Look b = shape(uShape.y, id, brain, true);
     float order = hash(id + 0.5);
     float k = smoothstep(0.0, 1.0, clamp(uShape.z * 1.6 - order * 0.6, 0.0, 1.0));
     float air = 4.0 * k * (1.0 - k);
@@ -303,10 +384,26 @@ void main() {
       cos(p.x * 2.7 - uTime * 0.4 + order * 5.0),
       0.0);
     p += swirl * air * 0.16;
+    // Points part around the pointer.
+    vec2 from = (p.xy * uProj - uMouse.xy) * vec2(uAspect, 1.0);
+    float push = exp(-dot(from, from) / 0.03) * uMouse.z * (1.0 - max(1.0 - uShape.x, 0.0) * (1.0 - k));
+    p.xy += normalize(from + 0.0001) * push * (uShape.x > 3.5 ? 0.03 : 0.09);
+    // Clicks, taps and arrivals send a shockwave through everything.
+    float blast = 0.0;
+    for (int i = 0; i < ${SHOCKS}; i++) {
+      float age = uTime - uShock[i].z;
+      if (uShock[i].z < 0.0 || age > 1.6) continue;
+      vec2 out2 = p.xy - uShock[i].xy;
+      float d = length(out2);
+      float wave = exp(-pow((d - age * 1.9) / 0.13, 2.0)) * (1.0 - age / 1.6);
+      p.xy += out2 / max(d, 0.001) * wave * 0.13;
+      blast += wave;
+    }
     clip = toClip(p);
-    lum = mix(a.lum, b.lum, k) + air * 0.18;
-    energy = clamp(mix(a.energy, b.energy, k) + air * 0.6, 0.0, 1.0);
-    hue = mix(mix(a.hue, b.hue, k), order, air * 0.7);
+    lum = mix(a.lum, b.lum, k);
+    lum += (air * 0.42 + blast * 0.6 + push * 0.3) * step(0.02, lum);
+    energy = clamp(mix(a.energy, b.energy, k) + air * 0.6 + blast + push * 0.8, 0.0, 1.0);
+    hue = mix(mix(a.hue, b.hue, k), order, clamp(air * 0.7 + push * 0.5, 0.0, 1.0));
     glyphSet = air > 0.15 ? 2.0 : k < 0.5 ? a.set : b.set;
     size = air > 0.15 ? 1.0 : k < 0.5 ? a.size : b.size;
     if (lum < 0.015) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
@@ -533,6 +630,18 @@ void main() {
   color = sum;
 }`;
 
+// Light fades instead of vanishing: keep the brighter of now and a dimmer before.
+const TRAIL_FS = /* glsl */ `#version 300 es
+precision highp float;
+uniform sampler2D uNow;
+uniform sampler2D uBefore;
+uniform float uKeep;
+out vec4 color;
+void main() {
+  ivec2 at = ivec2(gl_FragCoord.xy);
+  color = max(texelFetch(uNow, at, 0), texelFetch(uBefore, at, 0) * uKeep - 0.004);
+}`;
+
 const OUTPUT_FS = /* glsl */ `#version 300 es
 precision highp float;
 uniform sampler2D uGlyphs;
@@ -636,6 +745,7 @@ export class CortexRenderer {
     cells: Program;
     ascii: Program;
     blur: Program;
+    trail: Program;
     output: Program;
   };
   private cortexVao!: WebGLVertexArrayObject;
@@ -648,11 +758,17 @@ export class CortexRenderer {
   private glyphs?: Target;
   private bloomA?: Target;
   private bloomB?: Target;
+  private trailA?: Target;
+  private trailB?: Target;
   private grid = { cols: 1, rows: 1 };
   private size = { width: 1, height: 1, dpr: 1, cell: 6 };
   private frame = 0;
   private quality = 1;
   private slow = 0;
+  private average = 0.016;
+  private averageBefore = 0;
+  private trial = 0;
+  private settled = false;
   private running = false;
   private time = 0;
   private last = 0;
@@ -665,6 +781,14 @@ export class CortexRenderer {
   private nextStream = 4.6;
   private pointer = { x: 0, y: 0, inside: false, strength: 0, tiltX: 0, tiltY: 0 };
   private tilt = { x: 0, y: 0, vx: 0, vy: 0 };
+  private pictures = new Map<string, WebGLTexture>();
+  private blank!: WebGLTexture;
+  private shocks = new Float32Array(SHOCKS * 3).fill(-1);
+  private shockCursor = 0;
+  private twist = 0;
+  private twistSpeed = 0;
+  private held = 0;
+  private delta = 0.016;
   private matrix = new Float32Array(9);
   private random = seeded(20261127);
   private random2 = seeded(7);
@@ -695,7 +819,48 @@ export class CortexRenderer {
     }
     this.createPrograms();
     this.createGeometry();
+    this.blank = this.picture(new ImageData(1, 1));
     this.resize();
+  }
+
+  private picture(source: HTMLCanvasElement | ImageData) {
+    const gl = this.gl;
+    const texture = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return texture;
+  }
+
+  /** Give SHAPE.face a picture from pictures.ts. */
+  addPicture(key: string, source: ImageData) {
+    if (this.pictures.has(key)) return;
+    this.pictures.set(key, this.picture(source));
+    if (this.reduced) this.render();
+  }
+
+  hasPicture(key: string) {
+    return this.pictures.has(key);
+  }
+
+  /** Send a wave out from a point in CSS pixels. */
+  shock(x: number, y: number) {
+    const { half } = this.layout;
+    const slot = this.shockCursor++ % SHOCKS;
+    this.shocks.set(
+      [((x / this.size.width) * 2 - 1) * half[0], (1 - (y / this.size.height) * 2) * half[1], this.time],
+      slot * 3,
+    );
+  }
+
+  /** Turn the brain by hand. It keeps turning for a moment after you let go. */
+  turn(radians: number) {
+    this.twist += radians;
+    this.twistSpeed = Math.max(-6, Math.min(6, this.twistSpeed * 0.6 + radians * 24));
+    this.held = 0.05;
   }
 
   private compile(vertex: string, fragment: string): Program {
@@ -732,6 +897,7 @@ export class CortexRenderer {
       cells: this.compile(QUAD_VS, CELL_FS),
       ascii: this.compile(QUAD_VS, ASCII_FS),
       blur: this.compile(QUAD_VS, BLUR_FS),
+      trail: this.compile(QUAD_VS, TRAIL_FS),
       output: this.compile(QUAD_VS, OUTPUT_FS),
     };
   }
@@ -766,10 +932,15 @@ export class CortexRenderer {
       gl.enableVertexAttribArray(location);
       gl.vertexAttribPointer(location, size, type, normalized, 0, 0);
     };
-    attribute(0, positions, 3, gl.SHORT, true);
-    attribute(1, normals, 3, gl.BYTE, true);
-    attribute(2, folds, 1, gl.BYTE, true);
-    attribute(3, seeds, 1, gl.FLOAT, false);
+    const copied = <T extends Int16Array | Int8Array | Float32Array>(data: T) => {
+      const all = new (data.constructor as new (length: number) => T)(data.length * COPIES);
+      for (let i = 0; i < COPIES; i++) all.set(data, data.length * i);
+      return all;
+    };
+    attribute(0, copied(positions), 3, gl.SHORT, true);
+    attribute(1, copied(normals), 3, gl.BYTE, true);
+    attribute(2, copied(folds), 1, gl.BYTE, true);
+    attribute(3, copied(seeds), 1, gl.FLOAT, false);
 
     // Effects: stars, orbits, prism, beam and insight streams.
     const fxPositions: number[] = [];
@@ -882,7 +1053,8 @@ export class CortexRenderer {
     const height = Math.max(1, rect.height);
     // Full-window canvas: cap the pixels so large, dense screens stay smooth.
     const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(5.2e6 / (width * height))) * this.quality;
-    const cell = Math.min(6.4, Math.max(4.4, Math.min(width / 200, height / 110)));
+    // Dense screens can show finer characters.
+    const cell = Math.min(dpr > 1.4 ? 4.9 : 5.6, Math.max(4.2, Math.min(width / 200, height / 110)));
     const changed =
       Math.abs(width - this.size.width) > 0.5 ||
       Math.abs(height - this.size.height) > 0.5 ||
@@ -906,6 +1078,8 @@ export class CortexRenderer {
     this.release(this.glyphs);
     this.release(this.bloomA);
     this.release(this.bloomB);
+    this.release(this.trailA);
+    this.release(this.trailB);
     const gl = this.gl;
     this.cells = this.target(this.grid.cols, this.grid.rows, gl.NEAREST);
     this.scene = this.target(this.grid.cols * 2, this.grid.rows * 2, gl.NEAREST, true);
@@ -914,6 +1088,8 @@ export class CortexRenderer {
     const bh = Math.max(1, Math.round(this.canvas.height / 4));
     this.bloomA = this.target(bw, bh, gl.LINEAR);
     this.bloomB = this.target(bw, bh, gl.LINEAR);
+    this.trailA = this.target(bw, bh, gl.LINEAR);
+    this.trailB = this.target(bw, bh, gl.LINEAR);
     if (!this.running) this.render();
   }
 
@@ -946,6 +1122,13 @@ export class CortexRenderer {
     this.pointer.tiltY = tiltY;
   }
 
+  /** Tilt without a pointer, from a phone's own angle. */
+  lean(x: number, y: number) {
+    if (this.pointer.inside) return;
+    this.pointer.tiltX = x;
+    this.pointer.tiltY = y;
+  }
+
   leave() {
     this.pointer.inside = false;
     this.pointer.tiltX = 0;
@@ -953,7 +1136,7 @@ export class CortexRenderer {
   }
 
   private view(time: number) {
-    const yaw = this.angles.yaw + 0.32 * Math.sin(time * 0.11) + this.tilt.x * 0.5;
+    const yaw = this.angles.yaw + 0.32 * Math.sin(time * 0.11) + this.tilt.x * 0.5 + this.twist;
     const lift = this.angles.lift + 0.07 * Math.sin(time * 0.17 + 1) - this.tilt.y * 0.35;
     const roll = this.angles.roll;
     const right = [Math.cos(yaw), -Math.sin(yaw), 0];
@@ -1045,6 +1228,7 @@ export class CortexRenderer {
     const index = best >= 0 ? best : nearestDistance < 0.02 ? nearest : -1;
     if (index < 0) return false;
     this.pulseAt(index);
+    this.pulseAt(index, this.time + 0.35);
     return true;
   }
 
@@ -1094,6 +1278,7 @@ export class CortexRenderer {
       if (!this.running) return;
       const dt = Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
+      this.delta = dt;
       this.pace(dt);
       this.time += dt;
       this.intro += dt;
@@ -1106,10 +1291,25 @@ export class CortexRenderer {
   }
 
   // Slower graphics chips get fewer pixels, in two steps, instead of a stutter.
+  // If that does not help (a phone saving power runs at 30 frames a second
+  // whatever we draw), the pixels come back.
   private pace(dt: number) {
+    this.average += (dt - this.average) * 0.05;
+    if (this.settled) return;
     this.slow = dt > 0.026 ? this.slow + 1 : Math.max(0, this.slow - 2);
+    if (this.trial > 0) {
+      this.trial -= dt;
+      if (this.trial <= 0 && this.average > this.averageBefore * 0.88) {
+        this.quality /= 0.7;
+        this.settled = true;
+        this.resize();
+      }
+      return;
+    }
     if (this.slow < 45 || this.quality < 0.5) return;
     this.slow = 0;
+    this.averageBefore = this.average;
+    this.trial = 1.5;
     this.quality *= 0.7;
     this.resize();
   }
@@ -1139,6 +1339,14 @@ export class CortexRenderer {
       this.tilt[velocity] += accel * dt;
       this.tilt[axis] += this.tilt[velocity] * dt;
     }
+    // A spun brain coasts, then settles back to its best side.
+    this.held -= dt;
+    if (this.held < 0) {
+      this.twist += this.twistSpeed * dt;
+      this.twistSpeed *= Math.exp(-dt * 1.6);
+      const home = Math.round(this.twist / (Math.PI * 2)) * Math.PI * 2;
+      this.twist += (home - this.twist) * (1 - Math.exp(-dt * 0.9)) * Math.max(0, 1 - Math.abs(this.twistSpeed));
+    }
     const goal = this.pointer.inside ? 1 : 0;
     this.pointer.strength += (goal - this.pointer.strength) * Math.min(1, dt * 5);
     this.schedule();
@@ -1166,16 +1374,17 @@ export class CortexRenderer {
 
   render() {
     const gl = this.gl;
-    if (!this.scene || !this.cells || !this.glyphs || !this.bloomA || !this.bloomB) return;
+    if (!this.scene || !this.cells || !this.glyphs || !this.bloomA || !this.bloomB || !this.trailA || !this.trailB) return;
     const matrix = this.view(this.time);
     const level = this.beamLevel();
     const scene = this.scenery;
     const showing = (shape: number) =>
       (scene.from === shape ? 1 - scene.mix : 0) + (scene.to === shape ? scene.mix : 0);
     const brain = showing(SHAPE.brain);
+    const rush = this.reduced ? 0 : scene.rush ?? 0;
     const beam = level.beam * brain;
     const glow = Math.max(level.glow * brain, scene.prismGlow);
-    const { cortex, fx, cells, ascii, blur, output } = this.programs;
+    const { cortex, fx, cells, ascii, blur, trail, output } = this.programs;
 
     // 1. Scene.
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene.framebuffer);
@@ -1186,7 +1395,7 @@ export class CortexRenderer {
     gl.depthFunc(gl.LESS);
     gl.disable(gl.BLEND);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const pointSize = Math.min(8, Math.round(3 * Math.max(1, scene.scale * 0.95)));
+    const pointSize = Math.min(8, Math.round((18 / this.size.cell) * Math.max(1, scene.scale * 0.95)));
     const shared = (program: Program) => {
       gl.useProgram(program.program);
       gl.uniformMatrix3fv(program.uniform("uView"), false, matrix);
@@ -1214,8 +1423,25 @@ export class CortexRenderer {
     gl.uniform1f(cortex.uniform("uSpin"), scene.spin);
     gl.uniform4fv(cortex.uniform("uRing"), this.layout.orbit);
     gl.uniform2fv(cortex.uniform("uHalf"), this.layout.half);
+    const pictured = moving.from === SHAPE.face || moving.to === SHAPE.face;
+    const points = this.cortex.count * (pictured ? COPIES : 1);
+    gl.uniform2f(cortex.uniform("uCount"), this.cortex.count, points);
+    gl.uniform1f(cortex.uniform("uSamples"), this.scene.width);
+    gl.uniform2f(cortex.uniform("uTilt"), this.tilt.x, this.tilt.y);
+    gl.uniform2fv(cortex.uniform("uSpokes"), scene.spokes ?? [0, 0]);
+    gl.uniform1f(cortex.uniform("uRush"), rush);
+    gl.uniform1f(cortex.uniform("uVoice"), scene.voice ?? 0);
+    gl.uniform3fv(cortex.uniform("uShock"), this.shocks);
+    const { half } = this.layout;
+    for (const [unit, name, picture] of [[2, "A", scene.fromFace], [3, "B", scene.toFace ?? scene.fromFace]] as const) {
+      const box = picture?.box ?? [0, 0, 1, 1];
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, (picture && this.pictures.get(picture.key)) ?? this.blank);
+      gl.uniform1i(cortex.uniform("uFace" + name), unit);
+      gl.uniform4f(cortex.uniform("uBox" + name), box[0] * half[0], box[1] * half[1], box[2] * half[0], box[3] * half[1]);
+    }
     gl.bindVertexArray(this.cortexVao);
-    gl.drawArrays(gl.POINTS, 0, this.cortex.count);
+    gl.drawArrays(gl.POINTS, 0, points);
 
     shared(fx);
     gl.uniform1f(fx.uniform("uPointSize"), 1);
@@ -1288,6 +1514,20 @@ export class CortexRenderer {
     pass(this.bloomA, this.bloomB, 1.2, 0);
     pass(this.bloomB, this.bloomA, 0, 1.2);
 
+    const before = this.trailA;
+    this.trailA = this.trailB;
+    this.trailB = before;
+    gl.useProgram(trail.program);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.trailA.framebuffer);
+    gl.viewport(0, 0, this.trailA.width, this.trailA.height);
+    gl.bindTexture(gl.TEXTURE_2D, this.bloomA.texture);
+    gl.uniform1i(trail.uniform("uNow"), 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, before.texture);
+    gl.uniform1i(trail.uniform("uBefore"), 1);
+    gl.uniform1f(trail.uniform("uKeep"), this.running ? Math.pow(0.004, this.delta) : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
     // 5. Output.
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
@@ -1297,12 +1537,12 @@ export class CortexRenderer {
     gl.bindTexture(gl.TEXTURE_2D, this.glyphs.texture);
     gl.uniform1i(output.uniform("uGlyphs"), 0);
     gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, this.bloomA.texture);
+    gl.bindTexture(gl.TEXTURE_2D, this.trailA.texture);
     gl.uniform1i(output.uniform("uBloom"), 1);
     gl.uniform2f(output.uniform("uCanvas"), this.canvas.width, this.canvas.height);
     const introFringe = this.intro < INTRO.done ? 2.2 * (1 - this.intro / INTRO.done) : 0;
-    gl.uniform1f(output.uniform("uFringe"), (6 + introFringe * 3 + glow * 5) * this.size.dpr);
-    gl.uniform1f(output.uniform("uSplit"), (introFringe * 0.6 + glow * 0.4) * this.size.dpr);
+    gl.uniform1f(output.uniform("uFringe"), (6 + introFringe * 3 + glow * 5 + rush * 26) * this.size.dpr);
+    gl.uniform1f(output.uniform("uSplit"), (introFringe * 0.6 + glow * 0.4 + rush * 5) * this.size.dpr);
     gl.uniform1f(output.uniform("uBloomStrength"), 0.95 + glow * 0.6);
     gl.uniform1f(output.uniform("uLevel"), scene.level);
     gl.uniform4f(output.uniform("uFade"), 0.02, 0.02, 0.02, 0.02);
@@ -1316,6 +1556,8 @@ export class CortexRenderer {
     this.release(this.glyphs);
     this.release(this.bloomA);
     this.release(this.bloomB);
+    this.release(this.trailA);
+    this.release(this.trailB);
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 }

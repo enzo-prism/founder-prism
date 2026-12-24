@@ -22,11 +22,14 @@ Each public catalog record includes its sources, credits, dates, transcript cues
 
 ## Homepage and mobile playback
 
-The homepage is one scrolling film about giving an AI agent founder advice. A fixed WebGL canvas plays behind the page, and the same cortex points become every scene: the brain, a warp tunnel of founders and their quotes, white light split by a prism, and a ring of AI apps circling one server address. The story then runs in this order: an example answer with and without Founder Prism, a question box that makes real `find_advice` calls to `/mcp`, the setup picker, four prompts to copy, and the way into the library.
+The homepage is one scrolling film about giving an AI agent founder advice. A fixed WebGL canvas plays behind the page, and the same cortex points become every scene: the brain, a warp tunnel of founders, five founders' faces that say a line each, white light split by a prism, a ring of AI apps fed from one server address, and a group of founders at the end. In between come an example answer with and without Founder Prism, a question box that makes real `find_advice` calls to `/mcp`, the setup picker, four prompts to copy, and the way into the library.
 
-- [src/home/film.ts](src/home/film.ts) decides where the camera and points are at each scroll position (`direct`) and runs the one animation loop (`useFilm`).
-- [src/home/Home.tsx](src/home/Home.tsx) holds the sections and moves their words. [src/home/content.ts](src/home/content.ts) holds the copy; its quotes come from `quotes.json`, and its counts are taken from the catalog at build time.
-- With reduced motion, the scenes unpin into a normal page with one still brain.
+- [src/home/film.ts](src/home/film.ts) decides what the points show at each scroll position (`direct`) and runs the one animation loop (`useFilm`).
+- [src/home/Home.tsx](src/home/Home.tsx) holds the sections and moves their words. [src/home/content.ts](src/home/content.ts) holds the copy. Its quotes come from `quotes.json`, and its counts are taken from the catalog at build time.
+- [src/cortex/pictures.ts](src/cortex/pictures.ts) turns the painted portraits into pictures the points can draw. When the question box gets an answer, the founder who gave it is drawn beside it.
+- [src/home/useSpoken.ts](src/home/useSpoken.ts) plays a quote's sound from the clip's own video, between the quote's `at` and `end`, only after a tap.
+- The brain on the first screen can be dragged round. The points react to the pointer, to touch, and to a phone's tilt on browsers that share it without asking. A click or tap sends a wave through them.
+- With reduced motion, the scenes unpin into a normal page with one still brain. Without WebGL2, the painted portraits take the place of the drawn ones.
 
 The clip library lives at `/library`. Older addresses (`/#library`, `/?q=`, `/?founder=`, `/?topic=`, `/?category=`, `/?view=`) still open it. A clip's permanent address stays `/?clip=<id>`.
 
@@ -242,10 +245,10 @@ The live ASCII cortex uses the [fsaverage5 pial surfaces and sulcal depth distri
 1. The surface and its effects (stars, orbits, prism, light beam and streams) are splatted as depth-tested points at twice the character grid.
 2. A cell pass filters each 2×2 block into one glyph and colour.
 3. The glyphs are drawn from a monospace atlas generated in the browser.
-4. The glyphs are blurred at quarter resolution for bloom.
+4. The glyphs are blurred at quarter resolution for bloom, which fades slowly so moving light leaves a trail.
 5. A final pass composites the bloom as an offset cyan and magenta halo and fades the edges.
 
-The opening timings live in `INTRO`. The animation pauses when the tab is hidden, and draws fewer pixels on devices that fall behind. With reduced motion it shows a single settled frame. Without WebGL2, if the mesh fails to load, or if the WebGL context is lost, it shows the poster [public/art/founder-memory.webp](public/art/founder-memory.webp). In development, `window.__cortex` exposes the renderer, and `__cortex.seek(time, intro)` renders a chosen moment for screenshots.
+The opening timings live in `INTRO`. The animation pauses when the tab is hidden, and draws fewer pixels on devices that fall behind, unless that makes no difference. With reduced motion it shows a single settled frame. Without WebGL2, if the mesh fails to load, or if the WebGL context is lost, it shows the poster [public/art/founder-memory.webp](public/art/founder-memory.webp). In development, `window.__cortex` exposes the renderer, and `__cortex.seek(time, intro)` renders a chosen moment for screenshots.
 
 To rebuild the poster, install NumPy and Pillow, then run `python scripts/render-memory.py --mesh-dir /path/to/fsaverage5 --font /path/to/monospace.ttf --poster-only`. The poster uses Menlo at 9 px.
 

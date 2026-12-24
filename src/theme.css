@@ -2,6 +2,14 @@
 :root {
   --display: "Host Grotesk", var(--font-sans);
 }
+/* Pages melt into each other where the browser supports it. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-old(root) { animation-duration: 180ms; }
+  ::view-transition-new(root) { animation-duration: 420ms; }
+}
 .archive h1,
 .spotlight h2,
 .agents-page h1,

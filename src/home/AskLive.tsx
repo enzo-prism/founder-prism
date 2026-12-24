@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Play } from "lucide-react";
 import { rpc, type Advice } from "../mcp/rpc";
-import { portraitCredits } from "../portraitCredits";
+import { clipPortrait, portraitCredits } from "../portraitCredits";
 import { track } from "../analytics";
 import { questions } from "./content";
 
@@ -19,13 +19,21 @@ function words(item: Item) {
 }
 
 // The homepage's own MCP client: every question is a real find_advice call.
-export function AskLive() {
+// Whoever answers steps out of the film behind the page: `invite` takes the
+// portrait to build. With reduced motion all the answers sit side by side.
+export function AskLive({ invite, still }: { invite: (image?: string) => void; still: boolean }) {
+  const [chosen, setChosen] = useState(0);
+  const log = useRef<HTMLDivElement>(null);
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState("");
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [failed, setFailed] = useState(false);
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
+  // Bring the whole answer on screen.
+  useEffect(() => {
+    if (answer) log.current?.scrollIntoView({ block: "nearest", behavior: still ? "instant" : "smooth" });
+  }, [answer, still]);
 
   async function ask(text: string) {
     const value = text.trim();
@@ -35,7 +43,6 @@ export function AskLive() {
     pending.current = controller;
     setQuestion(value);
     setAsked(value);
-    setAnswer(null);
     setFailed(false);
     const start = performance.now();
     try {
@@ -47,13 +54,19 @@ export function AskLive() {
       if (controller.signal.aborted) return;
       const items = result.structuredContent?.items ?? [];
       setAnswer({ question: value, items, ms: Math.round(performance.now() - start) });
+      setChosen(0);
+      invite(items[0] && clipPortrait(items[0].people)?.image);
       track("home_ask", { results: items.length });
     } catch {
-      if (!controller.signal.aborted) setFailed(true);
+      if (controller.signal.aborted) return;
+      setAnswer(null);
+      invite();
+      setFailed(true);
     }
   }
 
-  const busy = !!asked && !answer && !failed;
+  const picture = answer && clipPortrait(answer.items[chosen]?.people ?? [])?.image;
+  const busy = !!asked && answer?.question !== asked && !failed;
   return (
     <div className="ask-live">
       <form
@@ -85,7 +98,7 @@ export function AskLive() {
         ))}
       </div>
 
-      <div className="ask-log" aria-live="polite" data-open={!!asked || undefined}>
+      <div className="ask-log" ref={log} aria-live="polite" data-open={!!asked || undefined} data-busy={busy || undefined}>
         {asked && (
           <p className="ask-trace">
             <span>find_advice</span>
@@ -100,34 +113,60 @@ export function AskLive() {
           </p>
         )}
         {answer && !answer.items.length && <p className="ask-empty">The archive has little on this. Try other words.</p>}
-        {answer && (
-          <ol className="ask-results">
-            {answer.items.map((item, index) => {
-              const portrait = portraitCredits.get(item.people[0])?.image;
-              const known = item.attribution?.startsWith("Transcript labels");
-              return (
-                <li key={item.id} style={{ animationDelay: index * 110 + "ms" }}>
-                  <div className="ask-person">
-                    {portrait && <img src={portrait} alt="" width="48" height="48" />}
-                    <span>
-                      <strong>{known ? item.people.join(" & ") : "In a clip with " + item.people.join(" & ")}</strong>
-                      {item.company && <small>{item.company}</small>}
-                    </span>
-                  </div>
-                  <h3>{item.lesson}</h3>
-                  <blockquote>“{words(item)}”</blockquote>
-                  <a href={`/?clip=${encodeURIComponent(item.id)}&t=${item.secondsIntoClip ?? 0}`}>
-                    <Play size={12} fill="currentColor" aria-hidden="true" /> Watch at {item.at ?? "0:00"}
-                  </a>
-                </li>
-              );
-            })}
-          </ol>
-        )}
         {answer && answer.items.length > 0 && (
-          <a className="ask-more" href={"/library?q=" + encodeURIComponent(answer.question)}>
-            See every match in the library <ArrowRight size={15} />
-          </a>
+          <div className="reply" data-faceless={!picture || undefined} data-cards={still || undefined}>
+            <div className="reply-face" data-mark="reply" aria-hidden="true">
+              {picture && <img src={picture} alt="" width="720" height="442" />}
+            </div>
+            <div className="reply-words">
+              <ol className="ask-results">
+                {answer.items.map((item, index) => {
+                  const known = item.attribution?.startsWith("Transcript labels");
+                  const image = portraitCredits.get(item.people[0])?.image;
+                  return (
+                    <li key={item.id} hidden={!still && index !== chosen}>
+                      <h3>{item.lesson}</h3>
+                      <blockquote>“{words(item)}”</blockquote>
+                      <div className="ask-person">
+                        {still && image && <img src={image} alt="" width="48" height="48" />}
+                        <span>
+                          <strong>{known ? item.people.join(" & ") : "In a clip with " + item.people.join(" & ")}</strong>
+                          {item.company && <small>{item.company}</small>}
+                        </span>
+                        <a href={`/?clip=${encodeURIComponent(item.id)}&t=${item.secondsIntoClip ?? 0}`}>
+                          <Play size={12} fill="currentColor" aria-hidden="true" /> Watch at {item.at ?? "0:00"}
+                        </a>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+              {answer.items.length > 1 && !still && (
+                <div className="ask-people" role="group" aria-label="Who answers">
+                  {answer.items.map((item, index) => {
+                    const image = clipPortrait(item.people)?.image;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={index === chosen}
+                        onClick={() => {
+                          setChosen(index);
+                          invite(image);
+                        }}
+                      >
+                        {image && <img src={image} alt="" width="48" height="48" />}
+                        {item.people[0] ?? "Unattributed"}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <a className="ask-more" href={"/library?q=" + encodeURIComponent(answer.question)}>
+                See every match in the library <ArrowRight size={15} />
+              </a>
+            </div>
+          </div>
         )}
       </div>
     </div>

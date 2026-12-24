@@ -1,4 +1,4 @@
-import { libraryClip } from "./server/playback.mjs";
+import { libraryClip, playbackSource } from "./server/playback.mjs";
 import { readFileSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -214,8 +214,25 @@ function archiveCounts() {
   };
 }
 
+// The videos behind the homepage quotes, so a founder can say the line aloud.
+function quoteVideos() {
+  const ids = new Set(
+    (JSON.parse(readFileSync("public/data/quotes.json", "utf8")) as { clipId: string }[]).map((quote) => quote.clipId),
+  );
+  const clips = JSON.parse(readFileSync("public/data/catalog.json", "utf8")) as {
+    id: string;
+    sources: { platform: string; id: string }[];
+  }[];
+  return Object.fromEntries(
+    clips.filter((clip) => ids.has(clip.id)).map((clip) => [clip.id, playbackSource(clip.sources[0] as never)]),
+  );
+}
+
 export default defineConfig({
-  define: { __ARCHIVE__: JSON.stringify(archiveCounts()) },
+  define: {
+    __ARCHIVE__: JSON.stringify(archiveCounts()),
+    __QUOTE_VIDEOS__: JSON.stringify(quoteVideos()),
+  },
   plugins: [react(), tailwindcss(), routeMetaHtml(), libraryData()],
   server: {
     proxy: {

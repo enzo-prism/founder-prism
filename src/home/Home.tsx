@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowRight, Check, Copy, Play, Plug } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { ArrowDown, ArrowRight, Check, Copy, Play, Plug, Square, Volume2 } from "lucide-react";
 import type { CortexRenderer } from "../cortex/renderer";
+import { portrait } from "../cortex/pictures";
 import { MobileNavigation } from "../MobileNavigation";
 import { SiteHeader } from "../SiteHeader";
 import { SiteFooter } from "../SiteFooter";
@@ -9,8 +10,9 @@ import { CLIENTS } from "../mcp/clients";
 import { track } from "../analytics";
 import { Stage } from "./Stage";
 import { AskLive } from "./AskLive";
-import { archive, beats, comparison, jobs, number, reel, voices } from "./content";
-import { between, clamp, pinned, smooth, useFilm, type Frame } from "./film";
+import { useSpoken } from "./useSpoken";
+import { archive, beats, comparison, faces, jobs, number, reel, voices } from "./content";
+import { between, clamp, faceTime, orbitAngle, pinned, smooth, useFilm, type Cues, type Frame } from "./film";
 import "./Home.css";
 
 const apps = CLIENTS.filter((client) => client.id !== "other");
@@ -65,9 +67,35 @@ export default function Home() {
   const chips = useRef<(HTMLSpanElement | null)[]>([]);
   const hub = useRef<HTMLDivElement>(null);
   const reels = useRef<(HTMLDivElement | null)[]>([]);
+  const wall = useRef<HTMLDivElement>(null);
+  const speakers = useRef<(HTMLElement | null)[]>([]);
+  const stack = useRef<(HTMLLIElement | null)[]>([]);
+  const cues = useRef<Cues>({ voice: 0, satellites: apps.length });
+  const { state: sound, play, stop, progress, speaking } = useSpoken();
+  // The founder who answers steps out of the tunnel, one at a time.
+  const invite = useCallback((image?: string) => {
+    const before = cues.current.guest?.key;
+    if (before === image) return;
+    if (!image) {
+      cues.current.guest = undefined;
+      return;
+    }
+    const enter = () => {
+      if (!renderer.current?.hasPicture(image)) return;
+      cues.current.guest = { key: image, before: cues.current.guest?.key, at: performance.now() / 1000 };
+    };
+    if (renderer.current?.hasPicture(image)) enter();
+    else
+      portrait(image)
+        .then((ink) => {
+          renderer.current?.addPicture(image, ink);
+          enter();
+        })
+        .catch(() => undefined);
+  }, []);
 
   const draw = useCallback((frame: Frame) => {
-    const { y, width, height: h, marks, time } = frame;
+    const { y, width, height: h, marks } = frame;
     const phone = width < 760;
 
     // Opening: the headline lifts away as the brain closes in.
@@ -80,7 +108,7 @@ export default function Home() {
 
     // Voices: portraits come at the camera while four lines take turns.
     const v = pinned(frame, "voices");
-    const near = y > marks.voices.top - h && y < marks.light.top;
+    const near = y > marks.voices.top - h && y < marks.faces.top;
     const travel = v * (voices.length * 0.27 + 1.2) + between(y, marks.voices.top - h * 0.5, marks.voices.top) * 0.5;
     cards.current.forEach((card, i) => {
       if (!card) return;
@@ -102,11 +130,43 @@ export default function Home() {
       const size = 1 / beats.length;
       const local = (v - i * size) / size;
       const come = i ? smooth(between(local, 0.02, 0.24)) : smooth(between(y, marks.voices.top - h * 0.3, marks.voices.top + h * 0.1));
-      const leave = i === beats.length - 1 ? 0 : smooth(between(local, 0.8, 0.98));
+      const leave = smooth(between(local, 0.8, 0.98));
+      const figure = line.querySelector<HTMLElement>("[data-count]");
+      if (figure) {
+        // The figure counts up as it arrives.
+        const full = beats[i].count;
+        const text = number(come >= 1 ? full : Math.round(full * come ** 3));
+        if (figure.textContent !== text) figure.textContent = text;
+      }
       line.style.opacity = String(come * (1 - leave));
       line.style.transform = `translate(-50%, -50%) scale(${0.86 + come * 0.14 + leave * 0.35})`;
       line.style.filter = leave > 0.01 ? `blur(${leave * 8}px)` : "";
       line.style.visibility = come * (1 - leave) < 0.01 ? "hidden" : "visible";
+    });
+
+    // Faces: each founder's line lights up word by word, or as they say it.
+    const turn = faceTime(frame);
+    const said = progress();
+    cues.current.voice += ((said === null ? 0 : 1) - cues.current.voice) * 0.12;
+    if (said === null && cues.current.voice < 0.01) cues.current.voice = 0;
+    speakers.current.forEach((speaker, i) => {
+      if (!speaker) return;
+      const local = turn - i;
+      const come = i
+        ? smooth(between(local, -0.04, 0.12))
+        : smooth(between(y, marks.faces.top - h * 0.2, marks.faces.top + h * 0.1));
+      const leave = i === faces.length - 1 ? 0 : smooth(between(local, 0.74, 0.9));
+      const shown = come * (1 - leave);
+      const off = shown < 0.01 || y > marks.light.top;
+      speaker.style.visibility = off ? "hidden" : "visible";
+      const mine = speaking.current?.name === faces[i].name;
+      if (mine && (off || shown < 0.3)) stop();
+      if (off) return;
+      speaker.style.opacity = String(shown);
+      speaker.style.setProperty("--shift", ((1 - come) * 50 - leave * 50).toFixed(1) + "px");
+      const words = speaker.querySelectorAll<HTMLElement>("[data-word]");
+      const lit = (mine && said !== null ? said * 1.04 : between(local, i ? 0.04 : -0.01, 0.42)) * words.length;
+      words.forEach((word, n) => word.style.setProperty("--lit", clamp(lit - n).toFixed(2)));
     });
 
     // Light: the plain answer on one side, the refracted one on the other.
@@ -122,7 +182,7 @@ export default function Home() {
     }
 
     // Orbit: every app circles one address.
-    const spin = time * 0.05 + (y / h) * 0.5;
+    const spin = orbitAngle(frame);
     const come = smooth(between(y, marks.orbit.top - h * 0.5, marks.orbit.top + h * 0.1));
     const open = smooth(between(y, marks.orbit.top + marks.orbit.height - h, marks.orbit.top + marks.orbit.height - h * 0.35));
     if (hub.current) {
@@ -130,6 +190,7 @@ export default function Home() {
       hub.current.style.transform = `translate(-50%, -50%) scale(${0.9 + come * 0.1})`;
     }
     const count = chips.current.filter((chip) => chip?.offsetParent).length || 1;
+    cues.current.satellites = count;
     let place = 0;
     chips.current.forEach((chip) => {
       if (!chip?.offsetParent) return;
@@ -142,13 +203,30 @@ export default function Home() {
       chip.style.opacity = String(come * (1 - open) * (0.62 + front * 0.38) * (phone ? smooth(between(Math.abs(Math.sin(angle)), 0.45, 0.7)) : 1));
     });
 
-    // Library: rows of film slide against each other.
+    // Work: each card settles over the last, which sinks back.
+    const { work } = marks;
+    if (y > work.top - h && y < work.top + work.height) {
+      const tops = stack.current.map((card) => card?.getBoundingClientRect());
+      stack.current.forEach((card, i) => {
+        const here = tops[i];
+        const next = tops[i + 1];
+        if (!card || !here || !next) return;
+        const covered = clamp(1 - (next.top - here.top) / here.height);
+        card.style.setProperty("--covered", covered.toFixed(3));
+      });
+    }
+
+    // Library: a leaning wall of film that rises to face you.
     const drift = clamp((y - marks.library.top + h) / (marks.library.height + h));
+    if (wall.current) {
+      const rise = smooth(between(drift, 0.12, 0.62));
+      wall.current.style.transform = `rotateX(${(46 - rise * 34).toFixed(2)}deg) rotateZ(${(-13 + rise * 9).toFixed(2)}deg) scale(${(1.32 - rise * 0.16).toFixed(3)})`;
+    }
     reels.current.forEach((row, i) => {
       if (row) row.style.transform = `translate3d(${(i % 2 ? -26 + drift * 22 : -4 - drift * 22).toFixed(2)}%, 0, 0)`;
     });
-  }, []);
-  useFilm(root, renderer, draw, still);
+  }, [progress, speaking, stop]);
+  useFilm(root, renderer, cues, draw, still);
 
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > window.innerHeight * 0.7);
@@ -224,10 +302,51 @@ export default function Home() {
             ))}
             {beats.map((beat, i) => (
               <div key={beat.unit} className="beat" ref={(element) => { lines.current[i] = element; }}>
-                <h2>{beat.big} <span>{beat.unit}</span></h2>
+                <h2 aria-label={number(beat.count) + " " + beat.unit}>
+                  <b data-count aria-hidden="true">{number(beat.count)}</b> <span aria-hidden="true">{beat.unit}</span>
+                </h2>
                 <p>{beat.line}</p>
               </div>
             ))}
+          </div>
+        </section>
+
+        <section className="scene faces" data-mark="faces" aria-label="In their own words">
+          <div className="pin">
+            {faces.map((face, i) => {
+              const status = sound?.name === face.name ? sound.status : undefined;
+              return (
+                <figure
+                  key={face.name}
+                  className="speaker"
+                  data-side={i % 2 ? "right" : "left"}
+                  data-status={status}
+                  ref={(element) => { speakers.current[i] = element; }}
+                >
+                  <img src={face.image} alt="" width="720" height="442" loading="lazy" decoding="async" />
+                  <blockquote aria-label={face.text}>
+                    {face.text.split(" ").map((word, n) => (
+                      <span key={n} data-word aria-hidden="true">{word} </span>
+                    ))}
+                  </blockquote>
+                  <figcaption>
+                    <strong>{face.name}</strong>
+                    {face.company && <small>{face.company}</small>}
+                  </figcaption>
+                  <div className="speaker-actions">
+                    {face.video && (
+                      <button type="button" className="hear" onClick={() => play(face)} aria-pressed={!!status && status !== "failed"}>
+                        {status === "playing" || status === "loading"
+                          ? <Square size={13} fill="currentColor" aria-hidden="true" />
+                          : <Volume2 size={17} aria-hidden="true" />}
+                        {status === "playing" || status === "loading" ? "Stop" : status === "failed" ? "Sound didn’t load" : "Hear them say it"}
+                      </button>
+                    )}
+                    <a href={face.url}><Play size={12} fill="currentColor" aria-hidden="true" /> Watch at {face.time}</a>
+                  </div>
+                </figure>
+              );
+            })}
           </div>
         </section>
 
@@ -261,7 +380,7 @@ export default function Home() {
         <section className="scene ask" id="ask" data-mark="ask" aria-labelledby="ask-title">
           <h2 id="ask-title">Ask them something hard.</h2>
           <p className="scene-line">This calls the same server your agent will. Pick a question or type your own.</p>
-          <AskLive />
+          <AskLive invite={invite} still={still} />
         </section>
 
         <section className="scene orbit" id="agents" data-mark="orbit" aria-labelledby="orbit-title">
@@ -291,15 +410,28 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="scene work" aria-labelledby="work-title">
+        <section className="scene work" data-mark="work" aria-labelledby="work-title">
           <h2 id="work-title">Then give it real work.</h2>
           <ul>
-            {jobs.map((job) => (
-              <li key={job.title} data-glow>
-                <h3>{job.title}</h3>
-                <p>{job.prompt}</p>
-                <CopyButton className="copy-prompt" text={job.prompt} label={"the prompt: " + job.title}>Copy prompt</CopyButton>
-                <code>{job.tool}</code>
+            {jobs.map((job, i) => (
+              <li key={job.title} style={{ "--place": i } as CSSProperties} ref={(element) => { stack.current[i] = element; }}>
+                <div className="job">
+                  <div className="job-ask">
+                    <h3>{job.title}</h3>
+                    <p>{job.prompt}</p>
+                    <div className="job-actions">
+                      <CopyButton className="copy-prompt" text={job.prompt} label={"the prompt: " + job.title}>Copy prompt</CopyButton>
+                      <code>{job.tool}</code>
+                    </div>
+                  </div>
+                  <a className="job-cite" href={job.cite.url}>
+                    {job.cite.image && <img src={job.cite.image} alt="" width="720" height="442" loading="lazy" decoding="async" />}
+                    <span>
+                      <q>{job.cite.text}</q>
+                      <small><strong>{job.cite.who}</strong><em><Play size={11} fill="currentColor" aria-hidden="true" /> {job.cite.time}</em></small>
+                    </span>
+                  </a>
+                </div>
               </li>
             ))}
           </ul>
@@ -311,7 +443,7 @@ export default function Home() {
             <p className="scene-line">All {number(archive.clips)} clips live in the library, sorted by founder and topic.</p>
             <a className="button-light" href="/library" data-glow>Open the library <ArrowRight size={17} aria-hidden="true" /></a>
           </div>
-          <div className="reels">
+          <div className="wall"><div className="reels" ref={wall}>
             {rows.map((row, i) => (
               <div key={i} className="reel" ref={(element) => { reels.current[i] = element; }}>
                 {row.map((clip) => (
@@ -322,10 +454,11 @@ export default function Home() {
                 ))}
               </div>
             ))}
-          </div>
+          </div></div>
         </section>
 
         <section className="scene final" data-mark="final" aria-labelledby="final-title">
+          <div className="final-people" data-mark="people" aria-hidden="true" />
           <h2 id="final-title">Build like they’re <span className="prism-text">in the room.</span></h2>
           <div className="hero-actions">
             <a className="button-light" href="#connect" data-glow><Plug size={17} aria-hidden="true" /> Connect your agent</a>
