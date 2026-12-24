@@ -38,6 +38,9 @@ export function semanticIndex(expected) {
     const windows = readVectors("windows");
     const lessons = readVectors("lessons");
     const clipsDoc = readVectors("clips");
+    // Stale question vectors only cost their own boost.
+    const questions = manifest.questionsFingerprint === expected.questionsFingerprint ? readVectors("questions") : null;
+    if (!questions) console.warn("Question matching is off: its embeddings are stale. Run node scripts/embed.mjs.");
     const scores = (matrix, query) => {
       const count = matrix.length / dims;
       const out = new Float32Array(count);
@@ -51,11 +54,15 @@ export function semanticIndex(expected) {
     };
     return {
       async score(question) {
-        const [query] = await embedder.embed([MODEL.queryPrefix + question]);
+        // The prefix is for finding passages; two questions compare best without it.
+        const [query, plain] = await embedder.embed(
+          questions ? [MODEL.queryPrefix + question, question] : [MODEL.queryPrefix + question],
+        );
         return {
           windows: scores(windows, query),
           lessons: scores(lessons, query),
           clips: scores(clipsDoc, query),
+          questions: questions && scores(questions, plain),
         };
       },
     };

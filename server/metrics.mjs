@@ -27,6 +27,8 @@ export function normalizeClient(name) {
   const raw = String(name ?? "").trim().toLowerCase();
   if (!raw) return "unknown";
   for (const known of KNOWN_CLIENTS) if (raw.includes(known)) return known;
+  // Directories, uptime checks and audits connect far more often than people do.
+  if (/index|scan|audit|crawl|registry|directory|monitor|probe|health|bot\b|check|verif|inspect|test/.test(raw)) return "directory";
   return "other";
 }
 

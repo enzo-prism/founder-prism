@@ -97,12 +97,11 @@ export async function decisionBrief(
   { caseId, question, constraint = "" },
   base,
 ) {
-  if (caseId && (question || constraint))
-    return {
-      error:
-        "Use a public case ID alone, or send a question and optional constraint.",
-    };
-  if (caseId || !question) {
+  // Assistants often fill in every field. A question of the user's own is what
+  // matters, so a case ID sent beside it is ignored. An example with a new
+  // constraint is asked as its own question under that constraint.
+  if (!question && constraint) question = decisionById.get(caseId)?.question;
+  if (!question) {
     const item = decisionById.get(caseId);
     return item ? exampleBrief(item, base) : {
       error:

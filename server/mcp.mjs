@@ -329,14 +329,9 @@ export function makeServer(base) {
     );
 
   tool(
-    "decision_brief", "Prepare a decision brief",
-    "For a choice between alternatives, retrieve transcript evidence, its applicability and limits, and a separately labeled suggested experiment. Keep private context in the client. Public examples use /decisions/{caseId}.",
-    decisionInput.shape, briefSchema, async args => result(await decisionBrief(args, base)),
-  );
-  tool(
     "find_advice",
     "Ask the founders",
-    "Answers a founder, startup or career question asked in plain language (\"how do I hire my first engineers?\", \"competing with a bigger company\"). Hybrid semantic + keyword search returns the strongest clips across founders (or for named people/companies), with lesson, relevance, verbatim passage, context and watchAt link. Check match for archive coverage.",
+    "Start here for a founder, startup or career question asked in plain language (\"how do I hire my first engineers?\", \"competing with a bigger company\"). Hybrid semantic + keyword search returns the strongest clips across founders (or for named people/companies), with lesson, relevance, verbatim passage, context and watchAt link. Check match for archive coverage.",
     {
       question: z.string().trim().min(2).max(400).describe("The question or subject, in plain language."),
       founder,
@@ -402,6 +397,11 @@ export function makeServer(base) {
     },
   );
 
+  tool(
+    "decision_brief", "Prepare a decision brief",
+    "For a choice between alternatives, retrieve transcript evidence, its applicability and limits, and a separately labeled suggested experiment. Keep private context in the client. Public examples use /decisions/{caseId}.",
+    decisionInput.shape, briefSchema, async args => result(await decisionBrief(args, base)),
+  );
   tool(
     "search_passages",
     "Search transcripts",
