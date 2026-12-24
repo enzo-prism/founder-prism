@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 import { byId, findAdvice, lessonOf, attributionFor } from "./library.mjs";
-import { decisionById, decisionContext, guidanceFor } from "./reviewed-decisions.mjs";
+import { decisionById, decisionCases, decisionContext, guidanceFor } from "./reviewed-decisions.mjs";
 
 export const decisionInput = z.object({
   caseId: z
@@ -105,7 +105,10 @@ export async function decisionBrief(
   if (caseId || !question) {
     const item = decisionById.get(caseId);
     return item ? exampleBrief(item, base) : {
-      error: caseId ? "Unknown decision example." : "Provide a question or a public case ID.",
+      error:
+        (caseId ? "Unknown decision example. " : "") +
+        'Pass question (for example "Should I hire an operator or keep using contractors?") or one of these caseId values: ' +
+        decisionCases.map((item) => item.id).join(", ") + ".",
     };
   }
   const input = decisionContext(question, constraint);

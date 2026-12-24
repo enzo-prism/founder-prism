@@ -8,7 +8,7 @@ import {
   mostViewedSource,
   popularThreshold,
 } from "../shared/popularity.mjs";
-import { coverage, createIndex, fold, inferTopics, parseQuery as parse } from "./search.mjs";
+import { coverage, createIndex, fold, inferTopics, parseQuery as parse, relatedTerms } from "./search.mjs";
 import { semanticIndex } from "./semantic.mjs";
 import { slugify } from "../shared/slug.mjs";
 
@@ -428,22 +428,30 @@ export async function searchClips(args, base) {
 
 // Every clip that matches a query, best first: the blended ranking for clips
 // that match by keyword or clearly by meaning, then the remaining keyword hits.
+// A clip that only shares a common word with the question ("people" in "firing
+// people") is not a result, so keyword hits also need most of the question's
+// distinctive words or some closeness in meaning.
+// loose keeps every keyword hit, for the "closest matches" of a weak question.
 // When strict is true (non-relevance sorts), require a direct core-term match
 // or semantic match so weak synonym noise cannot float to the top by views.
-function relevantClips(parsed, test, meaning, { strict = false } = {}) {
+function relevantClips(parsed, test, meaning, { strict = false, loose = false } = {}) {
   if (!meaning) {
     const hits = rankClips(parsed, test);
     return (strict ? hits.filter((h) => h.matched.size > 0) : hits).map((h) => h.c);
   }
+  const near = TUNING.related - 0.04;
+  const relevant = (h) =>
+    meaning.clip[h.i] >= TUNING.related ||
+    (loose && h.matched.size > 0) ||
+    (h.score > 0 && meaning.clip[h.i] >= near) ||
+    (h.matched.size > 0 && coverage(h.matched, parsed.core, clipIndex.idf) >= TUNING.covered);
   const blended = hybridClips(parsed, test, meaning).filter((h) =>
-    strict
-      ? h.meaning >= TUNING.related || (h.matched.size > 0 && h.meaning >= TUNING.related - 0.04)
-      : h.matched.size > 0 || h.meaning >= TUNING.related,
+    strict ? h.meaning >= TUNING.related || (h.matched.size > 0 && h.meaning >= near) : relevant(h),
   );
   if (strict) return blended.map((h) => h.c);
   const seen = new Set(blended.map((h) => h.i));
   const rest = parsed.terms.size
-    ? rankClips(parsed, test).filter((h) => !seen.has(h.i) && h.matched.size > 0)
+    ? rankClips(parsed, test).filter((h) => !seen.has(h.i) && relevant(h))
     : [];
   return [...blended, ...rest].map((h) => h.c);
 }
@@ -534,6 +542,7 @@ export const TUNING = {
   high: 0.8,
   strong: 0.7,
   related: 0.61,
+  covered: 0.75, // coverage() a keyword hit needs when it is not close in meaning
   pool: 100,
   windowMeaning: 0.7, // passage choice: meaning vs keyword share
 };
@@ -676,17 +685,23 @@ const label = (v) => (v >= TUNING.strong ? "strong" : v >= TUNING.related ? "rel
 function matchOf(parsed, items, named) {
   if (!items.length) return "weak";
   const top = label(Math.max(...items.map((it) => it.similarity)));
-  const unknown = parsed.core.filter((term) => clipIndex.df(term) === 0).length;
+  // "Burnout" is never spoken, but the archive covers it as stress and exhaustion.
+  const unknown = parsed.core.filter((term) => clipIndex.df(term) === 0 && !relatedTerms(term).some((t) => clipIndex.df(t) > 0)).length;
   if (top !== "strong" && unknown && unknown * 2 >= parsed.core.length) return "weak";
   if (top === "weak" && items.some((it) => it.people.some((p) => named.has(p)))) return "related";
   return top;
 }
 
 // A cross-post may have a different ID and slightly different captioning.
+const recordingWords = new Map();
+function wordsOf(c) {
+  let words = recordingWords.get(c.id);
+  if (!words) recordingWords.set(c.id, (words = new Set(c.segments.flatMap(s => fold(spoken(s.text)).match(/[a-z0-9]+/g) ?? []))));
+  return words;
+}
 function sameRecording(a, b) {
   if (a.people[0] !== b.people[0] || Math.abs(a.seconds - b.seconds) > 3) return false;
-  const words = c => new Set(c.segments.flatMap(s => fold(spoken(s.text)).match(/[a-z0-9]+/g) ?? []));
-  const left = words(a), right = words(b);
+  const left = wordsOf(a), right = wordsOf(b);
   if (Math.min(left.size, right.size) < 10) return false;
   let overlap = 0;
   for (const word of left) if (right.has(word)) overlap++;
@@ -916,7 +931,7 @@ export async function siteSearch(query, { limit = 400, passages = 60, founder } 
   const adviceRes = await findAdvice({ question: query, founder, limit: 4, context: 0, ...(founder && { perFounder: 4 }) }, base, { scores: meaning });
   const match = adviceRes.match ?? "unrated";
   let ranked = meaning
-    ? relevantClips(parsed, scope.test, meaning)
+    ? relevantClips(parsed, scope.test, meaning, { loose: match === "weak" })
     : rankClips(parsed, scope.test).filter((h) => h.matched.size > 0).map((h) => h.c);
   if (match === "weak") ranked = ranked.slice(0, 12);
   const index = new Map(clips.map((c, i) => [c.id, i]));
@@ -943,17 +958,14 @@ export async function siteSearch(query, { limit = 400, passages = 60, founder } 
           }));
   const reviewed = adviceRes.guidance ? undefined : reviewedDecision(query);
   const picked = new Map(advice.map(item => [item.id, item]));
-  // Preserve every searchable alternate, but don't repeat cross-posts in the leading results.
-  const primary = advice.map(item => byId.get(item.id));
-  if (primary.length) {
-    const rest = [], alternates = [];
-    for (const c of ranked) {
-      if (picked.has(c.id)) continue;
-      if (primary.some(p => sameRecording(p, c))) alternates.push(c);
-      else rest.push(c);
-    }
-    ranked = [...primary, ...rest, ...alternates];
+  // Preserve every searchable alternate, but list cross-posts after everything else.
+  const leading = advice.map(item => byId.get(item.id));
+  const alternates = [];
+  for (const c of ranked) {
+    if (picked.has(c.id)) continue;
+    (leading.some(p => sameRecording(p, c)) ? alternates : leading).push(c);
   }
+  ranked = [...leading, ...alternates];
   return {
     query,
     match,

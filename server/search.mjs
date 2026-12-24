@@ -90,6 +90,8 @@ const RELATED = {
   growth: "grow growing scale distribution",
   grow: "growth scale",
   scale: "scaling growth grow",
+  churn: "retention retain cancel",
+  retention: "churn retain",
   product: "build design customer feature",
   pmf: "product market fit",
   culture: "values team standard",
@@ -137,6 +139,8 @@ for (const [key, list] of Object.entries(RELATED)) {
   for (const w of tokens(list)) if (w !== head) set.add(w);
   related.set(head, set);
 }
+// Stemmed vocabulary related to a stemmed term.
+export const relatedTerms = (term) => [...(related.get(term) ?? [])];
 // Short forms that stay meaningful.
 const ALIAS = {
   pmf: ["product", "market", "fit"],

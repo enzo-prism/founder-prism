@@ -303,6 +303,14 @@
     position: relative;
     z-index: 1;
     padding-block: 4px;
+    white-space: nowrap;
+  }
+  .directory-worth .mobile-field {
+    white-space: nowrap;
+  }
+  .directory-worth {
+    flex-wrap: wrap;
+    row-gap: 0;
   }
   .directory-count {
     position: relative;
