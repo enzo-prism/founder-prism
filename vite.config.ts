@@ -199,7 +199,23 @@ function libraryData(): Plugin {
   };
 }
 
+// The counts the homepage quotes, taken from the catalog itself.
+function archiveCounts() {
+  const clips = JSON.parse(readFileSync("public/data/catalog.json", "utf8")) as {
+    people: string[];
+    segments: { text: string }[];
+  }[];
+  return {
+    clips: clips.length,
+    people: new Set(clips.flatMap((clip) => clip.people)).size,
+    words: clips
+      .flatMap((clip) => clip.segments)
+      .reduce((sum, { text }) => sum + text.trim().split(/\s+/).length, 0),
+  };
+}
+
 export default defineConfig({
+  define: { __ARCHIVE__: JSON.stringify(archiveCounts()) },
   plugins: [react(), tailwindcss(), routeMetaHtml(), libraryData()],
   server: {
     proxy: {

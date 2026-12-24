@@ -271,8 +271,6 @@ html {
 }
 
 /* ---------- Buttons ---------- */
-.memory-actions .library-cta,
-.agent-copy-button,
 .watch-button {
   position: relative;
   overflow: hidden;
@@ -284,8 +282,6 @@ html {
     scale 150ms ease;
 }
 /* White buttons catch a band of spectrum as the pointer arrives. */
-.memory-actions .library-cta::after,
-.agent-copy-button::after,
 .watch-button::after {
   content: "";
   position: absolute;
@@ -303,16 +299,12 @@ html {
     )
     130% 0 / 250% 100% no-repeat;
 }
-.memory-actions .library-cta svg,
-.agent-copy-button svg,
 .watch-button svg {
   transition:
     translate 400ms var(--spring),
     scale 400ms var(--spring);
 }
 @media (hover: hover) {
-  .memory-actions .library-cta:hover,
-  .agent-copy-button:hover,
   .watch-button:hover {
     background: #fff;
     translate: 0 -1px;
@@ -320,17 +312,11 @@ html {
       -8px 6px 22px -12px rgb(87 217 255 / 0.75),
       8px 6px 22px -12px rgb(255 79 216 / 0.75);
   }
-  .memory-actions .library-cta:hover::after,
-  .agent-copy-button:hover::after,
   .watch-button:hover::after {
     opacity: 1;
     animation: sheen 950ms var(--ease-out) both;
   }
-  .memory-actions .library-cta:hover svg {
-    translate: 0 2px;
-  }
-  .watch-button:hover svg,
-  .agent-copy-button:hover svg {
+  .watch-button:hover svg {
     scale: 1.2;
   }
 }
@@ -389,8 +375,6 @@ html {
     translate: 0 3px;
   }
 }
-.memory-actions .library-cta:active,
-.agent-copy-button:active,
 .watch-button:active,
 .load:active,
 .filter-row .filter-button:active,

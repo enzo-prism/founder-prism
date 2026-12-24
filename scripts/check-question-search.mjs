@@ -9,17 +9,12 @@ try {
       viewport: { width, height: 844 }, reducedMotion: "reduce",
       permissions: ["clipboard-read", "clipboard-write"],
     });
-    await page.goto(origin);
-    const hero = page.getByRole("search", { name: "Ask the founders" });
-    const input = hero.getByRole("searchbox");
+    await page.goto(origin + "/library");
+    const input = page.getByRole("searchbox", { name: "Search clips by founder, company or transcript" });
     await expect(input).toBeInViewport();
     const question = "How do I build a product people love?";
-    if (width === 390) {
-      await page.getByRole("button", { name: "Building a product" }).click();
-    } else {
-      await input.fill(question);
-      await input.press("Enter");
-    }
+    await input.fill(question);
+    await input.press("Enter");
     const answers = page.getByRole("region", { name: "Founder answers" });
     await expect(answers.getByRole("heading", { name: question })).toBeVisible();
     const card = answers.getByRole("article").first();
@@ -52,20 +47,20 @@ try {
     await expect(page.locator(".saved-moment-card blockquote").first()).toContainText(quote);
 
     await page.route("**/api/search?*", (route) => route.fulfill({ status: 503, body: "Unavailable" }), { times: 1 });
-    await page.getByRole("button", { name: "First hires", exact: true }).click();
+    await input.fill("How do I hire my first engineers?");
     await page.getByRole("button", { name: "Retry search" }).click();
     await expect(answers.getByRole("heading", { name: "How do I hire my first engineers?" })).toBeVisible();
-    await page.goto(origin + "/?" + new URLSearchParams({ q: "what flour ratio should I use for a sourdough starter" }));
+    await page.goto(origin + "/library?" + new URLSearchParams({ q: "what flour ratio should I use for a sourdough starter" }));
     await expect(page.getByText("Limited coverage in the archive")).toBeVisible();
     assert.equal(await answers.count(), 0);
-    await page.goto(origin + "/?" + new URLSearchParams({ q: question, founder: "Steve Jobs" }));
+    await page.goto(origin + "/library?" + new URLSearchParams({ q: question, founder: "Steve Jobs" }));
     await expect(answers).toBeVisible();
     const credits = await answers.locator(".ask-strip-meta strong").allTextContents();
     assert(credits.length && credits.every((credit) => credit.includes("Steve Jobs")));
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.close();
   }
-  console.log("Verified homepage questions, cited playback links, bookmarks, clipboard export, weak coverage, founder filters and retry on phone and desktop.");
+  console.log("Verified library questions, cited playback links, bookmarks, clipboard export, weak coverage, founder filters and retry on phone and desktop.");
 } finally {
   await browser.close();
 }

@@ -122,11 +122,11 @@ function notFoundMarkdown(pathname) {
   ].join("\n");
 }
 
-function homeMarkdown() {
+function homeMarkdown(path) {
   const topics = topicList();
   const handpicked = browse({ collection: "handpicked", offset: 0, limit: 12 }, SITE_ORIGIN).items;
   return [
-    "# Founder Prism — History's Greatest Founders, Organized",
+    path === "/library" ? "# Clip Library — Founder Prism" : "# Founder Prism — Give Your AI Agent a Founder's Brain",
     "",
     `> Free, searchable video library of ${clips.length.toLocaleString("en-US")} curated clips from ${people.length} founders and builders (snapshot ${snapshot}), with word-for-word timestamped transcripts and a public, zero-auth MCP server for AI agents.`,
     "",
@@ -158,6 +158,7 @@ function homeMarkdown() {
     "",
     "## Links",
     "",
+    `- [Clip Library](${SITE_ORIGIN}/library)`,
     `- [Founders Directory](${SITE_ORIGIN}/founders)`,
     `- [About Founder Prism](${SITE_ORIGIN}/about)`,
     `- [Contact](${SITE_ORIGIN}/contact)`,
@@ -168,7 +169,7 @@ function homeMarkdown() {
 }
 
 function staticRouteMarkdown(pathname) {
-  if (pathname === "/") return homeMarkdown();
+  if (pathname === "/" || pathname === "/library") return homeMarkdown(pathname);
   if (pathname === "/decisions") return ["# Decision briefs", ...decisionCases.map(c => "- [" + c.question + "](" + SITE_ORIGIN + "/decisions/" + c.id + ")")].join("\n");
   if (pathname === "/decisions/pilot") return "# Compare two answers\n\nRun the private comparison in a browser at " + SITE_ORIGIN + pathname;
   if (pathname.startsWith("/decisions/") && decisionById.has(pathname.split("/")[2])) {
@@ -197,7 +198,7 @@ function staticRouteMarkdown(pathname) {
       "",
       "Enzo Sison built Founder Prism out of three years of cutting 30-second founder interview clips while building Prism (https://design-prism.com) as a solo founder. Those 1,364 clips accumulated 22.5M+ views across Instagram and TikTok (@the_design_prism) before becoming a permanent, free, word-for-word searchable video library and public MCP server.",
       "",
-      `- Browse the library: ${SITE_ORIGIN}/`,
+      `- Browse the library: ${SITE_ORIGIN}/library`,
       `- Connect your AI agent: ${SITE_ORIGIN}/mcp`,
       `- Contact: ${SITE_ORIGIN}/contact`,
       "",
@@ -465,7 +466,7 @@ export default {
           : htmlResponse(
               head
                 ? null
-                : '<!doctype html><html lang="en"><meta charset="utf-8"><title>Topic not found — Founder Prism</title><main><h1>Topic not found</h1><a href="/#library">Browse Founder Prism</a></main></html>',
+                : '<!doctype html><html lang="en"><meta charset="utf-8"><title>Topic not found — Founder Prism</title><main><h1>Topic not found</h1><a href="/library">Browse Founder Prism</a></main></html>',
               404,
             );
       }

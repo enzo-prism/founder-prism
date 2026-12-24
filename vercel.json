@@ -99,7 +99,7 @@
       "destination": "/api/page?kind=topic&topic=:topic"
     },
     {
-      "source": "/:path(founders|about|agents|privacy|contact)",
+      "source": "/:path(library|founders|about|agents|privacy|contact)",
       "has": [
         {
           "type": "header",
@@ -119,6 +119,10 @@
         }
       ],
       "destination": "/api/page?md=1&path=/agents/:client"
+    },
+    {
+      "source": "/library",
+      "destination": "/_pages/library/index.html"
     },
     {
       "source": "/founders",
@@ -168,7 +172,7 @@
       ]
     },
     {
-      "source": "/(founders|about|agents|mcp|privacy|contact)",
+      "source": "/(library|founders|about|agents|mcp|privacy|contact)",
       "headers": [
         { "key": "vary", "value": "Accept" }
       ]

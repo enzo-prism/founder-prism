@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowUpRight, CornerDownLeft, Download, LoaderCircle, Play, X } from "lucide-react";
+import { ArrowUpRight, CornerDownLeft, Download, LoaderCircle, Play, X } from "lucide-react";
 import { MobileNavigation } from "../MobileNavigation";
-import PrismMark from "../PrismMark";
+import { SiteHeader } from "../SiteHeader";
 import { CopyBlock } from "../CopyBlock";
 import { portraitCredits } from "../portraitCredits";
 import { ConnectPicker } from "./ConnectPicker";
@@ -243,17 +243,7 @@ export default function McpPage() {
   return (
     <>
       <MobileNavigation current="mcp" />
-      <header className="site-header">
-        <div className="topbar">
-          <a className="brand" href="/">
-            <PrismMark />
-            Founder Prism.
-          </a>
-          <a className="agent-link" href="/#library">
-            <ArrowLeft size={15} /> Library
-          </a>
-        </div>
-      </header>
+      <SiteHeader current="mcp" />
       <main className="agents-page mcp-page">
         <p className="mcp-status" data-state={status.state} role="status">
           <i aria-hidden="true" />

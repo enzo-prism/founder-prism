@@ -1,23 +1,13 @@
 import { MobileNavigation } from "./MobileNavigation";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { SiteHeader } from "./SiteHeader";
+import { ArrowUpRight } from "lucide-react";
 import { portraitCredits } from "./portraitCredits";
-import PrismMark from "./PrismMark";
 
 export default function About() {
   return (
     <>
       <MobileNavigation current="about" />
-      <header className="site-header">
-        <div className="topbar">
-          <a className="brand" href="/">
-            <PrismMark />
-            Founder Prism.
-          </a>
-          <a className="agent-link" href="/#library">
-            <ArrowLeft size={15} /> Library
-          </a>
-        </div>
-      </header>
+      <SiteHeader />
       <main className="about-page agents-page">
         <h1>
           About Founder Prism
@@ -73,7 +63,7 @@ export default function About() {
           advice fits your situation.
         </p>
         <div className="about-links">
-          <a href="/#library">
+          <a href="/library">
             Browse the library <ArrowUpRight size={15} />
           </a>
           <a href="/agents">

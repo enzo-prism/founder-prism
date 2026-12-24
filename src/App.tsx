@@ -3,13 +3,11 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
-  ArrowUpRight,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Film,
   Library,
-  Plug,
   TrendingUp,
   Play,
   Search,
@@ -17,11 +15,9 @@ import {
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import Hero from "./Hero";
-import { MobileNavigation } from "./MobileNavigation";
-import QuoteReel from "./QuoteReel";
-import AgentSection from "./agents/AgentSection";
-import Mark from "./PrismMark";
+import { MobileNavigation, type LibraryDestination } from "./MobileNavigation";
+import { SiteHeader } from "./SiteHeader";
+import { SiteFooter } from "./SiteFooter";
 import { claimPrepared } from "./preparePlayback";
 import { useSafariStandby } from "./useSafariStandby";
 import { usesMobilePlayer } from "./mobilePlayer";
@@ -43,8 +39,7 @@ import type { Clip } from "./types";
 import { matchesSource, mostViewedSource } from "../shared/popularity.mjs";
 import { displayTitle, everyoneClips } from "./discovery";
 import { companies } from "./companyCredits";
-import { analyticsEnabled, requestConsentChoice, track } from "./analytics";
-import "./App.css";
+import { track } from "./analytics";
 
 const number = (n: number) => n.toLocaleString("en-US");
 const fold = (s: string) =>
@@ -82,10 +77,11 @@ type HomeShelvesPayload = {
   clips: Clip[];
 };
 const readParams = () => new URLSearchParams(window.location.search);
+// The library lives at /library. An open clip uses its permanent address,
+// /?clip=<id>, so a copied link or a reload gets the clip's own page.
 function navigate(
   params: URLSearchParams,
   replace = false,
-  hash = "",
   fromCard = false,
   announce = true,
 ) {
@@ -93,7 +89,7 @@ function navigate(
   window.history[replace ? "replaceState" : "pushState"](
     fromCard ? { fromCard: true } : null,
     "",
-    window.location.pathname + (s ? "?" + s : "") + hash,
+    (params.has("clip") ? "/" : "/library") + (s ? "?" + s : ""),
   );
   if (announce) window.dispatchEvent(new Event("popstate"));
 }
@@ -140,8 +136,7 @@ export default function App() {
   const directoryInput = useRef<HTMLInputElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const startInLibrary = useRef(
-    location.hash === "#library" ||
-      location.hash === "#search" ||
+    location.hash === "#search" ||
       ["founder", "q", "category", "platform", "topic"].some((key) =>
         readParams().has(key),
       ),
@@ -149,7 +144,7 @@ export default function App() {
   useEffect(() => {
     if (
       data.length &&
-      (startInLibrary.current || location.hash === "#library")
+      startInLibrary.current
     ) {
       startInLibrary.current = false;
       section.current?.scrollIntoView({ block: "start", behavior: "instant" });
@@ -492,13 +487,6 @@ export default function App() {
       section.current?.scrollIntoView({ block: "start", behavior: "instant" }),
     );
   }
-  function askQuestion(question: string) {
-    navigate(new URLSearchParams({ q: question }), false, "#library");
-    setPage(1);
-    setShowPeople(false);
-    scrollToLibrary();
-    requestAnimationFrame(() => section.current?.focus({ preventScroll: true }));
-  }
   function selectPerson(name: string) {
     if (name) track("select_founder", { founder: name });
     initialFocus.current = null;
@@ -519,18 +507,22 @@ export default function App() {
     initialFocus.current = null;
     const p = new URLSearchParams();
     if (id) p.set("topic", id);
-    navigate(p, false, "#library");
+    navigate(p, false);
     setShowPeople(false);
     setPage(1);
     scrollToLibrary();
   }
   function showPopular() {
     track("select_popular");
-    navigate(new URLSearchParams({ category: "popular" }), false, "#library");
+    navigate(new URLSearchParams({ category: "popular" }), false);
     setPage(1);
     scrollToLibrary();
   }
-  function view(v: "home" | "library" | "search") {
+  function view(v: LibraryDestination) {
+    if (v === "home") {
+      location.href = "/";
+      return;
+    }
     if (v === "search") {
       // Focus inside the tap so phones raise the keyboard.
       const input = searchInput.current;
@@ -542,14 +534,10 @@ export default function App() {
       scrollToLibrary();
       return;
     }
-    navigate(new URLSearchParams(), false, v === "library" ? "#library" : "");
+    navigate(new URLSearchParams());
     setShowPeople(false);
     setPage(1);
-    if (v === "library") scrollToLibrary();
-    else {
-      startInLibrary.current = false;
-      window.scrollTo(0, 0);
-    }
+    scrollToLibrary();
   }
   function open(id: string, at?: number, announce = true) {
     initialFocus.current = document.activeElement as HTMLElement;
@@ -558,7 +546,7 @@ export default function App() {
     p.set("clip", id);
     if (at === undefined) p.delete("t");
     else p.set("t", String(at));
-    navigate(p, false, "", true, announce);
+    navigate(p, false, true, announce);
   }
   function playClip(id: string, at?: number) {
     const start = performance.now();
@@ -590,7 +578,7 @@ export default function App() {
     const p = readParams();
     p.set("clip", id);
     p.delete("t");
-    const go = () => navigate(p, true, "", !!window.history.state?.fromCard);
+    const go = () => navigate(p, true, !!window.history.state?.fromCard);
     if (!expand || !usesMobilePlayer()) return go();
     flushSync(go);
     expandPlayer.current?.();
@@ -602,7 +590,7 @@ export default function App() {
     if (window.history.state?.fromCard && initialFocus.current) {
       window.history.back();
     } else {
-      navigate(p, true, "#library");
+      navigate(p, true);
       scrollToLibrary();
     }
   }
@@ -668,50 +656,14 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#library">
-        Skip to library
+        Skip to clips
       </a>
       <MobileNavigation
-        quietHero={!failed}
-        current={
-          location.hash === "#search"
-            ? "search"
-            : location.hash === "#library" || filters
-              ? "library"
-              : "home"
-        }
+        current={location.hash === "#search" ? "search" : "library"}
         onNavigate={view}
       />
-      <header className="site-header">
-        <div className="topbar">
-          <a
-            href="/"
-            className="brand"
-            onClick={(e) => {
-              e.preventDefault();
-              view("home");
-            }}
-          >
-            <Mark /> Founder Prism<span className="brand-dot">.</span>
-          </a>
-          <nav aria-label="Main navigation">
-            <button className="current" onClick={() => view("library")}>
-              Library
-            </button>
-            <a className="agent-link" href="/mcp">
-              <Plug size={15} />
-              MCP
-            </a>
-          </nav>
-        </div>
-      </header>
-      <main>
-        {!failed && (
-          <>
-            <Hero onAsk={askQuestion} />
-            <QuoteReel modalOpen={params.has("clip")} openClip={playClip} />
-            {!phone && <AgentSection />}
-          </>
-        )}
+      <SiteHeader current="library" onLibrary={() => view("library")} />
+      <main className="library-page">
         {failed ? (
           <div className="empty">
             <h1>Library unavailable</h1>
@@ -731,16 +683,21 @@ export default function App() {
             >
               <div className="archive-top">
                 <div>
-                  <h2>
+                  <h1>
                     {selected ||
                       topicMeta?.title ||
                       (popular
                         ? "Popular clips"
                         : allClips
                           ? "All clips"
-                          : "Clip library")}
+                          : "The library")}
                     <span className="heading-period">.</span>
-                  </h2>
+                  </h1>
+                  {curated && (
+                    <p className="library-line">
+                      Short clips of founders saying the thing that mattered. Search them the way you’d ask a friend.
+                    </p>
+                  )}
                   {popular && (
                     <p className="popular-rule">
                       50,000+ views on an Instagram or TikTok post
@@ -920,7 +877,7 @@ export default function App() {
                   />
                   <a
                     className="full-archive-link"
-                    href="/?view=all#library"
+                    href="/library?view=all"
                     onClick={(event) => {
                       if (
                         event.metaKey ||
@@ -931,10 +888,7 @@ export default function App() {
                         return;
                       event.preventDefault();
                       navigate(
-                        new URLSearchParams({ view: "all" }),
-                        false,
-                        "#library",
-                      );
+                        new URLSearchParams({ view: "all" }));
                       setPage(1);
                       scrollToLibrary();
                     }}
@@ -993,7 +947,7 @@ export default function App() {
                   {curated && (
                     <a
                       className="full-archive-link"
-                      href="/?view=all#library"
+                      href="/library?view=all"
                       onClick={(event) => {
                         if (
                           event.metaKey ||
@@ -1004,10 +958,7 @@ export default function App() {
                           return;
                         event.preventDefault();
                         navigate(
-                          new URLSearchParams({ view: "all" }),
-                          false,
-                          "#library",
-                        );
+                          new URLSearchParams({ view: "all" }));
                         setPage(1);
                         scrollToLibrary();
                       }}
@@ -1116,36 +1067,8 @@ export default function App() {
             )}
           </>
         )}
-        {phone && !failed && data.length > 0 && <AgentSection />}
       </main>
-      <footer>
-        <span className="footer-brand">
-          <Mark />
-          Founder Prism
-        </span>
-        <div>
-          <a href="/founders">Founders</a>
-          <a href="/mcp">MCP</a>
-          <a href="/agents">Agents</a>
-          <a href="/about">About</a>
-          <a href="/contact">Contact</a>
-          <a href="/privacy">Privacy</a>
-          <a href="https://www.instagram.com/the_design_prism/">
-            Instagram <ArrowUpRight />
-          </a>
-          <a href="https://www.tiktok.com/@the_design_prism">
-            TikTok <ArrowUpRight />
-          </a>
-          <a href="https://github.com/enzo-prism/founder-prism">
-            GitHub <ArrowUpRight />
-          </a>
-          {analyticsEnabled && (
-            <button type="button" className="footer-privacy" onClick={requestConsentChoice}>
-              Privacy choices
-            </button>
-          )}
-        </div>
-      </footer>
+      <SiteFooter />
       {playerClip && (
         <ClipDialog
           key={playerClip.id + (active && Number(params.get("t")) > 0 ? "/at" : "")}

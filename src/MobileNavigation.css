@@ -37,7 +37,12 @@
     backdrop-filter: blur(16px) saturate(1.5);
     -webkit-backdrop-filter: blur(16px) saturate(1.5);
   }
-  .mobile-bar[data-tucked="true"]:not(:focus-within) { translate: 0 -100%; }
+  .mobile-bar[data-tucked="true"]:not(:focus-within) {
+    translate: 0 -100%;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
   .mobile-bar[data-quiet="true"]:not(:focus-within) { opacity: 0; pointer-events: none; }
   .menu-trigger { transition: opacity 160ms ease, background-color 160ms ease, scale 160ms ease; }
   .menu-trigger:active { background: #222; scale: 0.94; }
@@ -130,7 +135,8 @@
     height: auto;
     padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left));
     border-top: 1px solid #1f1f1f;
-    background: #080808;
+    /* Not fully opaque: Chrome can otherwise cull the wrong edge of the canvas behind it. */
+    background: rgb(8 8 8 / 0.97);
   }
   .tab-bar a, .tab-bar .tab-more {
     position: relative;

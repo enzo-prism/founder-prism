@@ -1,0 +1,8 @@
+/* Host Grotesk, SIL Open Font License 1.1 (host-grotesk-LICENSE.txt). */
+@font-face {
+  font-family: "Host Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 800;
+  src: url("./host-grotesk-latin-wght-normal.woff2") format("woff2-variations");
+}

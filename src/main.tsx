@@ -1,7 +1,8 @@
 import { StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
-import App from "./App.tsx";
+import "./fonts/fonts.css";
+import "./App.css";
 import {
   About,
   Decisions,
@@ -9,6 +10,8 @@ import {
   Contact,
   FounderPage,
   Founders,
+  Home,
+  Library,
   McpPage,
   Privacy,
   TopicPage,
@@ -19,6 +22,7 @@ import { trackPointer } from "./pointer";
 import { initAnalytics } from "./analytics";
 import { ConsentBanner } from "./ConsentBanner";
 import "./polish.css";
+import "./theme.css";
 
 trackPointer();
 
@@ -41,24 +45,36 @@ function syncDocumentMeta(pathname: string) {
   if (canonical) canonical.href = meta.canonical;
 }
 
-const path = location.pathname.replace(/\/$/, "");
+let path = location.pathname.replace(/\/$/, "");
 const agentId = (Object.keys(agentNames) as AgentId[]).find(
   (id) => path === "/agents/" + id,
 );
 const founderSlug = path.startsWith("/founders/") ? path.slice("/founders/".length) : "";
 const topicId = path.startsWith("/topics/") ? path.slice("/topics/".length) : "";
-const legacy = new URL(location.href);
-if (!path && legacy.searchParams.get("view") === "saved") {
-  legacy.searchParams.delete("view");
-  legacy.hash = "library";
-  history.replaceState(null, "", legacy);
+// The library used to live on the homepage. Its old addresses still open it;
+// /?clip=<id> stays put because it is each clip's permanent page.
+const url = new URL(location.href);
+const LIBRARY_PARAMS = ["q", "founder", "topic", "category", "platform", "view"];
+if (
+  !path &&
+  !url.searchParams.has("clip") &&
+  (LIBRARY_PARAMS.some((key) => url.searchParams.has(key)) ||
+    url.hash === "#library" ||
+    url.hash === "#search")
+) {
+  if (url.searchParams.get("view") === "saved") url.searchParams.delete("view");
+  if (url.hash === "#library") url.hash = "";
+  url.pathname = "/library";
+  history.replaceState(null, "", url);
+  path = "/library";
 }
+const inLibrary = path === "/library" || (!path && url.searchParams.has("clip"));
 // Server-rendered clip, founder, and topic pages arrive with their own title
 // and canonical URL, so preserve them.
 if (
   !founderSlug &&
   !topicId &&
-  (path || !legacy.searchParams.has("clip"))
+  (path || !url.searchParams.has("clip"))
 ) {
   syncDocumentMeta(path || "/");
 }
@@ -86,8 +102,10 @@ createRoot(document.getElementById("root")!).render(
         <McpPage />
       ) : agentPage ? (
         <Agents client={agentId} />
+      ) : inLibrary ? (
+        <Library />
       ) : (
-        <App />
+        <Home />
       )}
     </Suspense>
     <ConsentBanner />

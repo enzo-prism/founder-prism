@@ -1,27 +1,17 @@
 import { MobileNavigation } from "./MobileNavigation";
-import Mark from "./PrismMark";
+import { SiteHeader } from "./SiteHeader";
 import { AgentLinks } from "./AgentLinks";
 import type { AgentId } from "./agentClients";
 import { AgentSetup } from "./AgentSetup";
 import { CopyBlock } from "./CopyBlock";
 import { ConnectPicker } from "./mcp/ConnectPicker";
-import { ArrowLeft, ArrowRight, ArrowUpRight, FileJson, Plug } from "lucide-react";
+import { ArrowRight, ArrowUpRight, FileJson, Plug } from "lucide-react";
 export default function Agents({ client }: { client?: AgentId }) {
   const endpoint = location.origin + "/mcp";
   return (
     <>
       <MobileNavigation current="agents" />
-      <header className="site-header">
-        <div className="topbar">
-          <a href="/" className="brand">
-            <Mark />
-            Founder Prism.
-          </a>
-          <a href={client ? "/agents" : "/#library"} className="agent-link">
-            <ArrowLeft size={15} /> {client ? "All agent guides" : "Library"}
-          </a>
-        </div>
-      </header>
+      <SiteHeader current="mcp" />
       {client ? (
         <AgentSetup id={client} />
       ) : (

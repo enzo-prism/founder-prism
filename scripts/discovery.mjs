@@ -15,6 +15,7 @@ const watchLink = clip => link("/?clip=" + clip.id, lessonOf(clip) || clip.title
 const list = items => "<ul>" + items.map(item => "<li>" + item + "</li>").join("") + "</ul>";
 const nav = [
   link("/", "Founder Prism"),
+  link("/library", "Clip library"),
   link("/decisions", "Decision briefs"),
   link("/founders", "Founders and clips"),
   link("/mcp", "MCP Server & API"),
@@ -80,7 +81,7 @@ function siteGraph() {
         publisher: { "@id": SITE_ORIGIN + "/#organization" },
         potentialAction: {
           "@type": "SearchAction",
-          target: SITE_ORIGIN + "/?q={search_term_string}",
+          target: SITE_ORIGIN + "/library?q={search_term_string}",
           "query-input": "required name=search_term_string",
         },
       },
@@ -129,9 +130,10 @@ function siteGraph() {
 // React replaces this subtree on mount; both clients receive the same response.
 export function discoveryHtml(html, meta) {
   let content = "";
-  if (meta.path === "/") {
+  if (meta.path === "/" || meta.path === "/library") {
     const topicLinks = topicData.topics.map(t => link("/topics/" + t.id, t.title));
     content =
+      (meta.path === "/" ? "<p>" + link("/mcp#connect", "Connect your agent") + " · " + link("/library", "Browse the clip library") + "</p>" : "") +
       "<h2>Topics</h2>" +
       list(topicLinks) +
       "<h2>Handpicked clips</h2>" +

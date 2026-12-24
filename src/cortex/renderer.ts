@@ -1,4 +1,5 @@
-// Live ASCII cortex for the homepage hero.
+// Live ASCII film behind the homepage. The same 20,484 cortex points play every
+// scene: the brain, a warp tunnel of voices, light through a prism and an orbit.
 //
 // Pipeline (WebGL2):
 //   1. scene   – the fsaverage5 cortex and its effects are drawn as points into a
@@ -14,7 +15,8 @@
 // Story: white light enters from the left, splits in a prism, and the spectrum
 // assembles into the cortex. Afterwards new "insights" travel the same path and
 // fire synaptic waves where they land. The pointer tilts the brain and lights
-// what it looks at; a click fires a wave.
+// what it looks at; a click fires a wave. The page sets the current shapes, how
+// far one has turned into the next, and the camera with setScene().
 
 const RAMPS = [" .:;=+*ox%#@", " .:+*#", " .-=+#"] as const;
 const ATLAS_COLUMNS = 12;
@@ -23,7 +25,7 @@ const STREAM_SLOTS = 2;
 const STREAM_POINTS = 280;
 const STAR_POINTS = 260;
 const ORBIT_POINTS = 340;
-const PRISM_POINTS = 150;
+const PRISM_POINTS = 420;
 const BEAM_POINTS = 180;
 
 // Timeline of the opening sequence, in seconds.
@@ -34,6 +36,29 @@ export const INTRO = {
   flight: 1.2,
   wake: 2.55,
   done: 3.4,
+};
+
+// Shapes the cortex points can take.
+export const SHAPE = { brain: 0, tunnel: 1, light: 2, orbit: 3 } as const;
+
+/** Positions are fractions of the frame, from -1 to 1, with y up. */
+export type Scene = {
+  from: number;
+  to: number;
+  /** 0 is `from`, 1 is `to`. */
+  mix: number;
+  /** Distance travelled down the tunnel. */
+  fly: number;
+  /** Rotation of the orbit, in radians. */
+  spin: number;
+  scale: number;
+  center: [number, number];
+  prism: [number, number];
+  prismScale: number;
+  prismGlow: number;
+  orbit: [number, number, number, number];
+  /** Overall brightness, so text can sit on top. */
+  level: number;
 };
 
 const SHARED = /* glsl */ `
@@ -77,9 +102,99 @@ uniform float uIntro;
 uniform float uFoldScale;
 uniform float uPointSize;
 uniform vec4 uPulse[${PULSES}];
+uniform vec3 uShape; // from, to, mix
+uniform float uFly;
+uniform float uSpin;
+uniform vec4 uRing;
+uniform vec2 uHalf; // half the frame, in view units
 out vec4 vData;
 
+const float TAU = 6.28318;
+float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+
+// A point's place and look in one shape.
+struct Look { vec3 p; float lum; float energy; float hue; float set; float size; };
+
+// Streaks of light rushing past the camera.
+Look tunnel(float id) {
+  float ray = floor(id / 7.0);
+  float along = mod(id, 7.0);
+  float d = fract(hash(ray + 0.3) - uFly - uTime * 0.012 + along * 0.006);
+  float z = mix(0.05, 1.0, d);
+  float angle = hash(ray + 7.1) * TAU + uFly * 0.35;
+  float radius = 0.17 + 0.5 * sqrt(hash(ray + 3.7));
+  vec2 xy = vec2(cos(angle), sin(angle)) * radius * 0.62 / z;
+  xy.x *= max(uHalf.x, 1.0);
+  xy.y *= max(uHalf.y * 0.85, 1.0);
+  float near = 1.0 - d;
+  float tail = 1.0 - along / 8.0;
+  float spark = step(0.8, hash(ray + 11.0));
+  Look o;
+  o.p = vec3(xy, -1.0 + near);
+  o.lum = (0.1 + 1.25 * near * near) * tail * smoothstep(1.0, 0.9, d);
+  o.energy = clamp(spark + near * 0.8, 0.0, 1.0);
+  o.hue = fract(angle / TAU + 0.1);
+  o.set = near > 0.75 ? 1.0 : 2.0;
+  o.size = 1.0 + floor(near * near * 3.4);
+  return o;
+}
+
+// White light enters on the left, leaves the prism as a spectrum.
+Look light(float id) {
+  float seed = hash(id + 1.7);
+  float beam = step(seed, 0.2);
+  float u = fract(hash(id + 5.1) + uTime * mix(0.09, 0.34, beam));
+  Look o;
+  if (beam > 0.5) {
+    vec3 start = vec3(-uHalf.x * 1.05, uPrism.y + 0.05 * uHalf.y, 0.0);
+    o.p = mix(start, uPrism, u);
+    o.p.y += (hash(id + 2.2) - 0.5) * 0.035;
+    o.lum = 0.55 + 0.45 * pow(0.5 + 0.5 * sin(u * 40.0 - uTime * 6.0), 3.0);
+    o.energy = 0.04;
+    o.hue = 0.0;
+    o.set = 3.0;
+  } else {
+    float band = floor(hash(id + 9.4) * 9.0);
+    float hue = (band + (hash(id + 4.9) - 0.5) * 0.55 + 0.5) / 9.0;
+    float angle = (0.5 - hue) * 0.95;
+    float reach = u * u * 0.4 + u * 0.6;
+    o.p = uPrism + vec3(cos(angle), sin(angle), 0.0) * (0.08 + reach * uHalf.x * 1.5);
+    o.lum = (1.1 - 0.4 * u) * (0.72 + 0.28 * sin(u * 26.0 - uTime * 4.0 + band));
+    o.energy = 1.0;
+    o.hue = clamp(hue, 0.0, 1.0);
+    o.set = 2.0;
+  }
+  o.size = beam > 0.5 ? 1.0 : 1.0 + step(u, 0.45);
+  return o;
+}
+
+// A ring of light with particles running round it.
+Look orbit(float id) {
+  float a = hash(id + 2.9) * TAU + uTime * 0.07 + uSpin;
+  float b = hash(id + 8.3) * TAU;
+  float spread = pow(hash(id + 6.1), 2.6);
+  float tube = 0.03 + spread * 0.34;
+  float r = 1.0 + cos(b) * tube;
+  Look o;
+  o.p = vec3(uRing.xy + vec2(cos(a), sin(a)) * uRing.zw * r, -sin(a) * 0.6 + sin(b) * tube);
+  float comet = pow(0.5 + 0.5 * cos(a * 3.0 - uTime * 0.9), 14.0);
+  o.lum = (1.0 - spread * 0.85) * (0.55 + 0.25 * -sin(a) + 0.7 * comet);
+  o.energy = clamp(0.35 + comet, 0.0, 1.0);
+  o.hue = 0.5 + 0.5 * sin(a + uTime * 0.2);
+  o.set = spread < 0.2 ? 1.0 : 2.0;
+  o.size = 1.0;
+  return o;
+}
+
+Look shape(float kind, float id, Look brain) {
+  if (kind < 0.5) return brain;
+  if (kind < 1.5) return tunnel(id);
+  if (kind < 2.5) return light(id);
+  return orbit(id);
+}
+
 void main() {
+  float id = float(gl_VertexID);
   vec3 view = uView * aPos + uCenter;
   vec3 normal = normalize(uView * aNormal);
   vec4 clip = toClip(view);
@@ -108,6 +223,12 @@ void main() {
   float fringe = pow(rim, 3.0) * 0.18;
   energy += fringe;
   hueSum += fringe * smoothstep(-0.55, 0.55, normal.x + clip.x * 0.35);
+
+  // A slow spectrum drifts across the folds.
+  float drift = sin(view.x * 1.7 + view.y * 1.1 - uTime * 0.35);
+  float wash = 0.34 * smoothstep(0.05, 1.0, drift) * (0.4 + highlight);
+  energy += wash;
+  hueSum += wash * clamp(0.5 + view.x * 0.42 - view.y * 0.3, 0.0, 1.0);
 
   // Synaptic waves.
   for (int i = 0; i < ${PULSES}; i++) {
@@ -164,10 +285,36 @@ void main() {
     lum += settle * 0.35;
   }
 
+  float hue = energy > 0.0 ? clamp(hueSum / energy, 0.0, 1.0) : 0.0;
+  energy = clamp(energy, 0.0, 1.0);
+  float size = uPointSize;
+
+  // Any other shape, and the flight between two.
+  if (uShape.x + uShape.y > 0.0) {
+    Look brain = Look(view, lum, energy, hue, glyphSet, uPointSize);
+    Look a = shape(uShape.x, id, brain);
+    Look b = shape(uShape.y, id, brain);
+    float order = hash(id + 0.5);
+    float k = smoothstep(0.0, 1.0, clamp(uShape.z * 1.6 - order * 0.6, 0.0, 1.0));
+    float air = 4.0 * k * (1.0 - k);
+    vec3 p = mix(a.p, b.p, k);
+    vec3 swirl = vec3(
+      sin(p.y * 3.1 + uTime * 0.5 + order * 5.0),
+      cos(p.x * 2.7 - uTime * 0.4 + order * 5.0),
+      0.0);
+    p += swirl * air * 0.16;
+    clip = toClip(p);
+    lum = mix(a.lum, b.lum, k) + air * 0.18;
+    energy = clamp(mix(a.energy, b.energy, k) + air * 0.6, 0.0, 1.0);
+    hue = mix(mix(a.hue, b.hue, k), order, air * 0.7);
+    glyphSet = air > 0.15 ? 2.0 : k < 0.5 ? a.set : b.set;
+    size = air > 0.15 ? 1.0 : k < 0.5 ? a.size : b.size;
+    if (lum < 0.015) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+  }
+
   gl_Position = clip;
-  gl_PointSize = uPointSize;
-  float e = clamp(energy, 0.0, 1.0);
-  vData = vec4(clamp(lum, 0.0, 1.0), e, energy > 0.0 ? clamp(hueSum / energy, 0.0, 1.0) : 0.0, glyphSet / 3.0);
+  gl_PointSize = size;
+  vData = vec4(clamp(lum, 0.0, 1.0), energy, hue, glyphSet / 3.0);
 }`;
 
 const FX_VS = /* glsl */ `#version 300 es
@@ -181,6 +328,9 @@ uniform float uBeam;
 uniform float uPrismGlow;
 uniform vec4 uStream[${STREAM_SLOTS}];   // target view position, start time
 uniform vec4 uOrbit[3];                  // radius, incline, roll, speed
+uniform float uBrain;      // how much of the brain scene is showing
+uniform float uScale;
+uniform float uPrismScale;
 out vec4 vData;
 
 void hide() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; }
@@ -218,22 +368,23 @@ void main() {
     ring = vec3(ring.x, ring.y * ci - ring.z * si, ring.y * si + ring.z * ci);
     float cr = cos(o.z), sr = sin(o.z);
     ring = vec3(ring.x * cr - ring.y * sr, ring.x * sr + ring.y * cr, ring.z);
-    p = ring + uCenter;
+    p = ring * uScale + uCenter;
     float head = mod(b - uTime * o.w * 0.55 - a * 2.1, 6.28318);
     float comet = exp(-head * 3.2) + exp(-(6.28318 - head) * 40.0);
     float tick = step(0.85, fract(b / 6.28318 * ${ORBIT_POINTS}.0 / 7.0));
-    lum = (0.2 + 0.08 * tick + 0.85 * comet) * fadeIn;
+    lum = (0.2 + 0.08 * tick + 0.85 * comet) * fadeIn * uBrain;
     energy = comet * 0.85;
     hue = a * 0.5;
     if (lum < 0.03) { hide(); return; }
   } else if (kind < 2.5) {
     // The prism: a glyph triangle that flares when light passes through.
-    p = uPrism + aPos;
+    p = uPrism + aPos * uPrismScale;
     lum = 0.3 + 0.7 * uPrismGlow;
     energy = 0.55 + 0.45 * uPrismGlow;
     hue = b;
     glyphSet = 1.0;
     lum *= smoothstep(0.0, ${INTRO.beam.toFixed(2)} + 0.25, uIntro);
+    if (uPrismScale < 0.02) { hide(); return; }
   } else if (kind < 3.5) {
     // The incoming beam: dashes flowing toward the prism.
     p = mix(vec3(uBeamStart, uPrism.y, uPrism.z), uPrism, b);
@@ -390,6 +541,7 @@ uniform vec2 uCanvas;
 uniform float uFringe;
 uniform float uSplit;
 uniform float uBloomStrength;
+uniform float uLevel;
 uniform vec4 uFade; // left, right, top, bottom edge fade widths in uv
 out vec4 color;
 void main() {
@@ -412,7 +564,7 @@ void main() {
   c += bloom;
   float edge = smoothstep(0.0, uFade.x, uv.x) * smoothstep(1.0, 1.0 - uFade.y, uv.x)
              * smoothstep(1.0, 1.0 - uFade.z, uv.y) * smoothstep(0.0, uFade.w, uv.y);
-  c *= edge;
+  c *= edge * uLevel;
   color = vec4(c, min(1.0, max(c.r, max(c.g, c.b))));
 }`;
 
@@ -499,6 +651,8 @@ export class CortexRenderer {
   private grid = { cols: 1, rows: 1 };
   private size = { width: 1, height: 1, dpr: 1, cell: 6 };
   private frame = 0;
+  private quality = 1;
+  private slow = 0;
   private running = false;
   private time = 0;
   private last = 0;
@@ -515,7 +669,11 @@ export class CortexRenderer {
   private random = seeded(20261127);
   private random2 = seeded(7);
   private projection = { x: 1, y: 1, aspect: 1 };
-  private layout = { center: [0.2, -0.02, 0] as number[], prism: [-1.55, 0.0, 0.25] as number[], beamStart: -3.4 };
+  private layout = { center: [0, 0, 0], prism: [0, 0, 0.25], beamStart: -2, orbit: [0, 0, 1, 1], half: [1, 1] };
+  private scenery: Scene = {
+    from: 0, to: 0, mix: 0, fly: 0, spin: 0, scale: 1,
+    center: [0, 0], prism: [-0.5, 0], prismScale: 1, prismGlow: 0, orbit: [0, 0, 0.6, 0.6], level: 1,
+  };
   angles = { yaw: 1.32, lift: 0.3, roll: -0.08 };
   onFrame?: (time: number) => void;
 
@@ -722,8 +880,9 @@ export class CortexRenderer {
     const rect = this.canvas.getBoundingClientRect();
     const width = Math.max(1, rect.width);
     const height = Math.max(1, rect.height);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cell = Math.min(5.6, Math.max(4.2, Math.min(width / 150, height / 80)));
+    // Full-window canvas: cap the pixels so large, dense screens stay smooth.
+    const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(5.2e6 / (width * height))) * this.quality;
+    const cell = Math.min(6.4, Math.max(4.4, Math.min(width / 200, height / 110)));
     const changed =
       Math.abs(width - this.size.width) > 0.5 ||
       Math.abs(height - this.size.height) > 0.5 ||
@@ -740,10 +899,7 @@ export class CortexRenderer {
     // Fit the cortex (about ±1.05 units) and its orbits into the frame.
     const fit = Math.min(1.08, aspect / (aspect < 1.3 ? 1.45 : 1.75));
     this.projection = { x: fit / aspect, y: fit, aspect };
-    const narrow = aspect < 1.3;
-    this.layout = narrow
-      ? { center: [0.3, -0.02, 0], prism: [-aspect / fit + 0.42, 0.02, 0.25], beamStart: -aspect / fit - 0.3 }
-      : { center: [0.3, -0.02, 0], prism: [-1.22, 0.0, 0.25], beamStart: -aspect / fit - 0.3 };
+    this.place();
     this.createAtlas();
     this.release(this.scene);
     this.release(this.cells);
@@ -759,6 +915,26 @@ export class CortexRenderer {
     this.bloomA = this.target(bw, bh, gl.LINEAR);
     this.bloomB = this.target(bw, bh, gl.LINEAR);
     if (!this.running) this.render();
+  }
+
+  /** Point the film at a moment. Drawn on the next frame. */
+  setScene(scene: Scene) {
+    this.scenery = scene;
+    // Someone already reading should not wait for the opening.
+    if (scene.mix > 0 || scene.to > 0) this.intro = Math.max(this.intro, INTRO.done);
+    this.place();
+  }
+
+  private place() {
+    const { center, prism, orbit } = this.scenery;
+    const half = [1 / this.projection.x, 1 / this.projection.y];
+    this.layout = {
+      center: [center[0] * half[0], center[1] * half[1], 0],
+      prism: [prism[0] * half[0], prism[1] * half[1], 0.25],
+      beamStart: -half[0] - 0.2,
+      orbit: [orbit[0] * half[0], orbit[1] * half[1], orbit[2] * half[0], orbit[3] * half[1]],
+      half,
+    };
   }
 
   // Pointer position in CSS pixels relative to the canvas.
@@ -800,6 +976,7 @@ export class CortexRenderer {
     m[0] = r2[0]; m[1] = u2[0]; m[2] = forward[0];
     m[3] = r2[1]; m[4] = u2[1]; m[5] = forward[1];
     m[6] = r2[2]; m[7] = u2[2]; m[8] = forward[2];
+    for (let i = 0; i < 9; i++) m[i] *= this.scenery.scale;
     return m;
   }
 
@@ -871,6 +1048,10 @@ export class CortexRenderer {
     return true;
   }
 
+  private get brainOnly() {
+    return this.scenery.from === SHAPE.brain && (this.scenery.to === SHAPE.brain || this.scenery.mix <= 0);
+  }
+
   private schedule() {
     const t = this.time;
     if (this.intro < INTRO.done) {
@@ -886,7 +1067,7 @@ export class CortexRenderer {
       this.pulseAt(this.frontVertex());
       this.nextAmbient = t + 2.6 + this.random() * 2.6;
     }
-    if (t > this.nextStream) {
+    if (t > this.nextStream && this.brainOnly && this.scenery.scale < 1.15) {
       const active = this.streams.filter((s) => s.target >= 0 && !s.landed);
       if (active.length < STREAM_SLOTS) {
         this.streams.push({ target: this.frontVertex(60), start: t, landed: false });
@@ -913,6 +1094,7 @@ export class CortexRenderer {
       if (!this.running) return;
       const dt = Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
+      this.pace(dt);
       this.time += dt;
       this.intro += dt;
       this.step(dt);
@@ -921,6 +1103,15 @@ export class CortexRenderer {
       this.frame = requestAnimationFrame(loop);
     };
     this.frame = requestAnimationFrame(loop);
+  }
+
+  // Slower graphics chips get fewer pixels, in two steps, instead of a stutter.
+  private pace(dt: number) {
+    this.slow = dt > 0.026 ? this.slow + 1 : Math.max(0, this.slow - 2);
+    if (this.slow < 45 || this.quality < 0.5) return;
+    this.slow = 0;
+    this.quality *= 0.7;
+    this.resize();
   }
 
   // Jump to a moment (used by visual tests).
@@ -977,7 +1168,13 @@ export class CortexRenderer {
     const gl = this.gl;
     if (!this.scene || !this.cells || !this.glyphs || !this.bloomA || !this.bloomB) return;
     const matrix = this.view(this.time);
-    const { beam, glow } = this.beamLevel();
+    const level = this.beamLevel();
+    const scene = this.scenery;
+    const showing = (shape: number) =>
+      (scene.from === shape ? 1 - scene.mix : 0) + (scene.to === shape ? scene.mix : 0);
+    const brain = showing(SHAPE.brain);
+    const beam = level.beam * brain;
+    const glow = Math.max(level.glow * brain, scene.prismGlow);
     const { cortex, fx, cells, ascii, blur, output } = this.programs;
 
     // 1. Scene.
@@ -989,7 +1186,7 @@ export class CortexRenderer {
     gl.depthFunc(gl.LESS);
     gl.disable(gl.BLEND);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const pointSize = 3;
+    const pointSize = Math.min(8, Math.round(3 * Math.max(1, scene.scale * 0.95)));
     const shared = (program: Program) => {
       gl.useProgram(program.program);
       gl.uniformMatrix3fv(program.uniform("uView"), false, matrix);
@@ -1011,6 +1208,12 @@ export class CortexRenderer {
     shared(cortex);
     gl.uniform1f(cortex.uniform("uFoldScale"), this.cortex.foldLimit);
     gl.uniform4fv(cortex.uniform("uPulse"), this.pulses);
+    const moving = scene.mix > 0 ? scene : { ...scene, to: scene.from };
+    gl.uniform3f(cortex.uniform("uShape"), moving.from, moving.to, scene.mix);
+    gl.uniform1f(cortex.uniform("uFly"), scene.fly);
+    gl.uniform1f(cortex.uniform("uSpin"), scene.spin);
+    gl.uniform4fv(cortex.uniform("uRing"), this.layout.orbit);
+    gl.uniform2fv(cortex.uniform("uHalf"), this.layout.half);
     gl.bindVertexArray(this.cortexVao);
     gl.drawArrays(gl.POINTS, 0, this.cortex.count);
 
@@ -1018,6 +1221,9 @@ export class CortexRenderer {
     gl.uniform1f(fx.uniform("uPointSize"), 1);
     gl.uniform1f(fx.uniform("uBeam"), beam);
     gl.uniform1f(fx.uniform("uPrismGlow"), glow);
+    gl.uniform1f(fx.uniform("uBrain"), brain * Math.max(0, 1 - Math.max(0, scene.scale - 1) * 1.6));
+    gl.uniform1f(fx.uniform("uScale"), scene.scale);
+    gl.uniform1f(fx.uniform("uPrismScale"), scene.prismScale);
     const streamData = new Float32Array(STREAM_SLOTS * 4).fill(-1);
     let slot = 0;
     for (const stream of this.streams) {
@@ -1098,8 +1304,8 @@ export class CortexRenderer {
     gl.uniform1f(output.uniform("uFringe"), (6 + introFringe * 3 + glow * 5) * this.size.dpr);
     gl.uniform1f(output.uniform("uSplit"), (introFringe * 0.6 + glow * 0.4) * this.size.dpr);
     gl.uniform1f(output.uniform("uBloomStrength"), 0.95 + glow * 0.6);
-    const narrow = this.projection.aspect < 1.3;
-    gl.uniform4f(output.uniform("uFade"), narrow ? 0.04 : 0.1, 0.05, 0.06, 0.08);
+    gl.uniform1f(output.uniform("uLevel"), scene.level);
+    gl.uniform4f(output.uniform("uFade"), 0.02, 0.02, 0.02, 0.02);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 

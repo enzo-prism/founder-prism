@@ -1,13 +1,14 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { Ellipsis, House, Info, Library, Plug, Search, Terminal, Users, X } from "lucide-react";
+import { Ellipsis, House, Info, Library, Plug, Scale, Search, Terminal, Users, X } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import PrismMark from "./PrismMark";
 import "./MobileNavigation.css";
 
 const items = [
   { id: "home", label: "Home", href: "/", icon: House },
-  { id: "library", label: "Library", href: "/#library", icon: Library },
+  { id: "library", label: "Library", href: "/library", icon: Library },
   { id: "founders", label: "Founders", href: "/founders", icon: Users },
+  { id: "decisions", label: "Decisions", href: "/decisions", icon: Scale },
   { id: "about", label: "About", href: "/about", icon: Info },
   { id: "agents", label: "Agents", href: "/agents", icon: Terminal },
   { id: "mcp", label: "MCP", href: "/mcp", icon: Plug },
@@ -16,8 +17,8 @@ const items = [
 // The tab bar keeps the main places one tap away; More holds the rest.
 const tabs = [
   { id: "home", label: "Home", href: "/", icon: House },
-  { id: "library", label: "Library", href: "/#library", icon: Library },
-  { id: "search", label: "Search", href: "/#search", icon: Search },
+  { id: "library", label: "Library", href: "/library", icon: Library },
+  { id: "search", label: "Search", href: "/library#search", icon: Search },
   { id: "mcp", label: "MCP", href: "/mcp", icon: Plug },
 ] as const;
 

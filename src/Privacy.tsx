@@ -1,23 +1,12 @@
-import { ArrowLeft } from "lucide-react";
 import { MobileNavigation } from "./MobileNavigation";
-import PrismMark from "./PrismMark";
+import { SiteHeader } from "./SiteHeader";
 import { analyticsEnabled, requestConsentChoice } from "./analytics";
 
 export default function Privacy() {
   return (
     <>
       <MobileNavigation />
-      <header className="site-header">
-        <div className="topbar">
-          <a className="brand" href="/">
-            <PrismMark />
-            Founder Prism.
-          </a>
-          <a className="agent-link" href="/#library">
-            <ArrowLeft size={15} /> Library
-          </a>
-        </div>
-      </header>
+      <SiteHeader />
       <main className="about-page agents-page">
         <h1>
           Privacy policy<span aria-hidden="true" className="heading-period">.</span>

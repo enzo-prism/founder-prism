@@ -1,0 +1,112 @@
+/* The homepage's look, carried through every other page. Loaded last. */
+:root {
+  --display: "Host Grotesk", var(--font-sans);
+}
+.archive h1,
+.spotlight h2,
+.agents-page h1,
+.founder-directory h1,
+.entity-page h1,
+.decision-page h1 {
+  color: #fff;
+  font-family: var(--display);
+  font-weight: 560;
+  letter-spacing: -0.052em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+.archive h1,
+.founder-directory h1,
+.agents-page h1 {
+  font-size: clamp(46px, 6.4vw, 96px);
+}
+.entity-page h1 {
+  font-size: clamp(38px, 5vw, 76px);
+}
+.decision-page h1 {
+  font-size: clamp(38px, 5.4vw, 76px);
+}
+.agents-page h2,
+.shelf h3,
+.decision-page h2 {
+  font-family: var(--display);
+  letter-spacing: -0.035em;
+}
+.archive-count {
+  flex: none;
+}
+.archive h1 {
+  margin: 0;
+}
+.library-line {
+  max-width: 34em;
+  margin: 18px 0 8px;
+  color: #b0b0b5;
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.5;
+}
+
+/* Search is the library's main control. */
+.library-page .search,
+.library-page .filter-button,
+.library-page .popular-filter,
+.founder-directory .search {
+  height: 50px;
+  border-radius: 999px;
+}
+.library-page .search {
+  padding: 0 20px;
+  border-color: #47454f;
+  transition: border-color 200ms ease, box-shadow 300ms ease;
+}
+.library-page .search:focus-within {
+  outline: none;
+  border-color: #b39cff;
+  box-shadow: 0 0 50px -14px rgb(179 156 255 / 0.7);
+}
+.library-page .search input {
+  font-size: 16px;
+}
+.library-page .filter-button,
+.library-page .popular-filter {
+  padding-inline: 18px;
+  font-size: 14px;
+}
+.card-image,
+.feature-image,
+.spotlight {
+  border-radius: 14px;
+}
+
+.agent-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.agents-page .agent-marks a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 16px 0 11px;
+  border: 1px solid #333338;
+  border-radius: 999px;
+  color: #f0f0f0;
+  font-size: 15px;
+  font-weight: 560;
+  text-decoration: none;
+  transition: border-color 200ms ease;
+}
+.agents-page .agent-marks a:hover {
+  border-color: #b39cff;
+}
+
+@media (max-width: 670px) {
+  .library-page .filter-button,
+  .library-page .popular-filter {
+    height: 44px;
+  }
+}
