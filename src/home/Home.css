@@ -1080,9 +1080,6 @@ main.story {
   .ask-form { margin-top: 30px; padding-left: 20px; }
   .ask-form button { width: 48px; height: 48px; }
   .ask-status { width: 100%; margin: 0; }
-  .ask-log { scroll-margin: 64px 0 calc(90px + env(safe-area-inset-bottom)); }
-  /* The bar tucks away on the way down, which leaves room for the answer. */
-  .home:not([data-still]) .ask-log { scroll-margin-top: 34px; }
   .reply { grid-template-columns: minmax(0, 1fr); gap: 6px; min-height: 0; }
   /* Who answers sits above the face, so a tap changes what you are looking at. */
   .reply-words { display: contents; }
@@ -1268,6 +1265,13 @@ main.story {
 .home[data-still] .final-people { display: none; }
 .home[data-still] :is(.hero-word > span, .hero-line, .hero-actions, .hero-note, .hero-cue, .ask-results li) {
   animation: none;
+}
+
+/* Where the phone's own bars take over from the header. */
+@media (max-width: 670px) {
+  .ask-log { scroll-margin: 64px 0 calc(90px + env(safe-area-inset-bottom)); }
+  /* The top bar tucks away on the way down, which leaves room for the answer. */
+  .home:not([data-still]) .ask-log { scroll-margin-top: 34px; }
 }
 
 /* ---------- Arrivals ---------- */
