@@ -73,7 +73,9 @@ export default function Home() {
   const cues = useRef<Cues>({ voice: 0, satellites: apps.length });
   const { state: sound, play, stop, progress, speaking } = useSpoken();
   // The founder who answers steps out of the tunnel, one at a time.
+  const wanted = useRef<string>(undefined);
   const invite = useCallback((image?: string) => {
+    wanted.current = image;
     const before = cues.current.guest?.key;
     if (before === image) return;
     if (!image) {
@@ -81,7 +83,8 @@ export default function Home() {
       return;
     }
     const enter = () => {
-      if (!renderer.current?.hasPicture(image)) return;
+      // A slow portrait must not replace a founder picked after it.
+      if (wanted.current !== image || !renderer.current?.hasPicture(image)) return;
       cues.current.guest = { key: image, before: cues.current.guest?.key, at: performance.now() / 1000 };
     };
     if (renderer.current?.hasPicture(image)) enter();
