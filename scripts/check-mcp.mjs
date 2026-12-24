@@ -80,6 +80,18 @@ assert(naval.items.filter((i) => i.people.includes("Naval Ravikant")).length >= 
 const emptyResearch = await call("search", { query: "what does GDPR require for a cookie banner" });
 assert.equal(emptyResearch.results.length, 0, "weak matches are left out of search");
 
+// Result counts mean something: a common word like "people" is not a match on
+// its own, and searching a name still returns every one of that person's clips.
+for (const [query, most] of [["firing people", 120], ["how do I build a product people love?", 500]]) {
+  const { total } = await call("search_clips", { query, limit: 1 });
+  assert(total > 0 && total <= most, query + ": " + total);
+}
+const byName = await call("search_clips", { query: "Naval Ravikant", limit: 1 });
+const credited = await call("search_clips", { founder: "Naval Ravikant", limit: 1 });
+assert(byName.total >= credited.total, "a name search covers that person's clips");
+const burnout = await call("find_advice", { question: "burnout" });
+assert.notEqual(burnout.match, "weak", "burnout is covered through related words");
+
 // Passages: ranked by default, exact phrase on request.
 const ranked = await call("search_passages", { query: "fundraising advice", limit: 5 });
 assert(ranked.total > 5 && ranked.items[0].passage);
@@ -165,6 +177,38 @@ const sliced = await call("get_transcript", { id, format: "cues", fromSeconds: 5
 assert(sliced.items.every((c) => c.t >= 5 && c.t <= 20));
 const missing = await client.callTool({ name: "get_clip", arguments: { id: "missing" } });
 assert(missing.isError);
+
+const emptyBrief = await client.callTool({ name: "decision_brief", arguments: {} });
+assert(emptyBrief.isError && /hire-an-operator/.test(emptyBrief.content[0].text), "an empty brief lists the examples");
+
+// The archive never changes between deployments. The server says so, and a
+// client that asks to listen anyway gets an answer instead of an open stream.
+const capabilities = client.getServerCapabilities();
+for (const kind of ["tools", "resources", "prompts"]) assert.equal(capabilities[kind].listChanged, false, kind);
+const listen = await fetch(endpoint, {
+  method: "POST",
+  headers: {
+    "content-type": "application/json",
+    accept: "application/json, text/event-stream",
+    "mcp-protocol-version": "2026-07-28",
+    "mcp-method": "subscriptions/listen",
+  },
+  body: JSON.stringify({
+    jsonrpc: "2.0",
+    id: 1,
+    method: "subscriptions/listen",
+    params: {
+      notifications: { toolsListChanged: true },
+      _meta: {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": { name: "founder-prism-verifier", version: "2.0.0" },
+        "io.modelcontextprotocol/clientCapabilities": {},
+      },
+    },
+  }),
+  signal: AbortSignal.timeout(5000),
+});
+assert.match(await listen.text(), /Subscription limit reached/);
 
 // Resources and prompts
 const { resources } = await client.listResources();

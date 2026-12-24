@@ -115,6 +115,7 @@ export default function App() {
   }, [playIntent?.prepared]);
   const [data, setData] = useState<Clip[]>([]);
   const [fullLoaded, setFullLoaded] = useState(false);
+  const [fullFailed, setFullFailed] = useState(false);
   const [shelfMeta, setShelfMeta] = useState<{
     totalClips: number;
     people: [string, number][];
@@ -260,9 +261,11 @@ export default function App() {
       .then((all) => {
         setData(all);
         setFullLoaded(true);
+        setFullFailed(false);
       })
       .catch(() => {
         fullPromise.current = null;
+        setFullFailed(true);
         setData((curr) => {
           if (!curr.length) setFailed(true);
           return curr;
@@ -408,6 +411,18 @@ export default function App() {
     ? ranked.advice.filter((item) => visibleIds.has(item.id))
     : [];
   const allClips = params.get("view") === "all";
+  // Only the home shelves' clips are here at first. A list built from them is
+  // incomplete, so show the archive's own count, or none, until the rest lands.
+  const partial = !fullLoaded && !fullFailed && data.length < totalClipCount;
+  const knownCount = query || popular || platform || (selected && topic)
+    ? undefined
+    : topic
+      ? shelfMeta?.topicCounts[topic]
+      : selected
+        ? people.find(([name]) => name === selected)?.[1]
+        : allClips
+          ? totalClipCount
+          : undefined;
   const curated = !(
     selected ||
     query ||
@@ -738,8 +753,12 @@ export default function App() {
                     ? number(totalClipCount) + " clips"
                     : query && searching && !hits
                       ? "Searching…"
-                      : number(results.length) +
-                        (curated ? " picks" : " clips")}
+                      : partial && !curated
+                        ? knownCount === undefined
+                          ? "Loading…"
+                          : number(knownCount) + " clips"
+                        : number(results.length) +
+                          (curated ? " picks" : " clips")}
                 </span>
               </div>
               <div className="filter-row">
@@ -1003,10 +1022,14 @@ export default function App() {
                   <Search />
                   <h3>Searching every transcript…</h3>
                 </div>
+              ) : partial ? (
+                <div className="empty" role="status">
+                  <h3>Loading clips…</h3>
+                </div>
               ) : (
                 <div className="empty">
                   <Search />
-                  <h3>{query && failedQuery === searchKey ? "No local matches." : "No clips match these filters."}</h3>
+                  <h3>{query && failedQuery === searchKey ? "No local matches." : query && searchMatch === "weak" ? "The archive has little on this." : "No clips match these filters."}</h3>
                   {failedQuery !== searchKey && <p>Try other words, or ask it as a question.</p>}
                 </div>
               )}

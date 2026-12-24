@@ -94,7 +94,7 @@ codex plugin add founder-prism@founder-prism-marketplace
 
 Start a new conversation after installation. The package uses the public archive without credentials. Public directory discovery in ChatGPT and Codex requires OpenAI review and publication.
 
-The official MCP SDK serves both the current protocol and legacy stateless HTTP clients. Every tool declares a typed `outputSchema`, returns citation-ready Markdown in `content[0].text` alongside typed `structuredContent`, and supports company names (e.g. `Airbnb`) and minor spelling typos in founder lookups.
+The official MCP SDK serves both the current protocol and legacy stateless HTTP clients. The archive only changes with a deployment, so the server advertises no list changes and answers `subscriptions/listen` with an error at once instead of holding a stream open. Every tool declares a typed `outputSchema`, returns citation-ready Markdown in `content[0].text` alongside typed `structuredContent`, and supports company names (e.g. `Airbnb`) and minor spelling typos in founder lookups.
 
 | Tool               | What the agent gets                                                                                                       |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------- |

@@ -277,7 +277,16 @@ export function makeServer(base) {
       websiteUrl: base + "/mcp",
       icons: [{ src: base + "/prism-favicon.png", mimeType: "image/png", sizes: ["512x512"] }],
     },
-    { instructions: INSTRUCTIONS },
+    {
+      instructions: INSTRUCTIONS,
+      // The archive only changes with a deployment, so there are no list
+      // changes to announce and no reason for a client to listen for them.
+      capabilities: {
+        tools: { listChanged: false },
+        resources: { listChanged: false },
+        prompts: { listChanged: false },
+      },
+    },
   );
   const tool = (name, title, description, schema, outputSchema, fn, extra = {}) =>
     server.registerTool(
@@ -839,5 +848,7 @@ export function makeServer(base) {
 }
 
 export function handler(base) {
-  return createMcpHandler(() => makeServer(base));
+  // Refuse subscriptions/listen at once. An accepted stream never has anything
+  // to send, so it would hold the function open until the platform stops it.
+  return createMcpHandler(() => makeServer(base), { maxSubscriptions: 0 });
 }
