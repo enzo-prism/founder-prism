@@ -100,6 +100,8 @@ export default function Home() {
   const draw = useCallback((frame: Frame) => {
     const { y, width, height: h, marks } = frame;
     const phone = width < 760;
+    // Scenes far off screen are left alone, so the one in view gets the time.
+    const around = (scene: { top: number; height: number }) => y > scene.top - h * 2 && y < scene.top + scene.height + h * 2;
 
     // Opening: the headline lifts away as the brain closes in.
     if (hero.current) {
@@ -173,7 +175,7 @@ export default function Home() {
     });
 
     // Light: the plain answer on one side, the refracted one on the other.
-    if (light.current) {
+    if (light.current && around(marks.light)) {
       const p = pinned(frame, "light");
       const style = light.current.style;
       style.setProperty("--ask", smooth(between(y, marks.light.top - h * 0.35, marks.light.top)).toFixed(3));
@@ -185,26 +187,28 @@ export default function Home() {
     }
 
     // Orbit: every app circles one address.
-    const spin = orbitAngle(frame);
-    const come = smooth(between(y, marks.orbit.top - h * 0.5, marks.orbit.top + h * 0.1));
-    const open = smooth(between(y, marks.orbit.top + marks.orbit.height - h, marks.orbit.top + marks.orbit.height - h * 0.35));
-    if (hub.current) {
-      hub.current.style.opacity = String(come * (1 - open));
-      hub.current.style.transform = `translate(-50%, -50%) scale(${0.9 + come * 0.1})`;
+    if (around(marks.orbit)) {
+      const spin = orbitAngle(frame);
+      const come = smooth(between(y, marks.orbit.top - h * 0.5, marks.orbit.top + h * 0.1));
+      const open = smooth(between(y, marks.orbit.top + marks.orbit.height - h, marks.orbit.top + marks.orbit.height - h * 0.35));
+      if (hub.current) {
+        hub.current.style.opacity = String(come * (1 - open));
+        hub.current.style.transform = `translate(-50%, -50%) scale(${0.9 + come * 0.1})`;
+      }
+      const count = chips.current.filter((chip) => chip?.offsetParent).length || 1;
+      cues.current.satellites = count;
+      let place = 0;
+      chips.current.forEach((chip) => {
+        if (!chip?.offsetParent) return;
+        const angle = (place++ / count) * Math.PI * 2 - spin;
+        const grow = (0.7 + come * 0.3) * (1 + open * 0.7);
+        const x = Math.cos(angle) * width * (phone ? 0.36 : 0.37) * grow;
+        const yy = Math.sin(angle) * h * (phone ? 0.33 : 0.34) * grow;
+        const front = Math.sin(angle) * 0.5 + 0.5;
+        chip.style.transform = `translate(-50%, -50%) translate3d(${x}px, ${yy}px, 0) scale(${0.84 + front * 0.26})`;
+        chip.style.opacity = String(come * (1 - open) * (0.62 + front * 0.38) * (phone ? smooth(between(Math.abs(Math.sin(angle)), 0.45, 0.7)) : 1));
+      });
     }
-    const count = chips.current.filter((chip) => chip?.offsetParent).length || 1;
-    cues.current.satellites = count;
-    let place = 0;
-    chips.current.forEach((chip) => {
-      if (!chip?.offsetParent) return;
-      const angle = (place++ / count) * Math.PI * 2 - spin;
-      const grow = (0.7 + come * 0.3) * (1 + open * 0.7);
-      const x = Math.cos(angle) * width * (phone ? 0.36 : 0.37) * grow;
-      const yy = Math.sin(angle) * h * (phone ? 0.33 : 0.34) * grow;
-      const front = Math.sin(angle) * 0.5 + 0.5;
-      chip.style.transform = `translate(-50%, -50%) translate3d(${x}px, ${yy}px, 0) scale(${0.84 + front * 0.26})`;
-      chip.style.opacity = String(come * (1 - open) * (0.62 + front * 0.38) * (phone ? smooth(between(Math.abs(Math.sin(angle)), 0.45, 0.7)) : 1));
-    });
 
     // Work: each card settles over the last, which sinks back.
     const { work } = marks;
@@ -215,7 +219,9 @@ export default function Home() {
         const next = tops[i + 1];
         if (!card || !here || !next) return;
         const covered = clamp(1 - (next.top - here.top) / here.height);
-        card.style.setProperty("--covered", covered.toFixed(3));
+        const [job, shade] = [card.firstElementChild, card.querySelector(".job-shade")] as HTMLElement[];
+        job.style.transform = `scale(${(1 - covered * 0.07).toFixed(4)})`;
+        shade.style.opacity = (covered * 0.75).toFixed(3);
       });
     }
 
@@ -434,6 +440,7 @@ export default function Home() {
                       <small><strong>{job.cite.who}</strong><em><Play size={11} fill="currentColor" aria-hidden="true" /> {job.cite.time}</em></small>
                     </span>
                   </a>
+                  <span className="job-shade" />
                 </div>
               </li>
             ))}

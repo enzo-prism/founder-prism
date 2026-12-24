@@ -32,7 +32,18 @@ export function AskLive({ invite, still }: { invite: (image?: string) => void; s
   useEffect(() => () => pending.current?.abort(), []);
   // Bring the whole answer on screen.
   useEffect(() => {
-    if (answer) log.current?.scrollIntoView({ block: "nearest", behavior: still ? "instant" : "smooth" });
+    const box = log.current;
+    const form = box?.parentElement?.firstElementChild;
+    if (!answer || !box || !form) return;
+    // Show the question with its answer, or the answer alone where both don't
+    // fit. Never leave the question half under the header.
+    const style = getComputedStyle(box);
+    const head = parseFloat(style.scrollMarginTop);
+    const foot = window.innerHeight - parseFloat(style.scrollMarginBottom);
+    const { top, bottom } = box.getBoundingClientRect();
+    const field = form.getBoundingClientRect().top;
+    const by = bottom - field > foot - head ? top - head : field < head ? field - head : Math.max(0, bottom - foot);
+    if (Math.abs(by) > 1) window.scrollBy({ top: by, behavior: still ? "instant" : "smooth" });
   }, [answer, still]);
 
   async function ask(text: string) {
