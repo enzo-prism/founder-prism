@@ -1005,6 +1005,8 @@ main.story {
 
 /* ---------- Close ---------- */
 .final {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1012,6 +1014,16 @@ main.story {
   min-height: 112vh;
   padding: 34vh 20px 15vh;
   text-align: center;
+}
+/* The film comes back slowly below the wall, so the wall leaves no edge. */
+.final::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -14vh 0 auto;
+  height: 46vh;
+  background: linear-gradient(#000, rgb(0 0 0 / 0.86) 22%, rgb(0 0 0 / 0.42) 58%, rgb(0 0 0 / 0.12) 84%, transparent);
+  pointer-events: none;
 }
 /* The film builds the group here. */
 .final-people {
@@ -1263,6 +1275,7 @@ main.story {
 .home[data-still] .hub { margin-top: 40px; }
 .home[data-still] .final { min-height: 0; padding-top: 14vh; }
 .home[data-still] .final-people { display: none; }
+.home[data-still] .final::before { display: none; }
 .home[data-still] :is(.hero-word > span, .hero-line, .hero-actions, .hero-note, .hero-cue, .ask-results li) {
   animation: none;
 }
