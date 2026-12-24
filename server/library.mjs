@@ -1126,7 +1126,7 @@ export function overview(base) {
       "get_transcript returns a whole clip as timestamped text for full context.",
       "Cite each claim with watchAt (the clip at the exact second) and keep the credit and review fields.",
     ],
-    popularCategory: base + "/?category=popular",
+    popularCategory: base + "/library?category=popular",
     catalog: base + "/data/catalog.json",
     topicsData: base + "/data/topics.json",
     previewFrameTimes: base + "/data/preview-frames.json",

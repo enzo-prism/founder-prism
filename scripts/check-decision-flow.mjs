@@ -17,11 +17,7 @@ try {
     await p.addInitScript(() =>
       localStorage.setItem("fp-analytics-consent", "denied"),
     );
-    await p.goto(base);
-    await p
-      .getByRole("link", { name: "Decision briefs", exact: true })
-      .first()
-      .click();
+    await p.goto(new URL("/decisions", base).href);
     await p
       .getByRole("link", {
         name: /Should I hire an operator while demand is uneven/,

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, Play } from "lucide-react";
-import Mark from "../PrismMark";
+import { MobileNavigation } from "../MobileNavigation";
+import { SiteHeader } from "../SiteHeader";
 import { clock } from "../types";
 import examples from "../../shared/decision-index.json";
 import { CopyText } from "./CopyText";
@@ -236,11 +237,11 @@ export default function Decisions({ slug }: { slug?: string }) {
     return () => controller.abort();
   }, [request, attempt]);
   return (
+    <>
+    <MobileNavigation current="decisions" />
+    <SiteHeader current="decisions" />
     <main className="decision-page" data-hj-suppress>
-      <nav>
-        <a href="/">
-          <Mark /> Founder Prism
-        </a>
+      <nav aria-label="Decision briefs">
         <a href={slug ? "/decisions" : "/decisions/pilot"}>
           {slug ? (
             <>
@@ -353,5 +354,6 @@ export default function Decisions({ slug }: { slug?: string }) {
         </>
       )}
     </main>
+    </>
   );
 }

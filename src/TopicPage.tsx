@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, Check, Copy, FileText, Sparkles } from "lucide-react";
+import { ArrowUpRight, Check, Copy, FileText, Sparkles } from "lucide-react";
 import { MobileNavigation } from "./MobileNavigation";
-import PrismMark from "./PrismMark";
+import { SiteHeader } from "./SiteHeader";
 import { Card } from "./library/Card";
 import { ClipDialog, type PlaybackIntent } from "./ClipDialog";
 import {
@@ -100,22 +100,13 @@ export default function TopicPage({ topicId }: { topicId: string }) {
   return (
     <>
       <MobileNavigation current="library" />
-      <header className="site-header">
-        <div className="topbar">
-          <a className="brand" href="/">
-            <PrismMark /> Founder Prism.
-          </a>
-          <a className="agent-link" href="/#library">
-            <ArrowLeft size={15} /> Library
-          </a>
-        </div>
-      </header>
+      <SiteHeader current="library" />
       <main className="entity-page">
         {missing ? (
           <div className="empty">
             <h1>Topic not found</h1>
             <p>
-              <a href="/#library">Browse all topics</a>
+              <a href="/library">Browse all topics</a>
             </p>
           </div>
         ) : !topic || !topicData ? (

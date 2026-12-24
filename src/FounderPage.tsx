@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, Check, Copy, Play, Sparkles } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Play, Sparkles } from "lucide-react";
 import { MobileNavigation } from "./MobileNavigation";
-import PrismMark from "./PrismMark";
+import { SiteHeader } from "./SiteHeader";
 import { Card } from "./library/Card";
 import { ClipDialog, type PlaybackIntent } from "./ClipDialog";
 import { loadTopics, rank, topicsFor, type TopicData, type TopicId } from "./library/topics";
@@ -130,16 +130,7 @@ export default function FounderPage({ slug }: { slug: string }) {
   return (
     <>
       <MobileNavigation current="founders" />
-      <header className="site-header">
-        <div className="topbar">
-          <a className="brand" href="/">
-            <PrismMark /> Founder Prism.
-          </a>
-          <a className="agent-link" href="/founders">
-            <ArrowLeft size={15} /> All founders
-          </a>
-        </div>
-      </header>
+      <SiteHeader current="founders" />
       <main className="entity-page">
         {missing ? (
           <div className="empty">
@@ -255,7 +246,7 @@ export default function FounderPage({ slug }: { slug: string }) {
           expandPlayer={expandPlayer}
           close={closeClip}
           founder={(name) => {
-            location.href = "/?founder=" + encodeURIComponent(name) + "#library";
+            location.href = "/library?founder=" + encodeURIComponent(name);
           }}
           onSelectTopic={(id) => {
             location.href = "/topics/" + id;

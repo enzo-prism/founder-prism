@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { ArrowDownAZ, ArrowLeft, ChevronRight, DollarSign, Search } from "lucide-react";
+import { ArrowDownAZ, ChevronRight, DollarSign, Search } from "lucide-react";
 import { portraitCredits } from "./portraitCredits";
 import { slugify } from "../shared/slug.mjs";
 import { Input } from "@/components/ui/input";
 import { MobileNavigation } from "./MobileNavigation";
-import PrismMark from "./PrismMark";
+import { SiteHeader } from "./SiteHeader";
 import "./Founders.css";
 
 type Person = {
@@ -75,16 +75,7 @@ export default function Founders() {
   return (
     <>
       <MobileNavigation current="founders" />
-      <header className="site-header">
-        <div className="topbar">
-          <a className="brand" href="/">
-            <PrismMark /> Founder Prism.
-          </a>
-          <a className="agent-link" href="/#library">
-            <ArrowLeft size={15} /> Library
-          </a>
-        </div>
-      </header>
+      <SiteHeader current="founders" />
       <main className="founder-directory">
         <h1>
           Founders<span aria-hidden="true">.</span>

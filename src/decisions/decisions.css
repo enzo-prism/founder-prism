@@ -16,9 +16,9 @@
   flex-wrap: wrap;
 }
 .decision-page nav {
-  justify-content: space-between;
-  padding-bottom: 20px;
-  border-bottom: 1px solid #303036;
+  height: auto;
+  justify-content: flex-end;
+  min-height: 44px;
 }
 .decision-page nav svg {
   width: 20px;

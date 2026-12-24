@@ -156,7 +156,7 @@ async function verify(engineName) {
         { value: undefined },
       );
     });
-    await phone.goto(origin + "/?founder=Brian%20Chesky#library");
+    await phone.goto(origin + "/library?founder=Brian%20Chesky");
     await phone.locator(".card-open").first().tap();
     const details = phone.getByRole("button", { name: "Clip details" });
     await details.waitFor();

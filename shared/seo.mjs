@@ -12,13 +12,24 @@ const agentClients = {
 export const ROUTE_META = {
   "/": {
     path: "/",
-    title: "Founder Prism — History’s Greatest Founders, Organized",
+    title: "Founder Prism — Give Your AI Agent a Founder’s Brain",
     description:
-      "1,300+ short clips of firsthand advice from history’s greatest founders — with full transcripts and a free public MCP server for your AI agent.",
-    ogTitle: "Founder Prism — History’s greatest founders, organized.",
+      "Connect Claude, ChatGPT, Codex or Cursor to 1,300+ clips of real founder advice. Every answer carries the exact quote and the second it was said. Free, no key.",
+    ogTitle: "Give your agent a founder’s brain.",
     ogDescription:
-      "1,300+ short clips of firsthand advice, full transcripts, and a free public MCP server for your AI agent.",
+      "Connect your AI to 1,300+ clips of real founder advice, with exact quotes and timestamped links. Free public MCP server, no key.",
     canonical: SITE_ORIGIN + "/",
+  },
+  "/library": {
+    path: "/library",
+    output: "/_pages/library",
+    title: "Clip Library — Founder Prism",
+    description:
+      "Search and watch 1,300+ short clips of firsthand advice from history’s greatest founders, sorted by founder and topic, with full transcripts.",
+    ogTitle: "The Founder Prism library",
+    ogDescription:
+      "1,300+ short clips of firsthand founder advice, searchable by question, founder and topic, with full transcripts.",
+    canonical: SITE_ORIGIN + "/library",
   },
   ...Object.fromEntries([
     { path: "/decisions", title: "Decision briefs", description: "Explore a decision through founder passages, their limits, and a small experiment." },

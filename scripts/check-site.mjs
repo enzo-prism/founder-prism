@@ -26,14 +26,14 @@ try {
   const hero = page.getByRole("region", { name: "Founder Prism", exact: true });
   const statement = hero.getByRole("heading", {
     level: 1,
-    name: "History’s greatest founders, organized.",
+    name: "Give your agent a founder’s brain.",
     exact: true,
   });
   assert.equal(await hero.locator("h1").count(), 1);
-  assert.equal(await page.title(), "Founder Prism — History’s Greatest Founders, Organized");
+  assert.equal(await page.title(), "Founder Prism — Give Your AI Agent a Founder’s Brain");
   assert.equal(
     await page.locator('meta[name="description"]').getAttribute("content"),
-    "1,300+ short clips of firsthand advice from history’s greatest founders — with full transcripts and a free public MCP server for your AI agent.",
+    "Connect Claude, ChatGPT, Codex or Cursor to 1,300+ clips of real founder advice. Every answer carries the exact quote and the second it was said. Free, no key.",
   );
   await statement.click();
   await menu.click();
@@ -49,6 +49,7 @@ try {
   await drawer.waitFor({ state: "hidden" });
   assert(await menu.evaluate((el) => el === document.activeElement));
   await page.reload();
+  await statement.waitFor();
   await page.evaluate(() => window.scrollTo(0, 90));
   await page.waitForFunction(() => document.querySelector(".mobile-bar")?.dataset.quiet === "false");
   assert.equal(await tabs.getByRole("link", { name: "MCP" }).getAttribute("href"), "/mcp");
@@ -56,12 +57,41 @@ try {
   await menu.click();
   await drawer.getByRole("link", { name: "Founders" }).click();
   await page.getByRole("heading", { name: "Founders", exact: true }).waitFor();
+  // Each act of the story is on the page, and none spills sideways.
   await page.goto(origin);
-  await page.locator(".card-open").first().waitFor();
-  assert(
-    (await page.evaluate(() => document.documentElement.scrollWidth)) <= 390,
-  );
   await statement.waitFor();
+  for (const name of [
+    "Same question. Through the prism.",
+    "Ask them something hard.",
+    "One address. Every agent.",
+    "Then give it real work.",
+    "Or watch for yourself.",
+  ])
+    await page.getByRole("heading", { level: 2, name }).waitFor();
+  assert((await page.evaluate(() => document.documentElement.scrollWidth)) <= 390);
+  await page.waitForFunction(() => document.querySelector(".stage canvas")?.dataset.state === "live");
+  await page.getByRole("button", { name: "Copy server URL" }).first().click();
+  await page.getByText("Copied", { exact: true }).first().waitFor({ state: "attached" });
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), origin + "/mcp");
+  // The homepage question box makes a real find_advice call.
+  await page.getByRole("button", { name: "How do I compete with a much bigger company?" }).click();
+  await page.locator(".ask-results li").first().waitFor();
+  assert.equal(await page.locator(".ask-results li").count(), 3);
+  assert.match(await page.getByRole("link", { name: /Watch at/ }).first().getAttribute("href"), /^\/\?clip=.+&t=/);
+  // Addresses from before the library had its own page still open it.
+  for (const [old, now] of [
+    ["/#library", "/library"],
+    ["/?topic=hiring#library", "/library?topic=hiring"],
+    ["/?q=pricing", "/library?q=pricing"],
+    ["/?view=saved", "/library"],
+    ["/#search", "/library#search"],
+  ]) {
+    await page.goto("about:blank");
+    await page.goto(origin + old);
+    await page.locator(".card-open").first().waitFor();
+    assert.equal(page.url(), origin + now);
+  }
+  await page.goto(origin + "/agents");
   for (const [slug, name] of Object.entries({
     grok: "Grok Bot",
     muse: "Muse",
@@ -81,9 +111,8 @@ try {
     );
     await page.goBack();
   }
-  const quotes = await (
-    await page.request.get(origin + "/data/quotes.json")
-  ).json();
+  await page.goto(origin + "/library");
+  await page.locator(".card-open").first().waitFor();
   const handpicked = page.locator('.shelf[data-variant="feature"]');
   const startingBylines = await handpicked
     .locator(".clip-card")
@@ -121,24 +150,6 @@ try {
   await page.getByRole("button", { name: "All", exact: true }).click();
   await page.getByRole("heading", { name: picks[0].topicLabel, exact: true }).waitFor();
   assert.equal(await page.locator(".clip-card h3").first().innerText(), picks[0].topicLabel);
-  const companies = await (
-    await page.request.get(origin + "/data/founder-companies.json")
-  ).json();
-  const reel = page.getByRole("region", { name: "Founder quotes" });
-  const shown = [];
-  for (let index = 0; index <= quotes.length; index++) {
-    const byline = reel.locator("figcaption a");
-    const url = await byline.getAttribute("href");
-    const quote = quotes.find((entry) => entry.url === url);
-    assert(quote);
-    assert(
-      (await byline.innerText()).includes(companies[quote.founder].company),
-    );
-    shown.push(url);
-    await reel.getByRole("button", { name: "Next quote" }).click();
-  }
-  assert.equal(new Set(shown.slice(0, quotes.length)).size, quotes.length);
-  assert.notEqual(shown.at(-1), shown.at(-2));
   await menu.click();
   await drawer
     .getByRole("navigation")
@@ -149,21 +160,6 @@ try {
     .waitFor();
   await page.goBack();
   assert.equal(await page.locator(".card-meta").count(), 0);
-  const art = page.locator(".cortex-canvas");
-  await art.scrollIntoViewIfNeeded();
-  await page.waitForFunction(
-    () => document.querySelector(".cortex-canvas")?.dataset.state === "live",
-  );
-  assert(await art.evaluate((c) => c.width > 0 && c.height > 0));
-  assert.equal(await page.locator(".memory-art button").count(), 0);
-  await page.getByRole("button", { name: "Copy server URL" }).click();
-  await page.getByRole("button", { name: "Server URL copied" }).waitFor();
-  assert.equal(
-    await page.evaluate(() => navigator.clipboard.readText()),
-    origin + "/mcp",
-  );
-  await page.getByRole("link", { name: "Browse the library", exact: true }).click();
-  assert.equal(new URL(page.url()).hash, "#library");
   await page.getByRole("button", { name: "Watch clip", exact: true }).click();
   const dialog = page.getByRole("dialog");
   const details = dialog.getByRole("button", { name: "Clip details" });
@@ -218,7 +214,7 @@ try {
   const catalog = await (await page.request.get(origin + "/data/catalog.json")).json();
   for (const name of ["Steve Jobs", "Elon Musk", "Naval Ravikant"]) {
     const credited = catalog.filter((clip) => clip.people.includes(name));
-    await page.goto(origin + "/?founder=" + encodeURIComponent(name));
+    await page.goto(origin + "/library?founder=" + encodeURIComponent(name));
     const cards = page.locator(".clip-card");
     await cards.first().waitFor();
     const more = page.getByRole("button", { name: "Show more clips" });
@@ -258,19 +254,17 @@ try {
   await page.getByRole("button", { name: "Compare", exact: true }).click();
   await page.locator(".mcp-compare-group").first().waitFor();
   assert.equal(await page.locator(".mcp-compare-group").count(), 2);
-  await page.goto(origin + "/#agents");
-  await page.locator(".agent-stage[data-vertical]").waitFor();
-  await page.setViewportSize({ width: 960, height: 800 });
-  await page.locator(".agent-stage:not([data-vertical])").waitFor();
-  const muse = page.getByRole("link", { name: "Muse setup guide" });
-  const claude = page.getByRole("link", { name: "Claude setup guide" });
-  await muse.focus();
-  const label = await muse.locator(".agent-name").boundingBox();
-  const tile = await claude.locator(".agent-tile").boundingBox();
-  assert(label && tile && tile.y - (label.y + label.height) >= 16,
-    "Muse's caption needs clearance above the Claude tile");
+  // With motion on, the pinned scenes follow the scroll and stay in frame.
+  const film = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await film.goto(origin + "/#agents");
+  const hub = film.getByRole("heading", { name: "One address. Every agent." });
+  await film.waitForFunction(() => Number(document.querySelector(".hub")?.style.opacity) > 0.9);
+  const place = await hub.boundingBox();
+  assert(place && place.y > 0 && place.y < 800);
+  assert((await film.evaluate(() => document.documentElement.scrollWidth)) <= 1280);
+  await film.close();
   console.log(
-    "Verified mobile hero, clipboard, library navigation, downloads, Popular filters, agent setup, MCP preview recovery and founder comparison.",
+    "Verified homepage story, live question, clipboard, old library links, library navigation, downloads, Popular filters, agent setup, MCP preview recovery and founder comparison.",
   );
 } finally {
   await browser.close();
