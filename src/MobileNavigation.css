@@ -39,6 +39,8 @@
   }
   .mobile-bar[data-tucked="true"]:not(:focus-within) {
     translate: 0 -100%;
+    /* Safari shows the page behind the clock, so moving away is not enough. */
+    opacity: 0;
     background: transparent;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;

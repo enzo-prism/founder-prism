@@ -789,6 +789,9 @@ export class CortexRenderer {
   private twistSpeed = 0;
   private held = 0;
   private delta = 0.016;
+  /** Seconds since the last drawn frame, when dim frames are left out. */
+  private waited = 0;
+  private shown = 1;
   private matrix = new Float32Array(9);
   private random = seeded(20261127);
   private random2 = seeded(7);
@@ -1278,16 +1281,29 @@ export class CortexRenderer {
       if (!this.running) return;
       const dt = Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
-      this.delta = dt;
       this.pace(dt);
       this.time += dt;
       this.intro += dt;
       this.step(dt);
-      this.render();
+      this.waited += dt;
+      if (!this.idle(dt)) {
+        this.delta = this.waited;
+        this.waited = 0;
+        this.shown = this.scenery.level;
+        this.render();
+      }
       this.onFrame?.(this.time);
       this.frame = requestAnimationFrame(loop);
     };
     this.frame = requestAnimationFrame(loop);
+  }
+
+  // Behind the panels the film is almost dark: every other frame is plenty
+  // there, and none at all once it is out. The page gets the time instead.
+  private idle(dt: number) {
+    const { level } = this.scenery;
+    if (level < 0.002) return this.shown < 0.002;
+    return level < 0.2 && this.shown < 0.2 && this.waited < dt * 1.5;
   }
 
   // Slower graphics chips get fewer pixels, in two steps, instead of a stutter.

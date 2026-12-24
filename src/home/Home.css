@@ -157,8 +157,8 @@ main.story {
 }
 .hero-word {
   display: inline-block;
-  overflow: clip;
-  overflow-clip-margin: 0.16em;
+  /* Hides the word until it rises, with room for the tails of y and g. */
+  clip-path: inset(-0.1em -0.1em -0.18em);
 }
 .hero-word > span {
   display: inline-block;
@@ -798,7 +798,6 @@ main.story {
 .story .work { width: min(1360px, 100% - 2 * clamp(20px, 5vw, 88px)); }
 /* A deck: each card settles over the one before. */
 .work li {
-  --covered: 0;
   position: sticky;
   top: calc(max(84px, 50vh - 270px) + var(--place) * 14px);
 }
@@ -810,8 +809,8 @@ main.story {
   overflow: hidden;
   border-radius: 30px;
   background: #0d0d10;
-  scale: calc(1 - var(--covered) * 0.07);
   transform-origin: 50% 0;
+  will-change: transform;
 }
 .job::before {
   content: "";
@@ -825,14 +824,14 @@ main.story {
   pointer-events: none;
 }
 /* Covered cards fall into shadow. */
-.job::after {
-  content: "";
+.job-shade {
   position: absolute;
   z-index: 3;
   inset: 0;
   border-radius: inherit;
   background: #000;
-  opacity: calc(var(--covered) * 0.75);
+  opacity: 0;
+  will-change: opacity;
   pointer-events: none;
 }
 .job-ask {
@@ -939,10 +938,20 @@ main.story {
 }
 .library-head .button-light { margin-top: 30px; }
 .wall {
+  position: relative;
   height: min(96vh, 900px);
+  overflow: clip;
   perspective: 1300px;
   perspective-origin: 50% 20%;
-  mask-image: linear-gradient(transparent, #000 16%, #000 82%, transparent);
+}
+/* The page is black here, so shading the edges looks like a mask and costs
+   Safari far less. */
+.wall::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#000, transparent 16%, transparent 82%, #000);
+  pointer-events: none;
 }
 .reels {
   transform: rotateX(12deg) rotateZ(-4deg) scale(1.16);
@@ -1072,6 +1081,8 @@ main.story {
   .ask-form button { width: 48px; height: 48px; }
   .ask-status { width: 100%; margin: 0; }
   .ask-log { scroll-margin: 64px 0 calc(90px + env(safe-area-inset-bottom)); }
+  /* The bar tucks away on the way down, which leaves room for the answer. */
+  .home:not([data-still]) .ask-log { scroll-margin-top: 34px; }
   .reply { grid-template-columns: minmax(0, 1fr); gap: 6px; min-height: 0; }
   /* Who answers sits above the face, so a tap changes what you are looking at. */
   .reply-words { display: contents; }

@@ -67,7 +67,7 @@ function speaker(index: number, width: number, height: number): Face {
 export function direct(frame: Frame, cues: Cues): Scene {
   const { y, width, height: h, marks, time } = frame;
   const phone = width < 760;
-  const { voices, faces: cast, light, ask, orbit, connect, final, reply } = marks;
+  const { voices, faces: cast, light, ask, orbit, connect, library, final, reply } = marks;
   const voicesEnd = voices.top + voices.height - h;
   const castEnd = cast.top + cast.height - h;
   const lightEnd = light.top + light.height - h;
@@ -174,6 +174,8 @@ export function direct(frame: Frame, cues: Cues): Scene {
     const open = smooth(between(y, orbit.top + orbit.height - h, connect.top + h * 0.2));
     scene.orbit = [0, 0, scene.orbit[2] * (1 + open * 0.7), scene.orbit[3] * (1 + open * 0.7)];
     scene.level *= 1 - open * 0.86;
+    // The wall of clips has the screen to itself.
+    scene.level *= 1 - between(y, library.top - h * 0.9, library.top - h * 0.3);
   }
   // Everyone in one room.
   if (y > final.top - h * 0.9) {
@@ -182,7 +184,7 @@ export function direct(frame: Frame, cues: Cues): Scene {
     scene.to = SHAPE.face;
     scene.toFace = fill(roomKey(width), marks.people, rowAspect(people), phone ? 1.1 : 1);
     scene.mix = between(y, final.top - h * 0.9, final.top - h * 0.1);
-    scene.level = mix(0.14, 1, scene.mix);
+    scene.level = scene.mix;
     scene.prismScale = 0;
   }
   return scene;
