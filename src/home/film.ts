@@ -161,11 +161,13 @@ export function direct(frame: Frame, cues: Cues): Scene {
     scene.mix = between(time, guest.at, guest.at + 1.5);
     scene.level = guest.before ? 1 : mix(0.34, 1, scene.mix);
   }
-  if (y > orbit.top - h * 0.8) {
+  // On phones the answer's words sit over the film, so wait until they are read.
+  const gather = orbit.top - h * (answered && phone ? 0.45 : 0.8);
+  if (y > gather) {
     scene.from = idle;
     scene.fromFace = answered ? seat(guest.key) : undefined;
     scene.to = SHAPE.orbit;
-    scene.mix = between(y, orbit.top - h * 0.8, orbit.top + h * 0.1);
+    scene.mix = between(y, gather, orbit.top + h * 0.1);
     scene.level = mix(quiet, 1, scene.mix);
     scene.prismScale = 0;
     // The ring opens up around the setup panel, then fades behind it.
