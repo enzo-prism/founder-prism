@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { CortexRenderer } from "../cortex/renderer";
-import { brainHome } from "./film";
+import { portrait, row } from "../cortex/pictures";
+import { faces, room } from "./content";
+import { brainHome, roomKey } from "./film";
+
+// Pictures of everyone the story shows, by the key the film asks for.
+function* cast(): Generator<[string, Promise<ImageData>]> {
+  for (const { image } of faces) yield [image, portrait(image)];
+  yield [roomKey(1440), row(room.wide)];
+  yield [roomKey(390), row(room.narrow)];
+}
 
 // The full-window canvas behind the homepage. Without WebGL2 the poster stands
 // in for the brain and the page reads on black.
@@ -42,24 +51,44 @@ export function Stage({ renderer, still }: { renderer: RefObject<CortexRenderer 
         signal.addEventListener("abort", () => resize.disconnect());
         document.addEventListener("visibilitychange", sync, { signal });
         window.addEventListener("pageshow", sync, { signal });
-        window.addEventListener(
-          "pointermove",
-          (event) => {
-            if (event.pointerType === "touch") return;
-            const { clientX: x, clientY: y } = event;
-            live?.setPointer(x, y, true, (x / innerWidth) * 2 - 1, (y / innerHeight) * 2 - 1);
-          },
-          { signal, passive: true },
-        );
-        document.documentElement.addEventListener("pointerleave", () => live?.leave(), { signal });
-        window.addEventListener(
-          "click",
-          (event) => {
-            if ((event.target as HTMLElement).closest("a, button, input, label")) return;
-            live?.fire(event.clientX, event.clientY);
-          },
-          { signal },
-        );
+        for (const [key, picture] of cast())
+          picture.then((ink) => !signal.aborted && live?.addPicture(key, ink)).catch(() => undefined);
+
+        // The pointer or a finger lights the points and tilts the view.
+        const look = (x: number, y: number) =>
+          live?.setPointer(x, y, true, (x / innerWidth) * 2 - 1, (y / innerHeight) * 2 - 1);
+        const options = { signal, passive: true };
+        const leave = () => live?.leave();
+        // Grab the brain on the first screen and spin it.
+        let grab: number | null = null;
+        window.addEventListener("pointerdown", (event) => {
+          const target = event.target as HTMLElement;
+          if (target.closest(".hero") && !target.closest(".hero-copy")) grab = event.clientX;
+        }, options);
+        window.addEventListener("pointermove", (event) => {
+          if (grab !== null && (event.pointerType === "touch" || event.buttons)) {
+            live?.turn((event.clientX - grab) * 0.0075);
+            grab = event.clientX;
+          }
+          if (event.pointerType !== "touch") look(event.clientX, event.clientY);
+        }, options);
+        for (const type of ["pointerup", "pointercancel"] as const)
+          window.addEventListener(type, () => { grab = null; }, options);
+        window.addEventListener("touchmove", ({ touches: [touch] }) => look(touch.clientX, touch.clientY), options);
+        window.addEventListener("touchend", leave, options);
+        document.documentElement.addEventListener("pointerleave", leave, { signal });
+        // Tilting a phone turns the scene, where the browser allows it unasked.
+        if (window.DeviceOrientationEvent && !("requestPermission" in DeviceOrientationEvent))
+          window.addEventListener("deviceorientation", ({ beta, gamma }) => {
+            if (beta === null || gamma === null) return;
+            live?.lean(Math.max(-1, Math.min(1, gamma / 28)), Math.max(-1, Math.min(1, (beta - 45) / 28)));
+          }, options);
+        window.addEventListener("click", (event) => {
+          // Keyboard clicks have no position.
+          if (!event.clientX && !event.clientY) return;
+          live?.shock(event.clientX, event.clientY);
+          if (!(event.target as HTMLElement).closest("a, button, input, label")) live?.fire(event.clientX, event.clientY);
+        }, { signal });
         element.addEventListener(
           "webglcontextlost",
           (event) => {
@@ -72,8 +101,10 @@ export function Stage({ renderer, still }: { renderer: RefObject<CortexRenderer 
         setState("live");
         sync();
       })
-      .catch(() => {
-        if (!signal.aborted) setState("fallback");
+      .catch((error) => {
+        if (signal.aborted) return;
+        if (import.meta.env.DEV) console.error(error);
+        setState("fallback");
       });
     return () => {
       controller.abort();
@@ -81,6 +112,10 @@ export function Stage({ renderer, still }: { renderer: RefObject<CortexRenderer 
       live?.destroy();
     };
   }, [renderer, still]);
+  useEffect(() => {
+    document.documentElement.dataset.film = state;
+    return () => void delete document.documentElement.dataset.film;
+  }, [state]);
 
   return (
     <div className="stage" data-still={still || undefined} aria-hidden="true">

@@ -73,6 +73,11 @@ try {
   await page.getByRole("button", { name: "Copy server URL" }).first().click();
   await page.getByText("Copied", { exact: true }).first().waitFor({ state: "attached" });
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), origin + "/mcp");
+  // Founders say their lines, and each one links to its moment.
+  const cast = page.getByRole("region", { name: "In their own words" });
+  assert.equal(await cast.getByRole("figure").count(), 5);
+  assert.equal(await cast.getByRole("button", { name: "Hear them say it" }).count(), 5);
+  assert.equal(await cast.locator('a[href^="/?clip="]').count(), 5);
   // The homepage question box makes a real find_advice call.
   await page.getByRole("button", { name: "How do I compete with a much bigger company?" }).click();
   await page.locator(".ask-results li").first().waitFor();
