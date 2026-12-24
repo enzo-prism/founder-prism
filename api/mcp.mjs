@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { PROTOCOL_VERSION_META_KEY, SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/server";
 import { handler, version } from "../server/mcp.mjs";
 import { emitMetric, normalizeClient } from "../server/metrics.mjs";
 import { clips, people, snapshot } from "../server/library.mjs";
@@ -11,6 +12,20 @@ const cors = {
   "Access-Control-Expose-Headers":
     "MCP-Protocol-Version, MCP-Session-Id, MCP-Method, MCP-Name",
 };
+
+// Some clients open with the older initialize handshake, are told 2025-11-25,
+// and then still name their own newer revision in the header. The newer
+// revision needs details in every request that they never send, so the server
+// answered 400 and they saw no tools at all. Without the header the same
+// request is served under the revision they agreed to.
+function agreedHeaders(headers, message) {
+  const named = headers.get("mcp-protocol-version");
+  if (!named || SUPPORTED_PROTOCOL_VERSIONS.includes(named)) return headers;
+  if (message?.method === "server/discover" || message?.params?._meta?.[PROTOCOL_VERSION_META_KEY]) return headers;
+  const agreed = new Headers(headers);
+  agreed.delete("mcp-protocol-version");
+  return agreed;
+}
 
 function mcpMarkdown(origin) {
   return [
@@ -88,12 +103,10 @@ export default {
     if (request.method === "POST") {
       try {
         const raw = await request.text();
-        forward = new Request(request.url, {
-          method: request.method,
-          headers: request.headers,
-          body: raw,
-        });
+        const rebuild = (headers) => new Request(request.url, { method: request.method, headers, body: raw });
+        forward = rebuild(request.headers);
         const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) forward = rebuild(agreedHeaders(request.headers, parsed));
         if (typeof parsed?.method === "string") rpcMethod = parsed.method;
         if (rpcMethod === "initialize") {
           emitMetric("mcp.initialize", 1, {
@@ -110,6 +123,9 @@ export default {
         method: rpcMethod,
         outcome: response.ok ? "success" : "http_" + response.status,
       });
+      // Which assistants ask real questions, by the product name in their user agent.
+      if (rpcMethod === "tools/call")
+        emitMetric("mcp.tool_client", 1, { client: normalizeClient(request.headers.get("user-agent")) });
       if (rpcMethod !== "tools/call") {
         emitMetric("mcp.duration_ms", Math.round(performance.now() - started), {
           method: rpcMethod,

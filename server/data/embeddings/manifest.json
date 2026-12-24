@@ -2,9 +2,11 @@
   "model": "bge-small-en-v1.5",
   "dimensions": 384,
   "fingerprint": "444042c643c555bacccd1b153e5bf029",
+  "questionsFingerprint": "f9ca4e7fd9eeb85311d48535cb32a108",
   "counts": {
     "windows": 12271,
     "lessons": 1364,
-    "clips": 1364
+    "clips": 1364,
+    "questions": 1013
   }
 }

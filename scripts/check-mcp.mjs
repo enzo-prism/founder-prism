@@ -27,6 +27,7 @@ const expected = [
 ];
 const { tools } = await client.listTools();
 assert.deepEqual(tools.map((t) => t.name).sort(), [...expected].sort());
+assert.equal(tools[0].name, "find_advice", "clients that show or try the first tool should reach find_advice");
 for (const t of tools) {
   assert(t.title && t.description, t.name + " needs a title and description");
   assert(t.outputSchema, t.name + " needs an outputSchema");
@@ -254,6 +255,20 @@ assert.equal(player.contents[0].mimeType, "text/html;profile=mcp-app");
 assert(player.contents[0].text.includes("ui/initialize"));
 assert.deepEqual(player.contents[0]._meta.ui.csp.resourceDomains, [siteOrigin, playbackOrigin]);
 assert.equal(tools.find((t) => t.name === "find_advice")._meta?.["anthropic/alwaysLoad"], true);
+
+// A client that agreed on 2025-11-25 but names its own newer revision in the
+// header still gets its tools. Requests that really use the newer revision,
+// or ask for one that is malformed, are left to the SDK.
+const raw = (method, version, params) => fetch(endpoint, {
+  method: "POST",
+  headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": version },
+  body: JSON.stringify({ jsonrpc: "2.0", ...(method.startsWith("notifications/") ? {} : { id: 1 }), method, params }),
+});
+assert.equal((await raw("notifications/initialized", "2026-07-28")).status, 202);
+const mismatched = await raw("tools/list", "2026-07-28");
+assert.equal(mismatched.status, 200);
+assert.match(await mismatched.text(), /find_advice/);
+assert.equal((await raw("server/discover", "2026-07-28")).status, 400);
 
 console.log(
   "Remote MCP passed",

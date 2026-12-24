@@ -111,6 +111,15 @@ if (process.argv.includes("--catalog-only")) {
   assert.equal(none.coverage, "insufficient");
   assert.deepEqual(none.evidence, []);
   assert((await decisionBrief({ caseId: "missing" }, base)).error);
+  assert((await decisionBrief({}, base)).error);
+  assert((await decisionBrief({ caseId: "missing", constraint: "two people" }, base)).error);
+  // Extra fields beside a real question do not turn it away.
+  const own = "Should I raise venture capital or bootstrap?";
+  assert.deepEqual(
+    await decisionBrief({ caseId: decisionCases[0].id, question: own }, base),
+    await decisionBrief({ question: own }, base),
+  );
+  assert.equal((await decisionBrief({ caseId: decisionCases[0].id, constraint: "two people" }, base)).coverage, "related");
   const t = Date.UTC(2026, 0, 1),
     day = 86400000;
   const row = (p, n, origin) => ({

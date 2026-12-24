@@ -1,4 +1,4 @@
-// Embeds every passage window, lesson headline and clip for meaning-based
+// Embeds every passage window, lesson headline, clip and written question for meaning-based
 // search, writing int8 vectors to server/data/embeddings/. Runs before each
 // build and skips the work when the stored vectors already match the catalog
 // and model. Run it by hand after changing the catalog to commit fresh vectors:
@@ -15,7 +15,10 @@ import { embeddingTexts } from "../server/library.mjs";
 const texts = embeddingTexts();
 const manifestUrl = new URL("manifest.json", VECTORS);
 const current = existsSync(manifestUrl) ? JSON.parse(readFileSync(manifestUrl, "utf8")) : null;
-if (current?.model === MODEL.name && current.fingerprint === texts.fingerprint) {
+// The questions have their own fingerprint, so editing them takes seconds, not minutes.
+const archiveCurrent = current?.model === MODEL.name && current.fingerprint === texts.fingerprint;
+const questionsCurrent = current?.model === MODEL.name && current.questionsFingerprint === texts.questionsFingerprint;
+if (archiveCurrent && questionsCurrent) {
   console.log("Embeddings are current (" + MODEL.name + ").");
   process.exit(0);
 }
@@ -30,8 +33,8 @@ const embedder = await loadEmbedder(MODEL.dir, {
   threads: Math.max(1, Math.min(16, cpus().length)),
 });
 mkdirSync(VECTORS, { recursive: true });
-let dimensions = 0;
-for (const name of ["windows", "lessons", "clips"]) {
+let dimensions = current?.dimensions ?? 0;
+for (const name of [...(archiveCurrent ? [] : ["windows", "lessons", "clips"]), ...(questionsCurrent ? [] : ["questions"])]) {
   const list = texts[name];
   // Shorter texts batch together, so sorting by length cuts padding.
   const order = list.map((_, i) => i).sort((a, b) => list[a].length - list[b].length);
@@ -39,7 +42,7 @@ for (const name of ["windows", "lessons", "clips"]) {
   for (let i = 0; i < order.length; i += 32) {
     const batch = order.slice(i, i + 32);
     const vectors = await embedder.embed(batch.map((j) => MODEL.documentPrefix + list[j]));
-    dimensions ||= vectors[0].length;
+    dimensions = vectors[0].length;
     out ??= new Int8Array(list.length * dimensions);
     vectors.forEach((v, k) => {
       const at = batch[k] * dimensions;
@@ -56,7 +59,8 @@ writeFileSync(
       model: MODEL.name,
       dimensions,
       fingerprint: texts.fingerprint,
-      counts: { windows: texts.windows.length, lessons: texts.lessons.length, clips: texts.clips.length },
+      questionsFingerprint: texts.questionsFingerprint,
+      counts: { windows: texts.windows.length, lessons: texts.lessons.length, clips: texts.clips.length, questions: texts.questions.length },
     },
     null,
     2,

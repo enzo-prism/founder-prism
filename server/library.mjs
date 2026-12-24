@@ -284,6 +284,23 @@ const passageIndex = createIndex(
   { b: 0.5 },
 );
 
+// Questions each clip answers, written ahead of time from its lesson in
+// data/questions.json. People ask questions, so a question often sits closer
+// to another question than to the words a founder used in reply. Clips without
+// any still rank by their transcript. `asked` holds each wording once, with
+// the clips it belongs to in `askedOf`.
+const askedOf = new Map();
+for (const [id, list] of Object.entries(JSON.parse(readFileSync(new URL("./data/questions.json", import.meta.url), "utf8")))) {
+  const ci = clips.findIndex((c) => c.id === id);
+  if (ci < 0) continue;
+  for (const question of list) askedOf.set(question, [...(askedOf.get(question) ?? []), ci]);
+}
+const asked = [...askedOf.keys()];
+const askedTexts = {
+  questions: asked,
+  questionsFingerprint: createHash("sha256").update(JSON.stringify(asked)).digest("hex").slice(0, 32),
+};
+
 // The texts embedded for meaning-based search, in index order, and a
 // fingerprint that tells when stored vectors no longer match the catalog.
 let texts;
@@ -296,7 +313,7 @@ export function embeddingTexts() {
     .update(JSON.stringify([windowTexts, lessons, whole]))
     .digest("hex")
     .slice(0, 32);
-  return (texts = { windows: windowTexts, lessons, clips: whole, fingerprint });
+  return (texts = { windows: windowTexts, lessons, clips: whole, fingerprint, ...askedTexts });
 }
 
 const parseQuery = (query) => {
@@ -545,6 +562,11 @@ export const TUNING = {
   covered: 0.75, // coverage() a keyword hit needs when it is not close in meaning
   pool: 100,
   windowMeaning: 0.7, // passage choice: meaning vs keyword share
+  asked: 0.5, // added for a clip written up as answering this same question
+  askedLow: 0.7, // similarity between two questions, mapped onto 0..1; unrelated ones reach about 0.7
+  askedHigh: 0.95,
+  tail: 0.5, // blended score a result past the third needs
+  askedCopy: Infinity, // the eval lowers this to ignore wordings it shares with questions.json
 };
 const unit = (v) => Math.max(0, Math.min(1, (v - TUNING.low) / (TUNING.high - TUNING.low)));
 
@@ -566,7 +588,14 @@ export async function meaningOf(question) {
   const share = 1 - TUNING.lesson - TUNING.whole;
   for (let ci = 0; ci < clips.length; ci++)
     clip[ci] = share * (best[ci] < 0 ? s.clips[ci] : bestScore[ci]) + TUNING.lesson * s.lessons[ci] + TUNING.whole * s.clips[ci];
-  return { windows: s.windows, best, bestScore, clip };
+  // How close the question is to the nearest one each clip answers, 0..1.
+  const answers = new Float32Array(clips.length);
+  s.questions?.forEach((v, qi) => {
+    if (v > TUNING.askedCopy) return;
+    const near = Math.min(1, (v - TUNING.askedLow) / (TUNING.askedHigh - TUNING.askedLow));
+    for (const ci of askedOf.get(asked[qi])) if (near > answers[ci]) answers[ci] = near;
+  });
+  return { windows: s.windows, best, bestScore, clip, answers };
 }
 
 // Clips ranked by keywords and meaning together. Without meaning scores this
@@ -581,6 +610,7 @@ function hybridClips(parsed, test, meaning) {
   for (let ci = 0; ci < clips.length; ci++) if (test(clips[ci])) allowed.push(ci);
   allowed.sort((a, b) => meaning.clip[b] - meaning.clip[a]);
   for (const ci of allowed.slice(0, TUNING.pool)) pool.add(ci);
+  for (const ci of allowed) if (meaning.answers[ci] > 0) pool.add(ci);
   return [...pool]
     .map((ci) => {
       const k = byIndex.get(ci);
@@ -592,9 +622,11 @@ function hybridClips(parsed, test, meaning) {
         matched: k?.matched ?? new Set(),
         score: k?.score ?? 0,
         meaning: meaning.clip[ci],
+        answers: meaning.answers[ci],
         final:
           TUNING.keyword * ((k?.score ?? 0) / topKeyword) * gate +
-          TUNING.meaning * m * prior(clips[ci], parsed, 0.5),
+          TUNING.meaning * m * prior(clips[ci], parsed, 0.5) +
+          TUNING.asked * meaning.answers[ci],
       };
     })
     .sort((a, b) => b.final - a.final);
@@ -676,15 +708,18 @@ export function namedPeople(question) {
   return found;
 }
 
-const label = (v) => (v >= TUNING.strong ? "strong" : v >= TUNING.related ? "related" : "weak");
+// A clip written up as answering this question is related even when the
+// founder's own words are far from it.
+const label = (v, answers = 0) =>
+  v >= TUNING.strong ? "strong" : v >= TUNING.related || answers >= 0.8 ? "related" : "weak";
 
 // How well the archive covers a question, judged by the closest clip. A
 // question whose key words mostly never occur in any clip ("Kubernetes
 // autoscaling") is off-archive even when its phrasing resembles advice; one
 // that names a founder whose clips came back is at least a partial match.
-function matchOf(parsed, items, named) {
+function matchOf(parsed, items, named, hits) {
   if (!items.length) return "weak";
-  const top = label(Math.max(...items.map((it) => it.similarity)));
+  const top = label(Math.max(...items.map((it) => it.similarity)), Math.max(...hits.map((h) => h.answers ?? 0)));
   // "Burnout" is never spoken, but the archive covers it as stress and exhaustion.
   const unknown = parsed.core.filter((term) => clipIndex.df(term) === 0 && !relatedTerms(term).some((t) => clipIndex.df(t) > 0)).length;
   if (top !== "strong" && unknown && unknown * 2 >= parsed.core.length) return "weak";
@@ -824,7 +859,7 @@ export async function findAdvice(args, base, { meaning: useMeaning = true, keepW
       people: c.people,
       company: c.people[0] ? companies[c.people[0]]?.company ?? null : null,
       topics: s.topics,
-      ...(meaning && { relevance: exact ? (contextual ? "related" : "strong") : label(h.meaning), similarity: +h.meaning.toFixed(3) }),
+      ...(meaning && { relevance: exact ? (contextual ? "related" : "strong") : label(h.meaning, h.answers), similarity: +h.meaning.toFixed(3) }),
       seconds: c.seconds,
       views: s.views,
       credit: c.credit,
@@ -834,11 +869,12 @@ export async function findAdvice(args, base, { meaning: useMeaning = true, keepW
     };
   });
   const analogy = contextual && items.some(item => selectedEvidence.has(item.id));
-  const match = analogy ? "related" : meaning ? matchOf(parsed, items, named) : "unrated";
-  // Drop genuinely off-topic weak tail padding on general queries when solid
-  // results already answer, while keeping named-founder clips intact.
+  const match = analogy ? "related" : meaning ? matchOf(parsed, items, named, chosen) : "unrated";
+  // Three clips that answer beat five with padding: past the third, a clip needs
+  // a solid score of its own. Named-founder answers stay whole.
   if (meaning && !keepWeak && match !== "weak" && named.size === 0 && !args.founder) {
-    const solid = items.filter((it) => it.relevance !== "weak" || it.similarity >= 0.55);
+    const solid = items.filter((it, i) =>
+      (it.relevance !== "weak" || it.similarity >= 0.55) && (i < 3 || (chosen[i].final ?? 1) >= TUNING.tail));
     if (solid.length >= Math.min(3, limit))
       items = solid.map((it, i) => ({ ...it, rank: i + 1 }));
   }
